@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         June 2017, 19 November 2026.
+!>  \date         June 2017, 19 November 2026, 21 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine write_cpwout(io, filename, meta_pwdat, flgcal, callcode,      &
@@ -36,6 +36,7 @@ subroutine write_cpwout(io, filename, meta_pwdat, flgcal, callcode,      &
 ! MD.PWCutoffSmearing comment, RSTRT uses the type of the restarted run. 16 October 2026. JLM+claude
 ! ChoiceOfDefaultAtomicBasisSet in the inactive options. 11 November 2026. JLM+claude
 ! Full kgrid_Monkhorst_Pack block (mpgrid, mpshift). 19 November 2026. JLM+claude WARNING NEW API
+! Rede.Date and Rede.Time not written if blank. 21 November 2026. JLM+claude
 
 
   implicit none
@@ -152,9 +153,11 @@ subroutine write_cpwout(io, filename, meta_pwdat, flgcal, callcode,      &
       if(metadata(i:i+4) == '#DATE') then
         iend = i-1
         dmydate = metadata(i+6:i+14)
-        call zedate_convert(dmydate, ymddate, .FALSE.)
-        write(io,'("Rede.Date",21x,a10,"    #  ",a9)') ymddate, dmydate
-        write(io,*)
+        if(len_trim(dmydate) > 0) then
+          call zedate_convert(dmydate, ymddate, .FALSE.)
+          write(io,'("Rede.Date",21x,a10,"    #  ",a9)') ymddate, dmydate
+          write(io,*)
+        endif
 
         exit
 
@@ -163,8 +166,10 @@ subroutine write_cpwout(io, filename, meta_pwdat, flgcal, callcode,      &
 
     do i=1,126
       if(metadata(i:i+4) == '#TIME') then
-        write(io,'("Rede.Time",21x,a8)') metadata(i+6:i+13)
-        write(io,*)
+        if(len_trim(metadata(i+6:i+13)) > 0) then
+          write(io,'("Rede.Time",21x,a8)') metadata(i+6:i+13)
+          write(io,*)
+        endif
 
         exit
 

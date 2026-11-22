@@ -35,14 +35,30 @@ cpwin_kmesh.f90
    Monkhorst-Pack mesh (kgrid_Monkhorst_Pack block) and writes cpw.out, a verbatim copy
    of the input where only that block is replaced (the old block is kept as comments).
 
-   cpwin_kmesh.exe  [file  [R_cc target in bohr  [delta]]]
+   cpwin_kmesh.exe  [file  [R_cc target in bohr  [delta  [y|n]]]]
 
    Only meshes with the symmetry of the parent lattice (the highest symmetry within a
    strain delta, default 0.05) are considered.  The quality R_cc is the length of the
    shortest lattice vectors whose mesh average does not cancel (Chadi-Cohen).  Among the
-   meshes with R_cc >= target the one with the fewest irreducible k-points is chosen.
+   meshes with R_cc >= target the one without Gamma and with the fewest irreducible k-points
+   is chosen, then the largest R_cc, the most mesh points and the most shifts.  A mesh with
+   Gamma (G in the table) is chosen only if no mesh without Gamma reaches the target.
+   If the chosen mesh has a single irreducible k-point, the Baldereschi mean-value point of
+   the lattice is computed (any lattice) and, if its R_cc is larger, the user is asked, with
+   a warning (it is not invariant, so a change of symmetry changes the k-points), whether to
+   use it instead.  The last argument (y or n) answers the question in scripts.
+   When the chosen mesh is one of the special-point sets of Chadi and Cohen (2 or 10 points
+   fcc, 2 or 8 bcc, 4 sc), or the star of the Baldereschi point (1/4,1/4,1/4) of the simple
+   cubic lattice, the output and the comments of cpw.out say so, with the reference.  Meshes up to 16384 k-points
+   are searched (parameter NCAP in subroutine cpwin_kmesh_search).
    If Rede.Superlattice is present it also gives the block with the same k-points in the
    primitive cell, for the bulk calculations.
+
+   At the end it prints all the k-points of the chosen mesh, one per line after a line of
+   column titles, in the order of cpw:  lattice coordinates of the cell (0 <= k_i < 1, as
+   in cpw), the coordinates in the conventional cell (the cube for fcc, cartesian in units
+   of 2 pi / a) of the equivalent point closest to Gamma, and the equivalent irreducible
+   k-point (cpw numbering, * for the point that cpw keeps as the irreducible one).
 
    Must be compiled with libpw and the esdf modules, as cpwin_geom.f90.
 

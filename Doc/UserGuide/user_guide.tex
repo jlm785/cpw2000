@@ -2682,8 +2682,9 @@ a verbatim copy of the input where only that block is replaced (the old block is
 
 \noindent\texttt{cpw2000-5.x.y/WORK\$ ../Tools/cpwin\_kmesh.exe cpw.in 40}
 
-\noindent The second argument is the target $R_{cc}$ in bohr (it is asked if absent), and the third
-the tolerance $\delta$ for the parent lattice (default 0.05).  It is compiled as
+\noindent The second argument is the target $R_{cc}$ in bohr (it is asked if absent), the third
+the tolerance $\delta$ for the parent lattice (default 0.05), and the fourth, \texttt{y} or
+\texttt{n}, answers in scripts the question on the mean-value point (see below).  It is compiled as
 \texttt{cpwin\_geom.f90}, with \texttt{libpw.a} and the \texttt{esdf} modules.
 
 A mesh with supercell vectors $\mathbf{A}_i$ and shift $\mathbf{d}$ averages
@@ -2705,10 +2706,40 @@ the lattice of highest symmetry within a strain $\delta$ of the lattice of the f
 effective mesh then does not change when the symmetry of the crystal changes, for example in the
 epitaxial relaxation of a cubic crystal (a mesh without that symmetry gives jumps in the energy
 and spurious anisotropic stresses when the symmetry changes).  Among the invariant meshes with
-$R_{cc}$ larger than the target the one with the smallest number of irreducible k-points is
-chosen, and the best meshes with fewer irreducible k-points are listed.  For a face-centered cubic
-lattice the meshes with 2 and 10 irreducible k-points are the special points of Chadi and Cohen.
+$R_{cc}$ larger than the target, the meshes that do not contain $\Gamma$ are preferred, and among
+them the one with the smallest number of irreducible k-points is chosen (then the largest $R_{cc}$,
+the most k-points and the most shifts).  A mesh with $\Gamma$ is chosen only if no mesh without
+$\Gamma$ reaches the target.  In equation of state tests of Si (LDA) and Ge the energy errors of the
+face-centered cubic meshes with $\Gamma$ were 4 to 100 times larger than those of the meshes without
+$\Gamma$ with the same $R_{cc}$, and every mesh with $\Gamma$ was matched by a mesh without
+$\Gamma$ with as many or fewer irreducible k-points.  The best meshes with fewer irreducible
+k-points are listed, those with $\Gamma$ (marked G) only if they would have been cheaper.  Meshes
+with up to 16384 k-points are searched;  if the target is not reached the program says which
+parameter to change (\texttt{NCAP} in the subroutine \texttt{cpwin\_kmesh\_search}).
 The mesh is fixed in lattice coordinates, so it can be chosen before a relaxation.
+
+When the chosen mesh is one of the sets of special points of Chadi and Cohen (2 or 10 points for the
+face-centered cubic lattice, 2 or 8 for the body-centered cubic lattice, 4 for the simple cubic
+lattice), or the star of the mean-value point $(\frac{1}{4},\frac{1}{4},\frac{1}{4})\frac{2\pi}{a}$
+of the simple cubic lattice of A. Baldereschi, Phys. Rev. B {\bf 7}, 5212 (1973), the output and the
+comments of \texttt{cpw.out} say so.  For example, for the face-centered cubic lattice the meshes
+with 2 and 10 irreducible k-points (simple cubic blocks of $2a$ and $4a$ with shift $\frac{1}{2}$)
+are the special points of Chadi and Cohen.  Their hexagonal sets are not meshes and are not proposed.
+
+If the chosen mesh has a single irreducible k-point, the program computes the mean-value point of
+Baldereschi of the lattice (for any lattice, as in V. Stevanovi\'c, arXiv:2405.00925) and, if its
+$R_{cc}$ is larger, asks whether to use it instead (a unit block with the point as shift).  The
+answer is no by default.  The mean-value point is not invariant under the parent lattice:
+\texttt{cpw} adds its images under the operations of the crystal, so a change of symmetry changes the
+k-points, and its position depends on the lattice parameters.  A single irreducible k-point is only
+for rough tests:  in the Si and Ge tests the mean-value point was three times better than the L
+point, but the lattice constant was still off by 0.7 and 1.3\%.
+
+At the end all the k-points of the chosen mesh are printed, one per line, in the order of \texttt{cpw}:
+the lattice coordinates of the cell (as \texttt{cpw} uses them), the coordinates in the conventional
+cell of the parent lattice (cartesian in units of $2\pi/a$ for cubic lattices) of the equivalent point
+closest to $\Gamma$, where it is easy to see where the points are, and the irreducible k-point to
+which it is equivalent (marked * for the one kept by \texttt{cpw}).
 
 If the file has the \texttt{Rede.Superlattice} block (with \texttt{Rede.NumberOfLatticePlanes})
 the program also writes the block with the same k-points in the primitive cell of the superlattice,

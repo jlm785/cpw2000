@@ -18,7 +18,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         16 June 2017, 18 October 2026.
+!>  \date         16 June 2017, 18 October 2026, 21 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine read_esdf_rede(ipr, meta_cpw2000, lrede)
@@ -27,6 +27,7 @@ subroutine read_esdf_rede(ipr, meta_cpw2000, lrede)
 ! Modified, documentation, August 10 2019. JLM
 ! Indentation. 28 September 2026. JLM+claude
 ! Default superlattice isl is the identity, not zero. 18 October 2026. JLM+claude
+! ymddate initialized (garbage date without Rede.Date). 21 November 2026. JLM+claude
 
 
   use esdf
@@ -82,6 +83,7 @@ subroutine read_esdf_rede(ipr, meta_cpw2000, lrede)
 
   bdate = '         '
   btime = '        '
+  ymddate = '          '
 
   do i = 1,3
   do j = 1,3
