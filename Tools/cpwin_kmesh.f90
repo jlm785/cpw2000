@@ -19,7 +19,7 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         20 November 2026, 22 November 2026.
+!>  \date         20 November 2026, 22 November 2026, 23 November 2026.
 !>  \copyright    GNU Public License v2
 
 program cpwin_kmesh
@@ -34,6 +34,10 @@ program cpwin_kmesh
 ! Meshes without Gamma are preferred (Si and Ge EOS tests). 22 November 2026. JLM+claude
 ! Optional Baldereschi mean-value point for a single irreducible point. 22 November 2026. JLM+claude
 ! Identifies the special points of Chadi and Cohen (fcc, bcc, sc) and credits them. 22 November 2026. JLM+claude
+! With tetrahedral bonds R_cc counts the vectors along the <110> zig-zag
+! chains at 1/sqrt(2) of their length (k-point errors of Si). 23 November 2026. JLM+claude
+! The invariance of the block in the primitive cell of Rede.Superlattice is
+! ranked after the number of k-points (was before R_cc). 23 November 2026. JLM+claude
 
 ! The mesh with supercell  A_i = sum_j mpgrid(i,j) a_j  and shift s
 ! averages exp(i k.R) to  w(R) = cos(2 pi s.m)  if  R = sum_i m_i A_i,
@@ -49,11 +53,24 @@ program cpwin_kmesh
 ! the length of the shortest supercell vector, twice the kgrid_cutoff of
 ! siesta (Moreno and Soler).
 !
+! If the bonds are tetrahedral (the nearest neighbours of 90 % of the
+! atoms along <111> of the cubic, or face centred tetragonal, conventional
+! cell:  diamond, zincblende and their supercells) the vectors along the
+! <110> zig-zag chains count 1/sqrt(2) of their length, as the Fourier
+! coefficients of the energy decay more slowly along the chains (2 bonds
+! per a/sqrt(2) against 4 bonds per a along <100>).  Not for rocksalt
+! (bonds along <100>) or fcc metals (not tested).  The k-point errors of bulk Si (LDA, 72 meshes)
+! follow  exp(-R_cc/0.55 a)  within a factor 1.8 with this length, and
+! only within a factor 3 without it;  the meshes with Gamma of the Si EOS
+! tests (n x n x n of the primitive cell, shortest vectors along <110>)
+! then follow the law of the meshes without Gamma.
+!
 ! The chosen mesh has R_cc >= target, does not contain Gamma, and has
 ! the smallest number of irreducible k-points for the symmetry of the
-! crystal, then the largest R_cc, the most mesh points and the most
-! shifts (cpw does not treat Gamma specially, so a mesh with Gamma is not
-! cheaper).  A mesh with Gamma is chosen only if no mesh without Gamma
+! crystal, then the largest R_cc, the most mesh points, the invariance of
+! the same k-points in the primitive cell of Rede.Superlattice (below) and
+! the most shifts (cpw does not treat Gamma specially, so a mesh with Gamma
+! is not cheaper).  A mesh with Gamma is chosen only if no mesh without Gamma
 ! reaches the target:  in EOS tests of Si (LDA) and Ge the energy errors
 ! of the meshes with Gamma were up to 100 times larger than those of the
 ! meshes without Gamma with the same R_cc.  If the
@@ -190,6 +207,16 @@ program cpwin_kmesh
   logical                            ::  lfct                            !<  body centred tetragonal shown in the face centred setting
   logical                            ::  lconv                           !<  conventional cell found
 
+! <110> rows of nearest neighbours of fcc (zig-zag chains)
+
+  integer                            ::  nchain                          !<  number of directions of the chains (0 or 6)
+  real(REAL64)                       ::  chain(3,6)                      !<  directions of the chains, lattice coordinates of the cell
+  integer                            ::  mpunit(3,3)                     !<  unit block (mean-value point)
+  logical                            ::  linvm, lfoundm
+  real(REAL64)                       ::  rccmc, sumwm, rnim, rcc1p
+  logical                            ::  ltet                            !<  tetrahedral bonds (diamond, zincblende and their supercells)
+  integer                            ::  ntet, nattot                    !<  tetrahedral atoms, all atoms
+
 ! other variables
 
   integer               ::  ipr, nargs, ioerr, idet, nlines
@@ -203,7 +230,7 @@ program cpwin_kmesh
 
 ! parameters
 
-  real(REAL64), parameter    ::  ZERO = 0.0_REAL64
+  real(REAL64), parameter    ::  ZERO = 0.0_REAL64, UM = 1.0_REAL64
 
 ! counters
 
@@ -423,6 +450,44 @@ program cpwin_kmesh
     write(6,'("  Primitive cell:       ",a,", ",i3," operations,",              &
         & " largest strain",f8.4)') trim(family), nhb, strainb
   endif
+
+! primitive cell and conventional cell of its parent lattice
+
+  if(lrede) then
+    call cpwin_kmesh_inv3(real(islr,REAL64), pmat, xdet)
+  else
+    call cpwin_kmesh_primitive(adot, ntype, natom, rat, symtol,          &
+        nlp, pmat, mxdtyp, mxdatm)
+  endif
+
+  call cpwin_kmesh_conventional(adot, pmat, delta, lcart, avcart,        &
+      cmat, ncp, ibrav, lfct, lconv)
+
+! tetrahedral bonds along <111> of a cubic (or face centred tetragonal)
+! conventional cell:  zig-zag chains along the <110> rows, c_i +- c_j
+
+  nchain = 0
+  chain = ZERO
+  ltet = .FALSE.
+  if(lconv .and. (ibrav == 1 .or. ibrav == 2 .or. ibrav == 3 .or.        &
+                  (ibrav == 5 .and. lfct))) then
+    call cpwin_kmesh_tetrahedral(adot, ntype, natom, rat, cmat,          &
+        ltet, ntet, nattot, mxdtyp, mxdatm)
+  endif
+  if(ltet) then
+    nchain = 6
+    do j = 1,3
+      chain(j,1) = cmat(1,j) + cmat(2,j)
+      chain(j,2) = cmat(1,j) - cmat(2,j)
+      chain(j,3) = cmat(1,j) + cmat(3,j)
+      chain(j,4) = cmat(1,j) - cmat(3,j)
+      chain(j,5) = cmat(2,j) + cmat(3,j)
+      chain(j,6) = cmat(2,j) - cmat(3,j)
+    enddo
+    write(6,'("  Tetrahedral bonds (",i6," of",i6," atoms):  in R_cc the",    &
+       &      " vectors along the <110>")') ntet, nattot
+    write(6,'("  zig-zag chains count 1/sqrt(2) of their length")')
+  endif
   write(6,*)
 
 ! present mesh
@@ -445,7 +510,7 @@ program cpwin_kmesh
     if(rtarget > ZERO) rmax0 = max(rmax0, 1.5_REAL64*rtarget)
 
     call cpwin_kmesh_rcc(adot, mpgrid0, mpshift0, nh, dh, rmax0,          &
-        linv0, lfound0, rcc0, sumw0, rni0)
+        nchain, chain, linv0, lfound0, rcc0, sumw0, rni0)
 
     call cpwin_kmesh_adj3(mpgrid0, adjm, nk0)
     nk0 = abs(nk0)
@@ -514,7 +579,7 @@ program cpwin_kmesh
   write(6,*)
 
   call cpwin_kmesh_search(adot, nh, dh, ntrans, mtrx, geff,              &
-      lrede, islr, adotpc, nhb, dhb, rtarget,                            &
+      lrede, islr, adotpc, nhb, dhb, rtarget, nchain, chain,             &
       lfound1, mpgrid1, mpshift1, nk1, nirr1, rcc1, lbulk1,              &
       lfoundb, mpgridb, mpshiftb, nkb, nirrb, rccb)
 
@@ -553,6 +618,28 @@ program cpwin_kmesh
 
     call cpwin_kmesh_mvp(adot, nh, dh, xmvp, nzerom, rccm, NSTP, rstm, wstm, lfmvp)
 
+!   the mean-value point is compared with the chosen mesh without the
+!   length of the chains (Baldereschi's shells;  in the Si EOS tests it
+!   was 3.6 times better than L, which has the same R_cc with the chains);
+!   rccmc is its R_cc with the chains
+
+    rcc1p = rcc1
+    rccmc = rccm
+    if(lfmvp .and. nchain > 0) then
+      call cpwin_kmesh_rcc(adot, mpgrid1, mpshift1, nh, dh, 1.5_REAL64*rcc1, &
+          0, chain, linvm, lfoundm, rcc1p, sumwm, rnim)
+      if(.not. lfoundm) rcc1p = rcc1
+      if(rccm > ZERO) then
+        mpunit = 0
+        do i = 1,3
+          mpunit(i,i) = 1
+        enddo
+        call cpwin_kmesh_rcc(adot, mpunit, xmvp, nh, dh, rccm*(UM + 1.0E-6_REAL64), &
+            nchain, chain, linvm, lfoundm, rccmc, sumwm, rnim)
+        if(.not. lfoundm) rccmc = rccm
+      endif
+    endif
+
     if(lfmvp) then
       write(6,*)
       write(6,'("   The chosen mesh has a single irreducible k-point.  The",    &
@@ -569,14 +656,18 @@ program cpwin_kmesh
       write(6,'(8x,"sum        ",6f9.3)') (wstm(i),i=1,NSTP)
       if(rccm > ZERO) then
         write(6,'(5x,"R_cc =",f9.2," bohr  (chosen mesh",f9.2," bohr)")')     &
-            rccm, rcc1
+            rccm, rcc1p
       else
         write(6,'(5x,"R_cc >",f9.2," bohr  (chosen mesh",f9.2," bohr)")')     &
-            -rccm, rcc1
+            -rccm, rcc1p
+      endif
+      if(nchain > 0) then
+        write(6,'(5x,"(without the length of the chains;  with it",f9.2,        &
+           &      " and",f9.2," bohr)")') abs(rccmc), rcc1
       endif
     endif
 
-    if(lfmvp .and. abs(rccm) <= rcc1 + 1.0E-6_REAL64) then
+    if(lfmvp .and. abs(rccm) <= rcc1p + 1.0E-6_REAL64) then
       write(6,*)
       write(6,'("   The mean-value point is not better than the chosen",       &
          &      " mesh (same or smaller R_cc).")')
@@ -621,7 +712,7 @@ program cpwin_kmesh
         mpshift1(i) = xmvp(i)
       enddo
       nk1 = 1
-      rcc1 = abs(rccm)
+      rcc1 = abs(rccmc)
       lgamma1 = .FALSE.
       write(6,*)
       write(6,*) '  Chosen:  Baldereschi mean-value point'
@@ -638,18 +729,6 @@ program cpwin_kmesh
     endif
 
   endif
-
-! primitive cell and conventional cell of its parent lattice
-
-  if(lrede) then
-    call cpwin_kmesh_inv3(real(islr,REAL64), pmat, xdet)
-  else
-    call cpwin_kmesh_primitive(adot, ntype, natom, rat, symtol,          &
-        nlp, pmat, mxdtyp, mxdatm)
-  endif
-
-  call cpwin_kmesh_conventional(adot, pmat, delta, lcart, avcart,        &
-      cmat, ncp, ibrav, lfct, lconv)
 
 ! credit to Chadi and Cohen, and to Baldereschi
 
@@ -712,6 +791,10 @@ program cpwin_kmesh
   endif
   ncom = ncom + 1
   com(ncom) = '#   R_cc: length of the shortest lattice vectors whose mesh average does not cancel (Chadi and Cohen)'
+  if(nchain > 0) then
+    ncom = ncom + 1
+    com(ncom) = '#         vectors along the <110> zig-zag chains (tetrahedral bonds) count 1/sqrt(2) of their length'
+  endif
 
   if(lrede) then
     call cpwin_kmesh_bulk(mpgrid1, mpshift1, islr, adotpc, nhb, dhb,    &
@@ -1223,9 +1306,15 @@ end subroutine cpwin_kmesh_shiftinv
 !>  constant (only for a mesh that is not invariant).
 
 subroutine cpwin_kmesh_rcc(adot, mpgrid, mpshift, nh, dh, rmax,          &
-    linv, lfound, rcc, sumw, rni)
+    nchain, chain, linv, lfound, rcc, sumw, rni)
 
 ! Written 20 November 2026. claude
+! Vectors along the chains count FCHAIN of their length. 23 November 2026. JLM+claude
+
+! The radius of a star is the smallest effective length of its members,
+! |R| or FCHAIN |R| for R along a chain, so vectors are enumerated up to
+! rmax / FCHAIN when there are chains;  rmax, rcc and rni are effective
+! lengths.
 
   implicit none
 
@@ -1239,6 +1328,8 @@ subroutine cpwin_kmesh_rcc(adot, mpgrid, mpshift, nh, dh, rmax,          &
   integer, intent(in)                ::  nh                              !<  number of operations of the parent lattice
   integer, intent(in)                ::  dh(3,3,48)                      !<  operations in direct lattice coordinates
   real(REAL64), intent(in)           ::  rmax                            !<  largest radius searched
+  integer, intent(in)                ::  nchain                          !<  number of directions of the chains (0: none)
+  real(REAL64), intent(in)           ::  chain(3,6)                      !<  directions of the chains, lattice coordinates of the cell
 
 ! output
 
@@ -1259,16 +1350,19 @@ subroutine cpwin_kmesh_rcc(adot, mpgrid, mpshift, nh, dh, rmax,          &
   integer          ::  p(3), q(3), y(3), mem(3,48), nm
   real(REAL64)     ::  r2, rq, rstar, sw, w, wmin, wmax
   logical          ::  lnew, lin
+  real(REAL64)     ::  rmaxe                                             !  largest length enumerated
+  real(REAL64)     ::  xr(3), cr(3), xr2, d2
 
 ! parameters
 
   real(REAL64), parameter    ::  ZERO = 0.0_REAL64
   real(REAL64), parameter    ::  EPS = 1.0E-6_REAL64
   real(REAL64), parameter    ::  PI = 3.14159265358979323846_REAL64
+  real(REAL64), parameter    ::  FCHAIN = 0.70710678118654752_REAL64     !  effective length of a vector along a chain (1/sqrt(2), Si)
 
 ! counters
 
-  integer   ::  i, j, k, l, h, i1, i2, i3
+  integer   ::  i, j, k, l, h, i1, i2, i3, ic
 
 
   call cpwin_kmesh_lsinv(mpgrid, nh, dh, llat, xh)
@@ -1302,9 +1396,12 @@ subroutine cpwin_kmesh_rcc(adot, mpgrid, mpshift, nh, dh, rmax,          &
     ops(:,:,1:nh) = dh(:,:,1:nh)
   endif
 
+  rmaxe = rmax
+  if(nchain > 0) rmaxe = rmax / FCHAIN
+
   call cpwin_kmesh_inv3(gb, gbinv, xdet)
   do i = 1,3
-    mm(i) = int(1.25_REAL64*rmax*sqrt(abs(gbinv(i,i)))) + 1
+    mm(i) = int(1.25_REAL64*rmaxe*sqrt(abs(gbinv(i,i)))) + 1
   enddo
 
   allocate(visited(-mm(1):mm(1),-mm(2):mm(2),-mm(3):mm(3)))
@@ -1329,7 +1426,7 @@ subroutine cpwin_kmesh_rcc(adot, mpgrid, mpshift, nh, dh, rmax,          &
       r2 = r2 + p(i)*gb(i,j)*p(j)
     enddo
     enddo
-    if(r2 > rmax*rmax) cycle
+    if(r2 > rmaxe*rmaxe) cycle
 
 !   the star of p
 
@@ -1381,7 +1478,34 @@ subroutine cpwin_kmesh_rcc(adot, mpgrid, mpshift, nh, dh, rmax,          &
         rq = rq + q(i)*gb(i,j)*q(j)
       enddo
       enddo
-      rstar = min(rstar,sqrt(rq))
+      rq = sqrt(rq)
+
+!     along a chain?  (parallel in lattice coordinates of the cell)
+
+      if(nchain > 0) then
+        if(llat) then
+          do j = 1,3
+            xr(j) = q(1)*mpgrid(1,j) + q(2)*mpgrid(2,j) + q(3)*mpgrid(3,j)
+          enddo
+        else
+          do j = 1,3
+            xr(j) = q(j)
+          enddo
+        endif
+        xr2 = xr(1)*xr(1) + xr(2)*xr(2) + xr(3)*xr(3)
+        do ic = 1,nchain
+          cr(1) = xr(2)*chain(3,ic) - xr(3)*chain(2,ic)
+          cr(2) = xr(3)*chain(1,ic) - xr(1)*chain(3,ic)
+          cr(3) = xr(1)*chain(2,ic) - xr(2)*chain(1,ic)
+          d2 = chain(1,ic)*chain(1,ic) + chain(2,ic)*chain(2,ic) + chain(3,ic)*chain(3,ic)
+          if(cr(1)*cr(1) + cr(2)*cr(2) + cr(3)*cr(3) <= 1.0E-12_REAL64*xr2*d2) then
+            rq = FCHAIN*rq
+            exit
+          endif
+        enddo
+      endif
+
+      rstar = min(rstar,rq)
     enddo
 
     if(abs(sw) > EPS .and. rstar < rcc) then
@@ -1669,12 +1793,14 @@ end subroutine cpwin_kmesh_pretty
 !>  (best R_cc for each number of irreducible k-points).
 
 subroutine cpwin_kmesh_search(adot, nh, dh, ntrans, mtrx, geff,          &
-    lrede, islr, adotpc, nhb, dhb, rtarget,                              &
+    lrede, islr, adotpc, nhb, dhb, rtarget, nchain, chain,               &
     lfound1, mpgrid1, mpshift1, nk1, nirr1, rcc1, lbulk1,                &
     lfoundb, mpgridb, mpshiftb, nkb, nirrb, rccb)
 
 ! Written 20 November 2026. claude
 ! Exact R_cc, ties, NCAP 16384, meshes without Gamma preferred. 22 November 2026. JLM+claude
+! Chains of fcc in R_cc, invariance in the primitive cell ranked after the
+! number of points. 23 November 2026. JLM+claude
 
   implicit none
 
@@ -1694,6 +1820,8 @@ subroutine cpwin_kmesh_search(adot, nh, dh, ntrans, mtrx, geff,          &
   integer, intent(in)                ::  nhb                             !<  number of operations of the parent of the primitive cell
   integer, intent(in)                ::  dhb(3,3,48)                     !<  operations in primitive cell coordinates
   real(REAL64), intent(in)           ::  rtarget                         !<  target R_cc
+  integer, intent(in)                ::  nchain                          !<  number of directions of the chains (0: none)
+  real(REAL64), intent(in)           ::  chain(3,6)                      !<  directions of the chains, lattice coordinates of the cell
 
 ! output
 
@@ -1758,6 +1886,7 @@ subroutine cpwin_kmesh_search(adot, nh, dh, ntrans, mtrx, geff,          &
   allocate(bestr(NCAP,2), bestm(3,3,NCAP,2), bests(3,NCAP,2), bestnk(NCAP,2), bestlb(NCAP,2))
   bestr = -UM
   bestlb = .FALSE.
+  bestnk = 0
 
   lfound1 = .FALSE.
   lfoundb = .FALSE.
@@ -1947,7 +2076,16 @@ subroutine cpwin_kmesh_search(adot, nh, dh, ntrans, mtrx, geff,          &
           amin = min(amin,sqrt(r2))
         enddo
 
-        if(nh == 2) then
+        if(nchain > 0) then
+
+!         with shifts 0 or 1/2 w = +-1 is constant on the stars of the
+!         supercell lattice, so the star of A_min does not cancel and
+!         R_cc <= |A_min|  (vectors up to |A_min|/FCHAIN are searched)
+
+          call cpwin_kmesh_rcc(adot, mr, sr, nh, dh, amin*(UM + EPS),    &
+              nchain, chain, linv, lfound, rcc, sumw, rni)
+
+        elseif(nh == 2) then
 
 !         only +-1:  stars {R,-R} never cancel, R_cc is the shortest
 !         supercell vector
@@ -1960,7 +2098,7 @@ subroutine cpwin_kmesh_search(adot, nh, dh, ntrans, mtrx, geff,          &
 !         w = 1, so R_cc <= 2 |A_min| and the search up to there is exact
 
           call cpwin_kmesh_rcc(adot, mr, sr, nh, dh, 2*amin*(UM + EPS),  &
-              linv, lfound, rcc, sumw, rni)
+              nchain, chain, linv, lfound, rcc, sumw, rni)
 
         endif
 
@@ -1993,9 +2131,17 @@ subroutine cpwin_kmesh_search(adot, nh, dh, ntrans, mtrx, geff,          &
 
 !       Pareto fronts
 
-        if(rcc > bestr(nirr,ig) + EPS .or.                               &
-           (abs(rcc - bestr(nirr,ig)) <= EPS .and. lbulk .and.           &
-            .not. bestlb(nirr,ig))) then
+        lbetter = .FALSE.
+        if(rcc > bestr(nirr,ig) + EPS) then
+          lbetter = .TRUE.
+        elseif(abs(rcc - bestr(nirr,ig)) <= EPS) then
+          if(nk > bestnk(nirr,ig)) then
+            lbetter = .TRUE.
+          elseif(nk == bestnk(nirr,ig) .and. lbulk .and. .not. bestlb(nirr,ig)) then
+            lbetter = .TRUE.
+          endif
+        endif
+        if(lbetter) then
           bestr(nirr,ig) = rcc
           bestm(:,:,nirr,ig) = mr
           bests(:,nirr,ig) = sr
@@ -2012,9 +2158,13 @@ subroutine cpwin_kmesh_search(adot, nh, dh, ntrans, mtrx, geff,          &
           if(abs(mpshift1(i)) > EPS) nz1 = nz1 + 1
         enddo
 
-!       without Gamma, then smallest nirr, invariant in the primitive cell,
-!       larger R_cc, more points (denser sampling for the same cost, cpw
-!       has no special treatment of Gamma), more shifts
+!       without Gamma, then smallest nirr, larger R_cc, more points (denser
+!       sampling for the same cost, cpw has no special treatment of Gamma),
+!       invariant in the primitive cell, more shifts.  The invariance in the
+!       primitive cell comes after the number of points:  for the same cost
+!       a second plane of k-points (in-plane 3x3, 1 -> 2 planes for Si6Ge6
+!       [001]) reduced the error of the energy of Si 4.5 times, and the
+!       strained substrate does not have the symmetry of the cube anyway.
 
         lbetter = .FALSE.
         if(.not. lfound1) then
@@ -2025,15 +2175,15 @@ subroutine cpwin_kmesh_search(adot, nh, dh, ntrans, mtrx, geff,          &
           if(nirr < nirr1) then
             lbetter = .TRUE.
           elseif(nirr == nirr1) then
-            if(lbulk .and. .not. lbulk1) then
+            if(rcc > rcc1 + EPS) then
               lbetter = .TRUE.
-            elseif(lbulk .eqv. lbulk1) then
-              if(rcc > rcc1 + EPS) then
+            elseif(abs(rcc - rcc1) <= EPS) then
+              if(nk > nk1) then
                 lbetter = .TRUE.
-              elseif(abs(rcc - rcc1) <= EPS) then
-                if(nk > nk1) then
+              elseif(nk == nk1) then
+                if(lbulk .and. .not. lbulk1) then
                   lbetter = .TRUE.
-                elseif(nk == nk1 .and. nz > nz1) then
+                elseif((lbulk .eqv. lbulk1) .and. nz > nz1) then
                   lbetter = .TRUE.
                 endif
               endif
@@ -2727,6 +2877,135 @@ subroutine cpwin_kmesh_conventional(adot, pmat, delta, lcart, avcart,   &
   return
 
 end subroutine cpwin_kmesh_conventional
+
+
+
+
+!>  Tetrahedral bonds:  the nearest neighbours of the atoms are along the
+!>  <111> directions of the conventional cell (diamond, zincblende and
+!>  their supercells, with zig-zag chains along <110>).
+
+subroutine cpwin_kmesh_tetrahedral(adot, ntype, natom, rat, cmat,         &
+    ltet, ntet, nattot, mxdtyp, mxdatm)
+
+! Written 23 November 2026. claude
+
+! The nearest neighbours of an atom are the atoms (all types and images)
+! within FNN times its shortest distance.  The atom is tetrahedral if it
+! has 1 to 4 of them, all along <111> of the conventional cell (the three
+! components of the bond in conventional coordinates have the same
+! absolute value within TOL).  The crystal is tetrahedral if at least
+! 90 % of the atoms are.
+
+  implicit none
+
+  integer, parameter          :: REAL64 = selected_real_kind(12)
+
+! input
+
+  integer, intent(in)                ::  mxdtyp                          !<  array dimension of types of atoms
+  integer, intent(in)                ::  mxdatm                          !<  array dimension of number of atoms of a given type
+
+  real(REAL64), intent(in)           ::  adot(3,3)                       !<  metric in direct space
+  integer, intent(in)                ::  ntype                           !<  number of types of atoms
+  integer, intent(in)                ::  natom(mxdtyp)                   !<  number of atoms of type i
+  real(REAL64), intent(in)           ::  rat(3,mxdatm,mxdtyp)            !<  lattice coordinates of atom j of type i
+  real(REAL64), intent(in)           ::  cmat(3,3)                       !<  c_i = sum_j cmat(i,j) a_j, conventional lattice vectors
+
+! output
+
+  logical, intent(out)               ::  ltet                            !<  tetrahedral bonds
+  integer, intent(out)               ::  ntet                            !<  number of tetrahedral atoms
+  integer, intent(out)               ::  nattot                          !<  number of atoms
+
+! local
+
+  real(REAL64)     ::  ainv(3,3), cinv(3,3), xdet
+  real(REAL64)     ::  r0, d2, d2min, v(3), x(3), xm
+  integer          ::  nb(3), nn
+  logical          ::  lok
+
+! parameters
+
+  real(REAL64), parameter    ::  ZERO = 0.0_REAL64
+  real(REAL64), parameter    ::  FNN = 1.15_REAL64                       !  nearest neighbours within FNN times the shortest distance
+  real(REAL64), parameter    ::  TOL = 0.25_REAL64                       !  relative tolerance of the <111> directions
+
+! counters
+
+  integer   ::  i, j, it, ia, jt, ja, i1, i2, i3, ipass
+
+
+  call cpwin_kmesh_inv3(adot, ainv, xdet)
+  call cpwin_kmesh_inv3(cmat, cinv, xdet)
+
+! the shortest distance is at most the shortest lattice vector
+
+  r0 = sqrt(min(adot(1,1), adot(2,2), adot(3,3)))
+  do i = 1,3
+    nb(i) = ceiling(FNN*r0*sqrt(ainv(i,i))) + 1
+  enddo
+
+  nattot = 0
+  ntet = 0
+  do it = 1,ntype
+  do ia = 1,natom(it)
+    nattot = nattot + 1
+
+!   pass 1 the shortest distance, pass 2 the nearest neighbours
+
+    d2min = 1.0E30_REAL64
+    nn = 0
+    lok = .TRUE.
+    do ipass = 1,2
+      do jt = 1,ntype
+      do ja = 1,natom(jt)
+        do i1 = -nb(1),nb(1)
+        do i2 = -nb(2),nb(2)
+        do i3 = -nb(3),nb(3)
+          do i = 1,3
+            v(i) = rat(i,ja,jt) - rat(i,ia,it)
+            v(i) = v(i) - nint(v(i))
+          enddo
+          v(1) = v(1) + i1
+          v(2) = v(2) + i2
+          v(3) = v(3) + i3
+          d2 = ZERO
+          do j = 1,3
+          do i = 1,3
+            d2 = d2 + v(i)*adot(i,j)*v(j)
+          enddo
+          enddo
+          if(d2 < 1.0E-8_REAL64) cycle
+          if(ipass == 1) then
+            d2min = min(d2min,d2)
+          elseif(d2 <= FNN*FNN*d2min) then
+            nn = nn + 1
+            do i = 1,3
+              x(i) = v(1)*cinv(1,i) + v(2)*cinv(2,i) + v(3)*cinv(3,i)
+            enddo
+            xm = (abs(x(1)) + abs(x(2)) + abs(x(3))) / 3
+            do i = 1,3
+              if(abs(abs(x(i)) - xm) > TOL*xm) lok = .FALSE.
+            enddo
+          endif
+        enddo
+        enddo
+        enddo
+      enddo
+      enddo
+    enddo
+
+    if(lok .and. nn >= 1 .and. nn <= 4) ntet = ntet + 1
+
+  enddo
+  enddo
+
+  ltet = (nattot > 0 .and. 10*ntet >= 9*nattot)
+
+  return
+
+end subroutine cpwin_kmesh_tetrahedral
 
 
 

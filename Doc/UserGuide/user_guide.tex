@@ -2701,6 +2701,17 @@ points of Chadi and Cohen, Phys. Rev. B {\bf 8}, 5747 (1973).  As $f_{\mathbf{R}
 with $|\mathbf{R}|$, $R_{cc}$ measures the quality of the mesh independently of the size of
 the cell, and the same target can be used for a crystal and for its supercells.
 
+In crystals with tetrahedral bonds (diamond, zincblende and their supercells and superlattices,
+recognized from the nearest neighbours of the atoms, which must be along $\langle 111\rangle$
+of the cubic conventional cell for 90\,\% of the atoms) $f_{\mathbf{R}}$ decays more slowly along
+the $\langle 110\rangle$ zig-zag chains of bonds (2 bonds per $a/\sqrt{2}$, against 4 bonds per
+$a$ along $\langle 100\rangle$), and the vectors along the chains count $1/\sqrt{2}$ of their
+length in $R_{cc}$.  With this length the k-point errors of the energy of bulk Si (LDA, 72 meshes
+of the fcc lattice and of its supercells) follow $\exp(-R_{cc}/0.55\,a)$ within a factor 1.8,
+instead of a factor 3, and the meshes with $\Gamma$ of the Si equation of state tests below follow
+the same law as the meshes without $\Gamma$.  The rule is not applied to other crystals (for
+example rocksalt, with bonds along $\langle 100\rangle$, or fcc metals).
+
 Only meshes with the full symmetry of the parent lattice are considered.  The parent lattice is
 the lattice of highest symmetry within a strain $\delta$ of the lattice of the file.  The
 effective mesh then does not change when the symmetry of the crystal changes, for example in the
@@ -2708,11 +2719,13 @@ epitaxial relaxation of a cubic crystal (a mesh without that symmetry gives jump
 and spurious anisotropic stresses when the symmetry changes).  Among the invariant meshes with
 $R_{cc}$ larger than the target, the meshes that do not contain $\Gamma$ are preferred, and among
 them the one with the smallest number of irreducible k-points is chosen (then the largest $R_{cc}$,
-the most k-points and the most shifts).  A mesh with $\Gamma$ is chosen only if no mesh without
+the most k-points, the symmetry of the block in the primitive cell of the superlattice, see
+below, and the most shifts).  A mesh with $\Gamma$ is chosen only if no mesh without
 $\Gamma$ reaches the target.  In equation of state tests of Si (LDA) and Ge the energy errors of the
 face-centered cubic meshes with $\Gamma$ were 4 to 100 times larger than those of the meshes without
-$\Gamma$ with the same $R_{cc}$, and every mesh with $\Gamma$ was matched by a mesh without
-$\Gamma$ with as many or fewer irreducible k-points.  The best meshes with fewer irreducible
+$\Gamma$ with the same $R_{cc}$ without the length of the chains (in Si this is the
+$\langle 110\rangle$ effect above, in Ge the gap at $\Gamma$ also closes), and every mesh with
+$\Gamma$ was matched by a mesh without $\Gamma$ with as many or fewer irreducible k-points.  The best meshes with fewer irreducible
 k-points are listed, those with $\Gamma$ (marked G) only if they would have been cheaper.  Meshes
 with up to 16384 k-points are searched;  if the target is not reached the program says which
 parameter to change (\texttt{NCAP} in the subroutine \texttt{cpwin\_kmesh\_search}).
@@ -2728,7 +2741,9 @@ are the special points of Chadi and Cohen.  Their hexagonal sets are not meshes 
 
 If the chosen mesh has a single irreducible k-point, the program computes the mean-value point of
 Baldereschi of the lattice (for any lattice, as in V. Stevanovi\'c, arXiv:2405.00925) and, if its
-$R_{cc}$ is larger, asks whether to use it instead (a unit block with the point as shift).  The
+$R_{cc}$ is larger (both without the length of the chains:  in Si the mean-value point was
+3.6 times better than the L point, which has the same $R_{cc}$ with it), asks whether to use it
+instead (a unit block with the point as shift).  The
 answer is no by default.  The mean-value point is not invariant under the parent lattice:
 \texttt{cpw} adds its images under the operations of the crystal, so a change of symmetry changes the
 k-points, and its position depends on the lattice parameters.  A single irreducible k-point is only
@@ -2746,7 +2761,11 @@ the program also writes the block with the same k-points in the primitive cell o
 for the bulk calculations that are compared with the superlattice.  If that block does not have the
 symmetry of the lattice of the primitive cell, the bulk calculation should use
 \texttt{UseSymmetry .false.} (or the lattice of the superlattice) to use the same k-points.
-The cheapest mesh whose block in the primitive cell has that symmetry is also given.
+The cheapest mesh whose block in the primitive cell has that symmetry is also given.  That symmetry
+only decides between meshes with the same number of irreducible k-points, $R_{cc}$ and number of
+k-points:  a mesh with more k-points for the same cost is better (for Si$_6$Ge$_6$ [001] the
+second plane of k-points along [001] of the mesh $3\times 3$ in the plane reduced the k-point error
+of the energy of Si 4.5 times), and a strained substrate does not have the symmetry of the cube.
 
 \subsection{Remove gnuplot commands from 2D plot files}
 

@@ -39,12 +39,16 @@ cpwin_kmesh.f90
 
    Only meshes with the symmetry of the parent lattice (the highest symmetry within a
    strain delta, default 0.05) are considered.  The quality R_cc is the length of the
-   shortest lattice vectors whose mesh average does not cancel (Chadi-Cohen).  Among the
+   shortest lattice vectors whose mesh average does not cancel (Chadi-Cohen);  in crystals
+   with tetrahedral bonds (diamond, zincblende, their supercells) the vectors along the <110>
+   zig-zag chains count 1/sqrt(2) of their length (k-point errors of Si).  Among the
    meshes with R_cc >= target the one without Gamma and with the fewest irreducible k-points
-   is chosen, then the largest R_cc, the most mesh points and the most shifts.  A mesh with
+   is chosen, then the largest R_cc, the most mesh points, the invariance of the block in the
+   primitive cell of Rede.Superlattice (B in the table) and the most shifts.  A mesh with
    Gamma (G in the table) is chosen only if no mesh without Gamma reaches the target.
    If the chosen mesh has a single irreducible k-point, the Baldereschi mean-value point of
-   the lattice is computed (any lattice) and, if its R_cc is larger, the user is asked, with
+   the lattice is computed (any lattice) and, if its R_cc is larger (both without the length
+   of the chains), the user is asked, with
    a warning (it is not invariant, so a change of symmetry changes the k-points), whether to
    use it instead.  The last argument (y or n) answers the question in scripts.
    When the chosen mesh is one of the special-point sets of Chadi and Cohen (2 or 10 points
