@@ -17,10 +17,10 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         October 1993, 9 November 2026.
+!>  \date         October 1993, 27 November 2026.
 !>  \copyright    GNU Public License v2
 
-subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr,                      &
+subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr, kmeshxc,             &
       efermi, elects, exc, strxc, ealpha, lkpg, lsafescf,                &
       dims_, crys_, flags_, pwexp_, recip_, acc_, xc_, strfac_,          &
       vcomp_, pseudo_, atorb_, kpoint_, hamallk_, psiallk_,              &
@@ -72,6 +72,8 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr,                      &
 ! Restart after a jump of the potential uses vhxcoutlow, no repeated diagonalization. 15 October 2026. JLM+claude
 ! Harris-Foulkes etauvold with vtauin and tau of the previous iteration (was one iteration late). 9 November 2026. Lukas Bauer
 ! tau only for 1:ns (tauc_g, tau_val undefined above ns after a cell change). 9 November 2026. JLM+claude
+! kmeshxc, mesh for exchange and correlation (MeshCutoff), local potential of H|psi>
+!   from the first ns_wf stars. 27 November 2026. JLM+claude WARNING NEW API
 
   use cpw_variables
 
@@ -226,7 +228,8 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr,                      &
 
 ! input and output
 
-  integer, intent(inout)             ::  kmscr(7)                        !<  max value of kgv(i,n) used for the potential FFT mesh and fft mesh size
+  integer, intent(inout)             ::  kmscr(7)                        !<  max value of kgv(i,n) used for the potential FFT mesh of H|psi> and fft mesh size
+  integer, intent(in)                ::  kmeshxc(7)                      !<  max value of kgv(i,n) used for the FFT mesh of exchange and correlation and fft mesh size
 
   integer, intent(inout)             ::  iguess                          !<  tells if guess eigenvectors are available
 
@@ -288,6 +291,7 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr,                      &
 ! other variables
 
   integer                ::  mxdscr                                      !  array dimension for vscr
+  integer                ::  mxdsxc                                      !  array dimension for the mesh of exchange and correlation
 
   integer                ::  mxdupd                                      !  array dimension for Jacobian update of scf potential
   integer                ::  mxdscf                                      !  array dimension of old scf-iteration information
@@ -383,6 +387,7 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr,                      &
   allocate(vhxcoutlow(dims_%mxdnst))
 
   call size_fft(kmscr,nsfft,mxdscr,mxdwrk)
+  call size_fft(kmeshxc,nsfft,mxdsxc,mxdwrk)
 
   allocate(vscr(mxdscr))
 
@@ -456,9 +461,9 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr,                      &
 
 
     call pot_local(ipr, 'local potential',                               &
-        vscr, vmax, vmin, vcomp_%veff, kmscr, recip_%kmax,               &
-        recip_%ng, recip_%kgv, recip_%phase, recip_%conj,                &
-        recip_%ns, recip_%inds,                                          &
+        vscr, vmax, vmin, vcomp_%veff, kmscr, recip_%kmax_wf,            &
+        recip_%ng_wf, recip_%kgv, recip_%phase, recip_%conj,             &
+        recip_%ns_wf, recip_%inds,                                       &
         mxdscr, dims_%mxdgve, dims_%mxdnst)
 
 !   checks if there is a problem, restart the convergence procedure
@@ -548,9 +553,9 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr,                      &
           enddo
 
           call pot_local(ipr, 'local potential',                         &
-              vscr, vmax, vmin, vcomp_%veff, kmscr, recip_%kmax,         &
-              recip_%ng, recip_%kgv, recip_%phase, recip_%conj,          &
-              recip_%ns, recip_%inds,                                    &
+              vscr, vmax, vmin, vcomp_%veff, kmscr, recip_%kmax_wf,      &
+              recip_%ng_wf, recip_%kgv, recip_%phase, recip_%conj,       &
+              recip_%ns_wf, recip_%inds,                                 &
               mxdscr, dims_%mxdgve, dims_%mxdnst)
 
           else
@@ -581,9 +586,9 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr,                      &
     if(lgks) then
 
       call pot_local(0, 'KE density potential',                          &
-          vtaumsh, vtmax, vtmin, vtauin, kmscr,                          &
-          recip_%kmax, recip_%ng, recip_%kgv, recip_%phase, recip_%conj, &
-          recip_%ns, recip_%inds,                                        &
+          vtaumsh, vtmax, vtmin, vtauin, kmscr,  recip_%kmax_wf,         &
+          recip_%ng_wf, recip_%kgv, recip_%phase,                        &
+          recip_%conj, recip_%ns_wf, recip_%inds,                        &
           mxdscr, dims_%mxdgve, dims_%mxdnst)
 
       if(UM + vtmin <= ZERO) then
@@ -656,8 +661,8 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr,                      &
 
     allocate(tau(dims_%mxdnst))
     allocate(tau_val(dims_%mxdnst))
-    allocate(dtau_val_dadot(3,3,mxdscr))
-    allocate(dtau_dadot(3,3,mxdscr))
+    allocate(dtau_val_dadot(3,3,mxdsxc))
+    allocate(dtau_dadot(3,3,mxdsxc))
     dtau_dadot(:,:,:) = ZERO
 
     if(lxctau) then
@@ -672,7 +677,7 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr,                      &
 
 
     call cpw_scf_loop_rho(ektot, ekl, lxctau, lxcmgga, tau_val,          &
-        kmscr, dtau_val_dadot, mxdscr,                                   &
+        kmeshxc, dtau_val_dadot, mxdsxc,                                 &
         dims_, crys_, spaceg_, recip_, kpoint_, hamallk_, psiallk_,      &
         chdens_, filename_)
 
@@ -713,12 +718,12 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr,                      &
     if(iprglob == 4) ipr = 2
 
     call v_hartree_xc(ipr, xc_%author, xc_%tblaha, lkincalc,             &
-        crys_%adot, kmscr, exc, strxc, rhovxc,                           &
+        crys_%adot, kmeshxc, exc, strxc, rhovxc,                         &
         vcomp_%vhar, vcomp_%vxc, vtauout,                                &
         chdens_%den, psding_%denc, rholap, tau, dtau_dadot,              &
         recip_%ng, recip_%kgv, recip_%phase, recip_%conj, recip_%ns,     &
         recip_%inds, recip_%kmax, recip_%mstar, recip_%ek,               &
-        dims_%mxdgve, dims_%mxdnst, mxdscr)
+        dims_%mxdgve, dims_%mxdnst, mxdsxc)
 
 !   int vtau * tau of the wave-functions, for the total energy.
 !   tau is kept in tauold for the Harris-Foulkes of the next iteration.

@@ -16,11 +16,12 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         Before February 2020, 19 November 2026.
+!>  \date         Before February 2020, 27 November 2026.
 !>  \copyright    GNU Public License v2
 
 
-subroutine cpw_newcell(lkpg, symkip, iprglob, symtol, kmscr, lnewnrk,    &
+subroutine cpw_newcell(lkpg, symkip, iprglob, symtol, kmscr,             &
+     kmeshxc, lnewnrk,                                                   &
      dims_, recip_, crys_, spaceg_, pwexp_, strfac_, psding_,            &
      chdens_, vcomp_, flags_, kpoint_, atorb_,                           &
      hamallk_, psiallk_, filename_)
@@ -29,6 +30,7 @@ subroutine cpw_newcell(lkpg, symkip, iprglob, symtol, kmscr, lnewnrk,    &
 ! Modified, option to read/write wave-functions from/to disk. 12 October 2025. JLM
 ! psding_ (pseudopotential quantities in G-space for the crystal). 14 October 2026. JLM+claude WARNING NEW API (replaces pseudo_)
 ! Symmetry operations must be exact for the new metric, which is not symmetrized, otherwise disable lkpg. 19 November 2026. JLM+claude
+! kmeshxc, mesh for exchange and correlation (MeshCutoff). 27 November 2026. JLM+claude WARNING NEW API
 
 
   use cpw_variables
@@ -52,7 +54,8 @@ subroutine cpw_newcell(lkpg, symkip, iprglob, symtol, kmscr, lnewnrk,    &
   type(filename_t)                   ::  filename_                       !<  filenames
 
   logical, intent(inout)             ::  lkpg                            !<  If true use the previous G-vectors (same mtxd and isort)
-  integer, intent(inout)             ::  kmscr(7)                        !<  max value of kgv(i,n) used for the potential FFT mesh (DUAL APPROXIMATION TYPE)
+  integer, intent(inout)             ::  kmscr(7)                        !<  max value of kgv(i,n) used for the potential FFT mesh of H|psi> (DUAL APPROXIMATION TYPE)
+  integer, intent(inout)             ::  kmeshxc(7)                      !<  max value of kgv(i,n) used for the FFT mesh of exchange and correlation (MeshCutoff)
   logical, intent(inout)             ::  lnewnrk                         !<  new number of k-points
 
 
@@ -66,7 +69,7 @@ subroutine cpw_newcell(lkpg, symkip, iprglob, symtol, kmscr, lnewnrk,    &
   real(REAL64)         ::  tol
   integer              ::  isym
 
-  integer              ::  istatus                         !  istatus = 0, successful; 1 not closed; 2 no inverse; 3 inconsistent with atomic positions
+  integer              ::  istatus                                       !  istatus = 0, successful; 1 not closed; 2 no inverse; 3 inconsistent with atomic positions
 
   real(REAL64)         ::  adotnew(3,3)
 
@@ -91,10 +94,10 @@ subroutine cpw_newcell(lkpg, symkip, iprglob, symtol, kmscr, lnewnrk,    &
     ipr = 0
     tol = symtol
 
-    call sym_test(ipr, tol, istatus,                                &
-       spaceg_%ntrans, spaceg_%mtrx, spaceg_%tnp,                   &
-       crys_%ntype, crys_%natom, crys_%rat, adotnew,                &
-       dims_%mxdtyp, dims_%mxdatm)
+    call sym_test(ipr, tol, istatus,                                     &
+        spaceg_%ntrans, spaceg_%mtrx, spaceg_%tnp,                       &
+        crys_%ntype, crys_%natom, crys_%rat, adotnew,                    &
+        dims_%mxdtyp, dims_%mxdatm)
 
     if(istatus /= 0 .and. istatus /= 3) then
       lkpg = .FALSE.
@@ -137,9 +140,9 @@ subroutine cpw_newcell(lkpg, symkip, iprglob, symtol, kmscr, lnewnrk,    &
 
   if(lkpg) then
 
-    call gsp_update_ek(recip_%ns, recip_%mstar, recip_%ek,          &
-    recip_%kgv, crys_%adot,                                         &
-    dims_%mxdgve, dims_%mxdnst)
+    call gsp_update_ek(recip_%ns, recip_%mstar, recip_%ek,               &
+        recip_%kgv, crys_%adot,                                          &
+        dims_%mxdgve, dims_%mxdnst)
 
 
   else
@@ -152,24 +155,24 @@ subroutine cpw_newcell(lkpg, symkip, iprglob, symtol, kmscr, lnewnrk,    &
     tol = min(symtol, TOLMET)
     if(iprglob > 0) ipr = 1
 
-    call sym_identify(isym, ipr, tol,                               &
-    spaceg_%ntrans, spaceg_%mtrx, spaceg_%tnp,                      &
-    adotnew, crys_%ntype, crys_%natom, crys_%rat,                   &
-    dims_%mxdtyp, dims_%mxdatm)
+    call sym_identify(isym, ipr, tol,                                    &
+        spaceg_%ntrans, spaceg_%mtrx, spaceg_%tnp,                       &
+        adotnew, crys_%ntype, crys_%natom, crys_%rat,                    &
+        dims_%mxdtyp, dims_%mxdatm)
 
 
 !   reconstructs reciprocal space and allocates/deallocates recip_, strfac_, psding_, chdens_, vcomp_
 
 
-    call cpw_gspace(iprglob, kmscr,                                 &
+    call cpw_gspace(iprglob, kmscr, kmeshxc,                             &
         dims_, crys_, spaceg_, pwexp_, recip_, strfac_, psding_,         &
         chdens_, vcomp_, flags_)
 
 
 !   calculates integration k-points
 
-    call cpw_bzint(iprglob, lnewnrk,                                &
-              dims_, kpoint_, crys_, spaceg_,pwexp_)
+    call cpw_bzint(iprglob, lnewnrk,                                     &
+        dims_, kpoint_, crys_, spaceg_,pwexp_)
 
 
 
@@ -177,9 +180,9 @@ subroutine cpw_newcell(lkpg, symkip, iprglob, symtol, kmscr, lnewnrk,    &
 
 !    maxdim = 0
 
-    call cpw_size_alloc_hampsi(lnewnrk, dims_,                      &
-      crys_, kpoint_, pwexp_, recip_, atorb_,                       &
-      hamallk_, psiallk_, filename_)
+    call cpw_size_alloc_hampsi(lnewnrk, dims_,                           &
+        crys_, kpoint_, pwexp_, recip_, atorb_,                          &
+        hamallk_, psiallk_, filename_)
 
 
   endif

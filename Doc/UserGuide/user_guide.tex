@@ -602,6 +602,14 @@ This are the parameters whose values you would mention in a paper to allow repro
 
   Internally the code uses Hartrees.
 
+  A value $\le 0$ takes the cutoff from the suggestions written in the
+  pseudopotential files (\texttt{ecb=} and \texttt{ecp=} in the first line):
+  the largest \texttt{ecp} of all species for runs where the stress is used
+  (\texttt{VCS*}, \texttt{EPI*}, \texttt{EOSEPI}), the largest \texttt{ecb}
+  for the others (\texttt{ONE}, \texttt{MICRO}, \texttt{LANG},
+  \texttt{LBFSYM}, \texttt{EOSVOL}).  A restart uses the type of the
+  restarted run.  The run stops if a file has no suggestion.
+
 
 % \begin{fdfentry}{NumberOfEigenStates}[integer]<\nonvalue{all orbitals}>
 %  \fdfdepend{Diag!Algorithm}
@@ -801,6 +809,29 @@ This are the parameters whose values you would mention in a paper to allow repro
    effective potential.  Speeds up the calculations with a compromise on precision.
    For molecular dynamics it is very safe.  For geometry optimization with small
    energy cutoffs may not be accurate enough.
+
+   If \textbf{MeshCutoff} is present, the dual approximation is only used
+   for the mesh where $H|\psi\rangle$ is calculated, and the mesh for
+   exchange and correlation is set by \textbf{MeshCutoff}.
+
+\item{\bf MeshCutoff} (energy)
+
+   Largest $G^2/2$ on the mesh where exchange and correlation is calculated
+   (same name and meaning as in SIESTA).  The stars of $G$-vectors go up to
+   $\max(4 E_{cut}, E_{mesh})$, so that the partial core charge and the
+   partial core kinetic energy density (meta-GGA) are sampled on a finer mesh
+   without increasing the number of plane-waves.  The density of the
+   wave-functions and $H|\psi\rangle$ only use $G^2/2 \le 4 E_{cut}$,
+   with the mesh chosen by \textbf{DualApproximation}.
+
+  \textit{Default value:}  absent.  The mesh is the one of
+  \textbf{DualApproximation}, as in previous versions.
+
+   A value $\le 0$ takes it from the pseudopotential files:
+   $4 E_{cut}$, or for meta-GGA the largest suggestion for the partial
+   core kinetic energy density (\texttt{ect=}) if larger.  The run stops if a
+   file has no suggestion (meta-GGA).  4 \textbf{PWEnergyCutoff} is the
+   mesh without the dual approximation.
 
 \item{\bf ElectronicTemperature} (temperature)
 

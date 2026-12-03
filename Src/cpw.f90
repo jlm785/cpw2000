@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins and many others
 !>  \version      5.13
-!>  \date         Late 1980s, 18 October 2026.
+!>  \date         Late 1980s, 27 November 2026.
 !>  \copyright    GNU Public License v2
 
 program cpw2000
@@ -29,6 +29,8 @@ program cpw2000
 ! new_atorb_ removed, atorb_ has several basis sets. 16 October 2026. JLM+claude
 ! atorb_ in cpw_read_data (choice of atomic basis set). 18 October 2026. JLM+claude
 ! Old PW.DAT format no longer accepted. 18 October 2026. JLM+claude
+! cpw_reset_cutoffs (cutoffs from the pseudopotentials), kmeshxc, mesh for
+!   exchange and correlation (MeshCutoff). 27 November 2026. JLM+claude
 
   use cpw_variables
 
@@ -95,7 +97,8 @@ program cpw2000
 
 ! potential in the FFT mesh
 
-  integer                            ::  kmscr(7)                        !<  max value of kgv(i,n) used for the potential FFT mesh (DUAL APPROXIMATION TYPE)
+  integer                            ::  kmscr(7)                        !<  max value of kgv(i,n) used for the potential FFT mesh of H|psi> (DUAL APPROXIMATION TYPE)
+  integer                            ::  kmeshxc(7)                      !<  max value of kgv(i,n) used for the FFT mesh of exchange and correlation (MeshCutoff), kmeshxc = kmscr without MeshCutoff
 
 ! dimensions, eigenvalues, eigenvectors, occupations for all k-points
 
@@ -107,9 +110,6 @@ program cpw2000
 
   complex(REAL64), allocatable        ::  chdsave(:,:,:)                 !<   saved density for charge extrapolation
   integer                             ::  nsave(3)                       !<   array dimensionsfor charge extrapolation
-
-
-  integer, parameter                  ::  mxdlbf = 30                    !<  array dimension for l-bfgs optimization
 
   integer              ::  iguess
   real(REAL64)         ::  t0,tin,tout,tinit,tfinal
@@ -128,6 +128,9 @@ program cpw2000
   real(REAL64)          ::  errfrc                                       !<  maximum error in force (cartesian coordiantes) Hartree/Bohr
   real(REAL64)          ::  errstr                                       !<  maximum error in stress
 
+! hard coded parameter
+
+  integer, parameter                  ::  MXDLBF = 30                    !<  array dimension for l-bfgs optimization
 
 
 
@@ -167,6 +170,14 @@ program cpw2000
   call cpw_reset_nbandin(6, crys_%ntype, pseudo_%zv, pwexp_%nbandin,     &
      dims_%mxdtyp)
 
+! cutoffs from the pseudopotential files if requested (<= 0 in cpw.in)
+
+  call cpw_reset_cutoffs(6, flags_%flgold, xc_%author,                   &
+     crys_%ntype, crys_%nameat, pseudo_%iecut,                           &
+     pseudo_%nqnl, pseudo_%delqnl,                                       &
+     pwexp_%emax, pwexp_%esmear, pwexp_%ecutxcmesh, pwexp_%lxcmesh,      &
+     dims_%mxdtyp)
+
 
 
 ! starts or restarts the molecular dynamics, prints crystal structure
@@ -183,7 +194,7 @@ program cpw2000
 ! constructs reciprocal space and allocates recip_,strfac_,psding_,chdens_,vcomp_
 
 
-  call cpw_gspace(iprglob, kmscr,                                        &
+  call cpw_gspace(iprglob, kmscr, kmeshxc,                               &
      dims_, crys_, spaceg_, pwexp_, recip_, strfac_, psding_,            &
      chdens_, vcomp_, flags_)
 
@@ -210,7 +221,7 @@ program cpw2000
   nsave(1) = recip_%kmax(1)
   nsave(2) = recip_%kmax(2)
   nsave(3) = recip_%kmax(3)
-  allocate(chdsave(-nsave(1):nsave(1),-nsave(2):nsave(2),           &
+  allocate(chdsave(-nsave(1):nsave(1),-nsave(2):nsave(2),                &
                          -nsave(3):nsave(3)))
 
 
@@ -251,7 +262,8 @@ program cpw2000
 
     if(newcel) then
 
-      call cpw_newcell(lkpg, symkip, iprglob, symtol, kmscr, lnewnrk,    &
+      call cpw_newcell(lkpg, symkip, iprglob, symtol,                    &
+      kmscr, kmeshxc, lnewnrk,                                           &
       dims_, recip_, crys_, spaceg_, pwexp_, strfac_, psding_,           &
       chdens_, vcomp_, flags_, kpoint_, atorb_,                          &
       hamallk_, psiallk_, filename_)
@@ -262,7 +274,7 @@ program cpw2000
 !   End of newcel
 
     call cpw_scf_prepare(ealpha, iprglob, newcalc,                       &
-       nsave, chdsave, kmscr,                                            &
+       nsave, chdsave, kmeshxc,                                          &
        exc, strxc, rhovxc,                                               &
        dims_, crys_, recip_, strfac_, pseudo_, psding_, chdens_, vcomp_, &
        flags_, ewald_, xc_)
@@ -289,7 +301,7 @@ program cpw2000
 
       if(atorb_%latorb) then
 
-        call cpw_scf('AO', iprglob, iguess, kmscr,                       &
+        call cpw_scf('AO', iprglob, iguess, kmscr, kmeshxc,              &
             efermi, elects, exc, strxc, ealpha, lkpg, lsafescf,          &
             dims_, crys_, flags_, pwexp_, recip_, acc_, xc_, strfac_,    &
             vcomp_, pseudo_, atorb_, kpoint_, hamallk_, psiallk_,        &
@@ -313,7 +325,7 @@ program cpw2000
 
     if(flags_%flgscf == '    PW' .or. flags_%flgscf == 'AOJCPW') then
 
-      call cpw_scf('PW', iprglob, iguess, kmscr,                         &
+      call cpw_scf('PW', iprglob, iguess, kmscr, kmeshxc,                &
       efermi, elects, exc, strxc, ealpha, lkpg, lsafescf,                &
       dims_, crys_, flags_, pwexp_, recip_, acc_, xc_, strfac_,          &
       vcomp_, pseudo_, atorb_, kpoint_, hamallk_, psiallk_,              &
@@ -348,7 +360,7 @@ program cpw2000
       iconv = 1
     else
 
-      call cpw_move(newcel, newcalc, iconv, istep ,mxdlbf,               &
+      call cpw_move(newcel, newcalc, iconv, istep ,MXDLBF,               &
       nsave, chdsave,                                                    &
       dims_, crys_, flags_, vcsdyn_, total_, moldyn_, spaceg_,           &
       chdens_, recip_, filename_)

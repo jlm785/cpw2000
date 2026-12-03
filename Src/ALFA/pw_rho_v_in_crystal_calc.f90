@@ -28,6 +28,10 @@
 !>           Kohn-Sham meta-GGA (October 2026)
 !>  2026.2   mpgrid, mpshift at the end of the fifth record, general
 !>           Monkhorst-Pack mesh (November 2026)
+!>  2026.3   MeshCutoff at the end of the fifth record (0 if absent),
+!>           the atomic masses (one per atom) at the end of the records
+!>           with the atomic positions, G-space is the sphere of the
+!>           density of the wave-functions (November 2026)
 !>
 !>  nx,ny,nz,sx,sy,sz are the box of the mesh (see kgrid_box).  For files
 !>  before 2026.2 the mesh is diagonal, mpgrid = diag(nx,ny,nz) and
@@ -38,7 +42,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         May 16, 2014, 20 November 2026.
+!>  \date         May 16, 2014, 27 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine pw_rho_v_in_crystal_calc(io, fversion,                        &
@@ -67,6 +71,7 @@ subroutine pw_rho_v_in_crystal_calc(io, fversion,                        &
 ! Documentation, one argument per declaration. 28 September 2026. JLM+claude
 ! fversion, version of the file format. 13 October 2026. JLM+claude WARNING NEW API
 ! mpgrid, mpshift, version 2026.2. 20 November 2026. JLM+claude WARNING NEW API
+! version 2026.3, ecutxcmesh and atomic masses read but not returned. 27 November 2026. JLM+claude
 
 
   implicit none
@@ -85,7 +90,7 @@ subroutine pw_rho_v_in_crystal_calc(io, fversion,                        &
 
 ! output
 
-  character(len=6), intent(out)      ::  fversion                        !<  version of the file format (2013.0, ..., 2026.2)
+  character(len=6), intent(out)      ::  fversion                        !<  version of the file format (2013.0, ..., 2026.3)
 
   character(len=60), intent(out)     ::  pwline                          !<  identification of the calculation
   character(len=50), intent(out)     ::  title                           !<  title for plots
@@ -134,7 +139,13 @@ subroutine pw_rho_v_in_crystal_calc(io, fversion,                        &
   character(len=140)  ::  line140
   character(len=250)  ::  line250
   integer             ::  ioerr, ioerr2
+  real(REAL64)        ::  ecutxcmesh                                          !  MeshCutoff (Hartree), 0 if absent (version 2026.3)
+  real(REAL64), allocatable  ::  amass(:)                                !  atomic masses (version 2026.3), not returned yet
   logical             ::  ldiag
+
+! parameter
+
+  real(REAL64), parameter ::  ZERO = 0.0_REAL64
 
 ! counters
 
@@ -255,19 +266,29 @@ subroutine pw_rho_v_in_crystal_calc(io, fversion,                        &
 
 ! backcompatibilty blues
 
+  ecutxcmesh = ZERO
   ioerr = 1
   if(fversion == '2026.1') then
     read(io,iostat = ioerr) emax, teleck, nx,ny,nz, sx,sy,sz,            &
           nband, alatt, efermi,                                          &
-          ((mpgrid(i,j),j=1,3),i=1,3), (mpshift(i),i=1,3)
+          ((mpgrid(i,j),j=1,3),i=1,3), (mpshift(i),i=1,3), ecutxcmesh
     if(ioerr == 0) then
-      fversion = '2026.2'
+      fversion = '2026.3'
     else
+      ecutxcmesh = ZERO
       backspace(io)
+      read(io,iostat = ioerr) emax, teleck, nx,ny,nz, sx,sy,sz,          &
+            nband, alatt, efermi,                                        &
+            ((mpgrid(i,j),j=1,3),i=1,3), (mpshift(i),i=1,3)
+      if(ioerr == 0) then
+        fversion = '2026.2'
+      else
+        backspace(io)
+      endif
     endif
   endif
 
-  if(fversion /= '2026.2') then
+  if(fversion /= '2026.2' .and. fversion /= '2026.3') then
 
     read(io,iostat = ioerr) emax, teleck, nx,ny,nz, sx,sy,sz, nband, alatt, efermi
 
@@ -305,6 +326,10 @@ subroutine pw_rho_v_in_crystal_calc(io, fversion,                        &
   write(6,*)
   write(6,'("  The energy cutoff for wave-function kinetic ",            &
      &  "energy was ",f12.3," Hartree")') emax
+  if(ecutxcmesh > ZERO) then
+    write(6,'("  The cutoff of the mesh for exchange and correlation ",  &
+       &  "was ",f12.3," Hartree")') ecutxcmesh
+  endif
   if(teleck > 0.1) then
     write(6,*)
     write(6,'("  The electronic temperature was ",f12.3," K")') teleck
@@ -399,9 +424,17 @@ subroutine pw_rho_v_in_crystal_calc(io, fversion,                        &
 
   read(io) (nameat(i),i=1,ntype)
 
-  do i=1,ntype
-    read(io) ((rat(j,k,i),j=1,3),k=1,natom(i))
-  enddo
+  if(fversion == '2026.3') then
+    allocate(amass(mxdatm))
+    do i=1,ntype
+      read(io) ((rat(j,k,i),j=1,3),k=1,natom(i)), (amass(k),k=1,natom(i))
+    enddo
+    deallocate(amass)
+  else
+    do i=1,ntype
+      read(io) ((rat(j,k,i),j=1,3),k=1,natom(i))
+    enddo
+  endif
 
   return
 

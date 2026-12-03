@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         19 November 2019. 18 October 2026.
+!>  \date         19 November 2019. 27 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine cpw_read_pseudo(iprglob, author,                              &
@@ -29,6 +29,7 @@ subroutine cpw_read_pseudo(iprglob, author,                              &
 ! pseudo_%nq, pseudo_%delq, pseudo_%vkb renamed nqnl, delqnl, vkbraw. 14 October 2026. JLM+claude
 ! new_atorb_ removed, atorb_ has several basis sets, jbset. 16 October 2026. JLM+claude
 ! atorb_%jbset allocated and read in cpw_read_data. 18 October 2026. JLM+claude
+! pseudo_%iecut, suggested cutoffs. 27 November 2026. JLM+claude
 
 
   use cpw_variables
@@ -73,6 +74,7 @@ subroutine cpw_read_pseudo(iprglob, author,                              &
   allocate(pseudo_%dcor(-1:dims_%mxdlqp,dims_%mxdtyp))
   allocate(pseudo_%dval(-1:dims_%mxdlqp,dims_%mxdtyp))
   allocate(pseudo_%tauc_q(-1:dims_%mxdlqp,dims_%mxdtyp))
+  allocate(pseudo_%iecut(3,dims_%mxdtyp))
 
   allocate(pseudo_%vkbraw(-2:dims_%mxdlqp,0:3,-1:1,dims_%mxdtyp))
 
@@ -88,7 +90,7 @@ subroutine cpw_read_pseudo(iprglob, author,                              &
   call read_pseudo(ipr, author,                                          &
        pseudo_%ealraw, pseudo_%nqnl, pseudo_%delqnl, pseudo_%vkbraw,     &
        pseudo_%nkb,pseudo_%vloc, pseudo_%dcor, pseudo_%dval,             &
-       pseudo_%tauc_q,                                                   &
+       pseudo_%tauc_q, pseudo_%iecut,                                    &
        atorb_%latorb, atorb_%nqwf, atorb_%delqwf,                        &
        atorb_%n_bsets, atorb_%norbat,                                    &
        atorb_%lorb, atorb_%wvfao,                                        &

@@ -12,6 +12,7 @@
 !     Keyword MD.PWCutoffSmearing added 15 October 2026. JLM+claude
 !     Keyword ChoiceOfDefaultAtomicBasisSet added 18 October 2026. JLM+claude
 !     Keyword Read.PW.DAT removed (old PW.DAT format), gap at 29 closed, renumbered. 18 October 2026. JLM+claude
+!     Keyword MeshCutoff added (same name and meaning as in SIESTA). 27 November 2026. JLM+claude
 
 ! Module to hold keyword list. This must be updated as
 ! new keywords are brought into existence.
@@ -49,7 +50,7 @@ Module esdf_key
      Character(3000) :: dscrpt
   End Type kw_type
 
-  Integer, Parameter :: numkw=63
+  Integer, Parameter :: numkw=64
   Type(kw_type) :: kw(numkw)
 
 ! Now define the keywords
@@ -366,6 +367,11 @@ Module esdf_key
       data kw(63)%label     /'ChoiceOfDefaultAtomicBasisSet'/
       data kw(63)%typ       /'B:I' /
       data kw(63)%dscrpt    /'JBSET (species index, basis set; default 1)'/
+
+!     EMESH  largest G^2/2 on the mesh for exchange and correlation
+      data kw(64)%label     /'MeshCutoff'/
+      data kw(64)%typ       /'P:I' /
+      data kw(64)%dscrpt    /'EMESH (absent: DualApproximation; <= 0 from pseudopotentials)'/
 
 
       end module esdf_key

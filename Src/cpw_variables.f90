@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins and many others
 !>  \version      5.13
-!>  \date         November   2019, 19 November 2026.
+!>  \date         November   2019, 27 November 2026.
 !>  \copyright    GNU Public License v2
 
 module cpw_variables
@@ -29,6 +29,8 @@ module cpw_variables
 ! filename_%file_restart, filename_%iotape_restart. 16 October 2026. JLM+claude
 ! atorb_t with several atomic basis sets (old new_atorb_t), jbset. 16 October 2026. JLM+claude
 ! kpoint_%mpgrid, kpoint_%mpshift, kpoint_%kmat, general Monkhorst-Pack mesh. 19 November 2026. JLM+claude
+! pwexp_%emesh, pwexp_%lmesh (MeshCutoff), recip_%ng_wf, ns_wf, kmax_wf, flags_%flgold,
+!   pseudo_%iecut (suggested cutoffs). 27 November 2026. JLM+claude
 
 
   implicit none
@@ -69,6 +71,7 @@ module cpw_variables
     character(len=6)                   ::  flgscf                        !<  type of self consistent field and diagonalization
     character(len=6)                   ::  flgpsd                        !<  type of pseudopotential
     character(len=6)                   ::  flgcal                        !<  type of calculation
+    character(len=6)                   ::  flgold                        !<  type of calculation of the restarted run if flgcal = RSTRT, otherwise flgcal
     character(len=6)                   ::  flgkeat                       !<  adds keating force field correction to energy
     character(len=6)                   ::  flgmix                        !<  choice of potential mixing
 
@@ -107,6 +110,8 @@ module cpw_variables
 
     real(REAL64)                       ::  emax                          !<  kinetic energy cutoff of plane wave expansion (Hartree).
     real(REAL64)                       ::  esmear                        !<  smearing of the kinetic energy cutoff (Hartree), no smearing if zero
+    logical                            ::  lxcmesh                       !<  MeshCutoff was given, the mesh for exchange and correlation is set by emesh
+    real(REAL64)                       ::  ecutxcmesh                    !<  largest G^2/2 (Hartree) on the mesh for exchange and correlation (MeshCutoff), if lmesh
     real(REAL64)                       ::  teleck                        !<  Temperature of electrons (kelvin)
 
     integer                            ::  nbandin                       !<  target for number of bands
@@ -153,6 +158,9 @@ module cpw_variables
     integer                            ::  ns                            !<  number os stars with length less than gmax
     integer, allocatable               ::  inds(:)                       !<  star to which G-vector n belongs
     integer                            ::  kmax(3)                       !<  max value of |kgv(i,n)|
+    integer                            ::  ng_wf                         !<  number of G-vectors with G^2/2 <= 4*emax (density of the wave-functions, local potential in H), ng_wf = ng without MeshCutoff
+    integer                            ::  ns_wf                         !<  number of stars with G^2/2 <= 4*emax, the first ns_wf stars
+    integer                            ::  kmax_wf(3)                    !<  max value of |kgv(i,n)| for n <= ng_wf
     integer, allocatable               ::  indv(:)                       !<  kgv(i,indv(jadd)) is the G-vector associated with jadd. jadd is defined by the g-vector components and kmax
     real(REAL64), allocatable          ::  ek(:)                         !<  kinetic energy (hartree) of g-vectors in star j
     integer, allocatable               ::  mstar(:)                      !<  number of G-vectors in the j-th star
@@ -180,6 +188,8 @@ module cpw_variables
     real(REAL64), allocatable          ::  delqnl(:)                     !<  step used in the interpolation for atom k
     integer, allocatable               ::  nkb(:,:,:)                    !<  KB pseudo.  normalization for atom k, ang. mom. l-1
     real(REAL64), allocatable          ::  vkbraw(:,:,:,:)               !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l-1 (not normalized to vcell, Hartree)
+
+    integer, allocatable               ::  iecut(:,:)                    !<  suggested cutoffs (Hartree) in the file of atom k: bands, pressure, partial core tau (mesh), -1 if absent
 
   end type pseudo_t
 

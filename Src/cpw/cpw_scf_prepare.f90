@@ -16,11 +16,11 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         around 2020, 14 October 2026.
+!>  \date         around 2020, 27 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine cpw_scf_prepare(ealpha, iprglob, newcalc,                     &
-     nsave, chdsave, kmscr,                                              &
+     nsave, chdsave, kmeshxc,                                            &
      exc, strxc, rhovxc,                                                 &
      dims_, crys_, recip_, strfac_, pseudo_, psding_, chdens_,           &
      vcomp_, flags_, ewald_, xc_)
@@ -34,6 +34,7 @@ subroutine cpw_scf_prepare(ealpha, iprglob, newcalc,                     &
 ! dtau_dadot (d tau / d adot at fixed volume) instead of dtau_dbdot. 13 October 2026. JLM+claude
 ! psding_ (pseudopotential quantities in G-space for the crystal). 14 October 2026. JLM+claude WARNING NEW API
 ! pseudo_%nq, pseudo_%delq, pseudo_%vkb renamed nqnl, delqnl, vkbraw. 14 October 2026. JLM+claude
+! kmeshxc, mesh for exchange and correlation (MeshCutoff) instead of kmscr. 27 November 2026. JLM+claude
 
   use cpw_variables
 
@@ -56,7 +57,7 @@ subroutine cpw_scf_prepare(ealpha, iprglob, newcalc,                     &
   logical, intent(in)                ::  newcalc                         !<  indicates that it is a new calculation (equivalent iter = ist0+1)
 
   integer, intent(in)                ::  nsave(3)                        !<  dimensions of chdsave
-  integer, intent(in)                ::  kmscr(7)                        !<  max value of kgv(i,n) used for the potential fft mesh and fft mesh size
+  integer, intent(in)                ::  kmeshxc(7)                      !<  max value of kgv(i,n) used for the fft mesh of exchange and correlation and fft mesh size
   complex(REAL64), intent(inout)     ::                                  &
        chdsave(-nsave(1):nsave(1),-nsave(2):nsave(2),-nsave(3):nsave(3)) !<  quantity in reciprocal point i,j,k
 
@@ -141,7 +142,7 @@ subroutine cpw_scf_prepare(ealpha, iprglob, newcalc,                     &
   allocate(rholap(dims_%mxdnst))
   allocate(tau(dims_%mxdnst))
 
-  call size_fft(kmscr, nsfft, mxdscr, mxdwrk)
+  call size_fft(kmeshxc, nsfft, mxdscr, mxdwrk)
   allocate(dtau_dadot(3,3,mxdscr))
 
   dtau_dadot(:,:,:) = ZERO
@@ -155,7 +156,7 @@ subroutine cpw_scf_prepare(ealpha, iprglob, newcalc,                     &
   if(iprglob > 1) ipr = 1
 
   call v_hartree_xc(ipr, xc_%author, xc_%tblaha, .FALSE., crys_%adot,    &
-      kmscr, exc, strxc, rhovxc,                                         &
+      kmeshxc, exc, strxc, rhovxc,                                       &
       vcomp_%vhar, vcomp_%vxc, vcomp_%vtau,                              &
       chdens_%den, psding_%denc, rholap, tau, dtau_dadot,                &
       recip_%ng, recip_%kgv, recip_%phase, recip_%conj, recip_%ns,       &

@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         June 2017, 19 November 2026, 21 November 2026.
+!>  \date         June 2017, 19 November 2026, 27 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine write_cpwout(io, filename, meta_pwdat, flgcal, callcode,      &
@@ -37,6 +37,7 @@ subroutine write_cpwout(io, filename, meta_pwdat, flgcal, callcode,      &
 ! ChoiceOfDefaultAtomicBasisSet in the inactive options. 11 November 2026. JLM+claude
 ! Full kgrid_Monkhorst_Pack block (mpgrid, mpshift). 19 November 2026. JLM+claude WARNING NEW API
 ! Rede.Date and Rede.Time not written if blank. 21 November 2026. JLM+claude
+! MeshCutoff in the options (commented). 27 November 2026. JLM+claude
 
 
   implicit none
@@ -321,6 +322,8 @@ subroutine write_cpwout(io, filename, meta_pwdat, flgcal, callcode,      &
   write(io,*)
 
   write(io,'("DualApproximation             .true.        #  .true. , .false.")')
+  write(io,'("#MeshCutoff                   0.0 hartree     #",            &
+     &    " xc mesh, <= 0 from pseudopotentials, absent DualApproximation")')
   write(io,*)
 
   if(ltbl) then

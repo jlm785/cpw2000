@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         16 June 2017. 19 November 2026.
+!>  \date         16 June 2017. 27 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine read_esdf_bz(ipr,                                             &
@@ -27,6 +27,7 @@ subroutine read_esdf_bz(ipr,                                             &
 ! Documentation, one argument per declaration. 28 September 2026. JLM+claude
 ! Indentation, 28 September 2026. JLM
 ! Off-diagonal elements of kgrid_Monkhorst_Pack, mpgrid, mpshift. 19 November 2026. JLM+claude WARNING NEW API
+! PWEnergyCutoff <= 0 announced as taken from the pseudopotentials. 27 November 2026. JLM+claude
 
 
 
@@ -78,7 +79,12 @@ subroutine read_esdf_bz(ipr,                                             &
     emax = ZERO
     emax = esdf_physical('PWEnergyCutoff',emax,'hartree')
 
-    if(emax < 1.0) then
+    if(emax <= ZERO) then
+      write(6,*)
+      write(6,'("   PWEnergyCutoff <= 0, the plane-wave cutoff will be ", &
+         &      "taken from the pseudopotential files")')
+      write(6,*)
+    elseif(emax < 1.0) then
       write(6,*)
       write(6,*) '   WARNING'
       write(6,*)

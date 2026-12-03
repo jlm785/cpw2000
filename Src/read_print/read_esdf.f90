@@ -15,13 +15,13 @@
 !>
 !>  \author       Jose Luis Martins and Carlos Loia Reis
 !>  \version      5.13
-!>  \date         5 August 2002. 19 November 2026.
+!>  \date         5 August 2002. 27 November 2026.
 !>  \copyright    GNU Public License v2
 
-subroutine read_esdf(fname, vdriv, flgcal, flgkeat,                      &
+subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
     flgpsd, flgscf, flgdal, flgmix,                                      &
     adot, ntype, natom, nameat, rat, atmass, alatt,                      &
-    emax, esmear, nbandin, mpgrid, mpshift,                              &
+    emax, esmear, ecutxcmesh, lxcmesh, nbandin, mpgrid, mpshift,         &
     meta_cpw2000,                                                        &
     symkip, symtol,                                                      &
     author, tblaha, iprglob, itmax, icdiagmax, epscv, epscvao, epspsi,   &
@@ -49,6 +49,8 @@ subroutine read_esdf(fname, vdriv, flgcal, flgkeat,                      &
 ! Old PW.DAT no longer accepted, lgeom, lbz removed, jbset (read_esdf_atorb_choice). 18 October 2026. JLM+claude WARNING NEW API
 ! ntype passed to read_esdf_filenames (TapeToReadPseudo guard). 11 November 2026. JLM+claude
 ! mpgrid, mpshift (general kgrid_Monkhorst_Pack) instead of nx,...,sz. 19 November 2026. JLM+claude WARNING NEW API
+! flgold, MeshCutoff (ecutxcmesh, lxcmesh), PWEnergyCutoff <= 0 (from the pseudopotentials),
+!   default esmear set later if emax <= 0. 27 November 2026. JLM+claude WARNING NEW API
 
 
   use esdf
@@ -71,6 +73,7 @@ subroutine read_esdf(fname, vdriv, flgcal, flgkeat,                      &
 ! output
 
   character(len=6), intent(out)      ::  flgcal                          !<  type of calculation
+  character(len=6), intent(out)      ::  flgold                          !<  type of calculation of the restarted run if flgcal = RSTRT, otherwise flgcal
   character(len=6), intent(out)      ::  flgkeat                         !<  adds keating force field correction to energy
 
   character(len=6), intent(out)      ::  flgpsd                          !<  type of pseudopotential
@@ -88,7 +91,9 @@ subroutine read_esdf(fname, vdriv, flgcal, flgkeat,                      &
   real(REAL64), intent(out)          ::  alatt                           !<  lattice constant
 
   real(REAL64), intent(out)          ::  emax                            !<  kinetic energy cutoff of plane wave expansion (Hartree).
-  real(REAL64), intent(out)          ::  esmear                          !<  smearing of the kinetic energy cutoff (Hartree), no smearing if zero
+  real(REAL64), intent(out)          ::  esmear                          !<  smearing of the kinetic energy cutoff (Hartree), no smearing if zero, < 0 default to be set when emax is known (emax <= 0)
+  real(REAL64), intent(out)          ::  ecutxcmesh                      !<  MeshCutoff, largest G^2/2 (Hartree) on the xc mesh, <= 0 to be taken from the pseudopotentials
+  logical, intent(out)               ::  lxcmesh                         !<  MeshCutoff is present in the input
 
   integer, intent(out)               ::  mpgrid(3,3)                     !<  supercell of the Monkhorst-Pack mesh,  A_i = sum_j mpgrid(i,j) a_j  (line i of kgrid_Monkhorst_Pack)
   real(REAL64), intent(out)          ::  mpshift(3)                      !<  shift of the mesh in units of the reciprocal vectors of the supercell (usually 0.5)
@@ -146,7 +151,7 @@ subroutine read_esdf(fname, vdriv, flgcal, flgkeat,                      &
   integer                    ::  ipr
   logical                    ::  lrede
 
-  character(len=6)           ::  flgold                                  !  type of calculation in the restart file
+  logical                    ::  lesdef                                  !  default esmear to be set when the cutoff is known
   integer                    ::  ios
 
 ! parameters
@@ -309,6 +314,8 @@ subroutine read_esdf(fname, vdriv, flgcal, flgkeat,                      &
 ! only for runs with variable cell, with the value recommended by ABINIT
 ! for ecutsm (0.5 Hartree), but not more than 5% of the cutoff.
 ! A restart uses the default of the type of run in the restart file.
+! If the cutoff is taken from the pseudopotentials (emax <= 0) the
+! default is set later in cpw_reset_cutoffs (esmear < 0 signals it).
 
   flgold = flgcal
   if(flgcal == 'RSTRT ') then
@@ -329,18 +336,24 @@ subroutine read_esdf(fname, vdriv, flgcal, flgkeat,                      &
   endif
 
   esmear = ZERO
+  lesdef = .FALSE.
   if(flgold(1:3) == 'VCS' .or. flgold(1:3) == 'EPI' .or.                 &
      flgold(1:3) == 'EOS') then
-    esmear = min(UM/2, emax/20)
+    if(emax > ZERO) then
+      esmear = min(UM/2, emax/20)
+    else
+      lesdef = .TRUE.
+    endif
   endif
 
   if(esdf_defined('MD.PWCutoffSmearing')) then
     esmear = esdf_physical('MD.PWCutoffSmearing', esmear, 'hartree')
+    lesdef = .FALSE.
   endif
 
   if(esmear >= ZERO .and. esmear < EPS) esmear = ZERO
 
-  if(esmear < ZERO .or. esmear >= emax) then
+  if(esmear < ZERO .or. (emax > ZERO .and. esmear >= emax)) then
     write(6,*)
     write(6,'("   STOPPED in read_esdf:  MD.PWCutoffSmearing = ",        &
        &      f12.4," should be positive and smaller than the cutoff")') &
@@ -358,6 +371,8 @@ subroutine read_esdf(fname, vdriv, flgcal, flgkeat,                      &
     write(6,*)
   endif
 
+  if(lesdef) esmear = -UM
+
   call read_esdf_rede(ipr, meta_cpw2000, lrede)
 
   if(.NOT. lrede) then
@@ -370,7 +385,7 @@ subroutine read_esdf(fname, vdriv, flgcal, flgkeat,                      &
       flgkplusg, epskplusg)
 
   call read_esdf_options(flgcal, ipr,                                    &
-      flgscf, flgdal, flgmix, teleck,                                    &
+      flgscf, flgdal, ecutxcmesh, lxcmesh, flgmix, teleck,               &
       itmax, icdiagmax, epscv, epscvao, epspsi, symkip, symtol)
 
   call read_esdf_filenames(ipr, ntype,                                   &

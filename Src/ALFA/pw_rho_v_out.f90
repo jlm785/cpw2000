@@ -15,19 +15,19 @@
 !>  potential and charge density for later processing
 !>  by cpw_post_process.  For the generalized Kohn-Sham meta-GGA
 !>  it also writes vtau.
-!>  The file is written in version 2026.2 of the format.  The
+!>  The file is written in version 2026.3 of the format.  The
 !>  versions are described in pw_rho_v_in_crystal_calc.
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         22 April 2021, 20 November 2026.
+!>  \date         22 April 2021, 27 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine pw_rho_v_out(filename, io, author, tblaha, flgscf, flgdal,    &
          meta_pwdat, meta_cpw2000,                                       &
-         emax, teleck, nx,ny,nz, sx,sy,sz, mpgrid, mpshift,              &
+         emax, ecutxcmesh, teleck, nx,ny,nz, sx,sy,sz, mpgrid, mpshift,  &
          nband, alatt, efermi,                                           &
-         adot, ntype, natom, nameat, rat,                                &
+         adot, ntype, natom, nameat, rat, atmass,                        &
          ntrans, mtrx, tnp,                                              &
          ng, kmax, kgv, phase, conj, ns, mstar,                          &
          veff, vtau, den, dens,                                          &
@@ -50,6 +50,8 @@ subroutine pw_rho_v_out(filename, io, author, tblaha, flgscf, flgdal,    &
 ! Documentation, one argument per declaration. 28 September 2026. JLM+claude
 ! mxdset in the first record, vtau for generalized Kohn-Sham. 7 October 2026. JLM+claude
 ! mpgrid, mpshift at the end of the fifth record (version 2026.2). 20 November 2026. JLM+claude WARNING NEW API
+! ecutxcmesh at the end of the fifth record, masses (one per atom) after the
+!   positions (version 2026.3). 27 November 2026. JLM+claude WARNING NEW API
 
   implicit none
 
@@ -73,6 +75,7 @@ subroutine pw_rho_v_out(filename, io, author, tblaha, flgscf, flgdal,    &
   character(len=6), intent(in)       ::  flgscf                          !<  type of self consistent field and diagonalizatioN
   character(len=4), intent(in)       ::  flgdal                          !<  whether the dual approximation is used
   real(REAL64), intent(in)           ::  emax                            !<  kinetic energy cutoff of plane wave expansion (hartree).
+  real(REAL64), intent(in)           ::  ecutxcmesh                      !<  MeshCutoff, largest G^2/2 (hartree) on the mesh for exchange and correlation, 0 if not used
   real(REAL64), intent(in)           ::  teleck                          !<  electronic temperature (in kelvin)
 
   real(REAL64), intent(in)           ::  adot(3,3)                       !<  metric in direct space
@@ -80,6 +83,7 @@ subroutine pw_rho_v_out(filename, io, author, tblaha, flgscf, flgdal,    &
   integer, intent(in)                ::  natom(mxdtyp)                   !<  number of atoms of type i
   character(len=2), intent(in)       ::  nameat(mxdtyp)                  !<  chemical symbol for the type i
   real(REAL64), intent(in)           ::  rat(3,mxdatm,mxdtyp)            !<  k-th component (in lattice coordinates) of the position of the n-th atom of type i
+  real(REAL64), intent(in)           ::  atmass(mxdtyp)                  !<  atomic mass (amu) of atoms of type i, written once per atom
 
   integer, intent(in)                ::  ntrans                          !<  number of symmetry operations in the factor group
   integer, intent(in)                ::  mtrx(3,3,48)                    !<  rotation matrix (in reciprocal lattice coordinates) for the k-th symmetry operation of the factor group
@@ -146,7 +150,7 @@ subroutine pw_rho_v_out(filename, io, author, tblaha, flgscf, flgdal,    &
 
   write(io) author, flgscf, flgdal
   write(io) emax, teleck, nx,ny,nz, sx,sy,sz, nband, alatt, efermi,       &
-            ((mpgrid(i,j),j=1,3),i=1,3), (mpshift(i),i=1,3)
+            ((mpgrid(i,j),j=1,3),i=1,3), (mpshift(i),i=1,3), ecutxcmesh
 
   write(io) meta_pwdat, meta_cpw2000
 
@@ -157,8 +161,11 @@ subroutine pw_rho_v_out(filename, io, author, tblaha, flgscf, flgdal,    &
             ( (tnp(i,k),i=1,3), k=1,ntrans )
   write(io) (nameat(i),i=1,ntype)
 
+! the masses (one per atom, for future isotopes) are at the end of the
+! record, so that older readers of the positions are not affected
+
   do i=1,ntype
-    write(io) ((rat(j,k,i),j=1,3),k=1,natom(i))
+    write(io) ((rat(j,k,i),j=1,3),k=1,natom(i)), (atmass(i),k=1,natom(i))
   enddo
 
 ! G- space structure

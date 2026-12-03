@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         201x, 20 November 2026.
+!>  \date         201x, 27 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine cpw_finish(fname, iotape, meta_pwdat, meta_cpw2000,           &
@@ -29,6 +29,8 @@ subroutine cpw_finish(fname, iotape, meta_pwdat, meta_cpw2000,           &
 ! vtau passed to pw_rho_v_out. 7 October 2026. JLM+claude
 ! kpoint_%mpgrid, kpoint_%mpshift to write_cpwout. 19 November 2026. JLM+claude
 ! kpoint_%mpgrid, kpoint_%mpshift to pw_rho_v_out. 20 November 2026. JLM+claude
+! PW_RHO_V.DAT (version 2026.3) with the sphere of the density of the
+!   wave-functions, MeshCutoff and atomic masses. 27 November 2026. JLM+claude
 
 
   use cpw_variables
@@ -55,23 +57,36 @@ subroutine cpw_finish(fname, iotape, meta_pwdat, meta_cpw2000,           &
 
   real(REAL64), intent(in)           ::  efermi                          !<  eigenvalue of highest occupied state (T=0) or fermi energy (T/=0), Hartree
 
+! local variables
+
   integer                ::  io
   character(len=20)      ::  filename
   character(len=6)       ::  flgcal
   character(len=13)      ::  callcode
+  real(REAL64)           ::  ecutxcmesh                                  !  MeshCutoff, 0 if not used
 
+! parameter
+
+  real(REAL64), parameter ::  ZERO = 0.0_REAL64
+
+! the potential is only needed for H|psi>, so only the first ns_wf stars
+! are written (all stars without MeshCutoff)
+
+  ecutxcmesh = ZERO
+  if(pwexp_%lxcmesh) ecutxcmesh = pwexp_%ecutxcmesh
 
   call pw_rho_v_out(fname, iotape, xc_%author, xc_%tblaha,               &
      flags_%flgscf, flags_%flgdal,                                       &
      meta_pwdat, meta_cpw2000,                                           &
-     pwexp_%emax, pwexp_%teleck, kpoint_%nx, kpoint_%ny,                 &
+     pwexp_%emax, ecutxcmesh, pwexp_%teleck, kpoint_%nx, kpoint_%ny,     &
      kpoint_%nz, kpoint_%sx, kpoint_%sy, kpoint_%sz,                     &
      kpoint_%mpgrid, kpoint_%mpshift,                                    &
      pwexp_%nbandin, crys_%alatt, efermi,                                &
      crys_%adot, crys_%ntype, crys_%natom, crys_%nameat, crys_%rat,      &
+     crys_%atmass,                                                       &
      spaceg_%ntrans, spaceg_%mtrx, spaceg_%tnp,                          &
-     recip_%ng, recip_%kmax, recip_%kgv, recip_%phase,                   &
-     recip_%conj, recip_%ns, recip_%mstar,                               &
+     recip_%ng_wf, recip_%kmax_wf, recip_%kgv, recip_%phase,             &
+     recip_%conj, recip_%ns_wf, recip_%mstar,                            &
      vcomp_%veff, vcomp_%vtau, chdens_%den, chdens_%dens,                &
      filename_%pseudo_path, filename_%pseudo_suffix,                     &
      filename_%itape_pseudo,                                             &

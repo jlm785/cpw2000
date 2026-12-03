@@ -16,15 +16,17 @@
 !>  files whose name depend on the chemical symbol.
 !>  it then computes the same quantities on the prototype
 !>  g-vectors.
-!>  It also reads atomic basis sets and partial core kinetic energy.
+!>  It also reads atomic basis sets and partial core kinetic energy,
+!>  and the suggested cutoffs in the title of the file.
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         1980s, 11 November 2026.
+!>  \date         1980s, 27 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine read_pseudo(ipr, author,                                      &
       ealraw, nqnl, delqnl, vkbraw, nkb, vloc, dcor, dval, tauc_q,       &
+      iecut,                                                             &
       latorb, nqwf, delqwf,                                              &
       n_bsets, norbat, lorb, wvfao,                                      &
       ntype, natom, nameat, zv, ztot,                                    &
@@ -49,6 +51,7 @@ subroutine read_pseudo(ipr, author,                                      &
 ! Reads the partial core kinetic energy density. 3 March 2026. JLM
 ! norbat(NB,nt) > mxdlao. 18 October 2026. JLM
 ! Stops if the unit for the pseudopotential is already in use. 11 November 2026. JLM+claude
+! iecut, suggested cutoffs ecb=, ecp=, ect= in the title. 27 November 2026. JLM+claude WARNING NEW API
 
 
   implicit none
@@ -84,6 +87,8 @@ subroutine read_pseudo(ipr, author,                                      &
   real(REAL64), intent(out)          ::  dval(-1:mxdlqp,mxdtyp)          !<  valence charge density for atom k
 
   real(REAL64), intent(out)          ::  tauc_q(-1:mxdlqp,mxdtyp)        !<  partial core kinetic energy density  (hartree/bohr^3)
+
+  integer, intent(out)               ::  iecut(3,mxdtyp)                 !<  suggested cutoffs (Hartree) for atom k: bands, pressure (plane-waves), partial core tau (mesh), -1 if absent
 
   logical, intent(out)               ::  latorb                          !<  indicates if all atoms have information about atomic orbitals
 
@@ -125,9 +130,12 @@ subroutine read_pseudo(ipr, author,                                      &
 
   logical                  :: l2026                                      !  extended pseudo format from 2026
 
+  integer                  :: iec                                        !  suggested cutoff
+
 ! constants
 
   real(REAL64), parameter  :: ZERO = 0.0_REAL64, UM = 1.0_REAL64
+  character(len=4), parameter  :: ECNAME(3) = (/'ecb=', 'ecp=', 'ect='/)
 
 ! counters
 
@@ -198,6 +206,18 @@ subroutine read_pseudo(ipr, author,                                      &
       stop
 
     endif
+
+!   suggested cutoffs (Hartree) written by the generator (atom 6.2.0) after
+!   the label of the tested pseudopotential: ecb= (bands), ecp= (pressure)
+!   for the plane-waves, ect= (partial core kinetic energy density) for the mesh
+
+    do j = 1,3
+      iecut(j,nt) = -1
+      if(psdtitle(11+j)(2:5) == ECNAME(j)) then
+        read(psdtitle(11+j)(6:10),*,iostat=ioerror) iec
+        if(ioerror == 0 .and. iec >= 0) iecut(j,nt) = iec
+      endif
+    enddo
 
     read(it,*) izv, nql, delql, vql0
     zv(nt) = izv*UM

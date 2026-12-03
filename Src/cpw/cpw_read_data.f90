@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins and Carlos Loia Reis
 !>  \version      5.13
-!>  \date         November 2019, 19 November 2026.
+!>  \date         November 2019, 27 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine cpw_read_data(fcpwin, vdriv,                                  &
@@ -30,6 +30,7 @@ subroutine cpw_read_data(fcpwin, vdriv,                                  &
 ! Modified, icdiagmax, indentation, 14 May 2025. JLM
 ! Modified, filenames for pseudos and psi to disk. 10 October 2025. JLM
 ! pwexp_%esmear (smearing of the kinetic energy cutoff) from read_esdf. 15 October 2026. JLM+claude
+! flags_%flgold, pwexp_%ecutxcmesh, pwexp_%lxcmesh (MeshCutoff) from read_esdf. 27 November 2026. JLM+claude
 ! filename_%file_restart, filename_%iotape_restart to read_esdf. 16 October 2026. JLM+claude
 ! atorb_%jbset, choice of atomic basis set, read_esdf_atorb_choice. 18 October 2026. JLM+claude
 ! Old PW.DAT format removed (fpwdat, iopw), jbset from read_esdf. 18 October 2026. JLM+claude WARNING NEW API
@@ -107,11 +108,13 @@ subroutine cpw_read_data(fcpwin, vdriv,                                  &
 
 
   call read_esdf(fcpwin, vdriv,                                          &
-      flags_%flgcal, flags_%flgkeat, flags_%flgpsd, flags_%flgscf,       &
+      flags_%flgcal, flags_%flgold,                                      &
+      flags_%flgkeat, flags_%flgpsd, flags_%flgscf,                      &
           flags_%flgdal, flags_%flgmix,                                  &
       crys_%adot, crys_%ntype, crys_%natom, crys_%nameat, crys_%rat,     &
           crys_%atmass, crys_%alatt,                                     &
-      pwexp_%emax, pwexp_%esmear, pwexp_%nbandin,                        &
+      pwexp_%emax, pwexp_%esmear, pwexp_%ecutxcmesh, pwexp_%lxcmesh,     &
+      pwexp_%nbandin,                                                    &
       kpoint_%mpgrid, kpoint_%mpshift,                                   &
       meta_cpw2000,                                                      &
       symkip, symtol,                                                    &
