@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins and Carlos Loia Reis
 !>  \version      5.13
-!>  \date         5 August 2002. 27 November 2026.
+!>  \date         5 August 2002. 4 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
@@ -51,6 +51,7 @@ subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
 ! mpgrid, mpshift (general kgrid_Monkhorst_Pack) instead of nx,...,sz. 19 November 2026. JLM+claude WARNING NEW API
 ! flgold, MeshCutoff (ecutxcmesh, lxcmesh), PWEnergyCutoff <= 0 (from the pseudopotentials),
 !   default esmear set later if emax <= 0. 27 November 2026. JLM+claude WARNING NEW API
+! MD.CG.UseFixedkplusG is true by default for VCSLBF and EPILBF. 4 December 2026. JLM+claude
 
 
   use esdf
@@ -129,8 +130,8 @@ subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
   real(REAL64), intent(out)          ::  strext(3,3)                     !<  external applied stress
   real(real64), intent(out)          ::  celmas                          !<  fictitious cell mass
 
-  logical, intent(out)               ::  flgkplusg                       !<  finish cell minimization with fixed k+G
-  real(REAL64), intent(out)          ::  epskplusg                       !<  criteria for switching to fixed k+G
+  logical, intent(out)               ::  flgkplusg                       !<  finish cell minimization with fixed G-vectors and FFT meshes
+  real(REAL64), intent(out)          ::  epskplusg                       !<  largest error in force and stress to keep the G-vectors and FFT meshes
 
   character(len=200), intent(out)    ::  pseudo_path                     !<  path to pseudopotentials
   character(len=50), intent(out)     ::  pseudo_suffix                   !<  suffix for the pseudopotentials
@@ -384,6 +385,29 @@ subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
       beta, iseed, pgtol, dxmax, press, strext, celmas,                  &
       flgkplusg, epskplusg)
 
+! The G-vectors and FFT meshes are kept near the minimum (cpw_fix_mesh) by
+! default in the optimizations of the cell.  For the molecular dynamics with
+! variable cell the steps in the energy are hidden by the thermal noise.
+
+  if(.not. esdf_defined('MD.CG.UseFixedkplusG')) then
+
+    if((flgold == 'VCSLBF' .or. flgold == 'EPILBF') .and.                &
+                epskplusg > ZERO) then
+      flgkplusg = .TRUE.
+    else
+      flgkplusg = .FALSE.
+    endif
+
+  elseif(flgkplusg .and. (flgold == 'VCSLNG' .or.                        &
+      flgold == 'EPILNG' .or. flgold == 'VCSMIC')) then
+
+    write(6,*)
+    write(6,'("   WARNING in read_esdf:  MD.CG.UseFixedkplusG is only ", &
+       &      "used for VCSLBF and EPILBF, ignored for ",a6)') flgold
+    write(6,*)
+
+  endif
+
   call read_esdf_options(flgcal, ipr,                                    &
       flgscf, flgdal, ecutxcmesh, lxcmesh, flgmix, teleck,               &
       itmax, icdiagmax, epscv, epscvao, epspsi, symkip, symtol)
@@ -414,6 +438,7 @@ subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
     write(6,'("   The value of tblaha is: ",f14.6)') tblaha
     write(6,'("   The value of iprglob is: ",i5)') iprglob
     write(6,'("   The value of flgpsd is: ",a6)') flgpsd
+    write(6,'("   The value of flgkplusg is: ",l1)') flgkplusg
     write(6,*)
     write(6,*)
   endif

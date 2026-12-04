@@ -17,8 +17,8 @@
 !>  Adapted from a package by L.C. Balbas and J.M. Soler, Dec'96. Version 0.5.
 !>
 !>  \author       J. L. Martins, L.C. Balbas, J.M. Soler, J.M. Pacheco
-!>  \version      5.12
-!>  \date         23 February 1999. 13 November 2025.
+!>  \version      5.13
+!>  \date         23 February 1999. 4 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_lda(author, rho, epsx, epsc, vx, vc)
@@ -27,6 +27,7 @@ subroutine xc_lda(author, rho, epsx, epsc, vx, vc)
 ! Modified by J.L. Martins and J.M. Pacheco.
 ! Separated in subroutines, 10 November 2025. JLM
 ! New parameters to reproduce libxc resuts. Bug in Wigner. 13 November 2025. JLM
+! PZ parameters continuous at rs = 1 (libxc LDA_C_PZ_MOD). 4 December 2026. JLM+claude
 
   implicit none
 
@@ -180,16 +181,19 @@ subroutine xc_lda_c_pz(rho, epsc, vc)
   real(REAL64), parameter  :: PI = 3.14159265358979323846_REAL64
   real(REAL64), parameter  :: ZERO = 0.0_REAL64, UM = 1.0_REAL64
 
-! PZ parameters
+! PZ parameters.  C2_PZ and C4_PZ (0.0020 and 0.0116 in the paper) are the
+! modified values of libxc (LDA_C_PZ_MOD), for which epsc and vc are continuous
+! at rs = 1.  With the original values epsc jumps by 3.2E-5 hartree and
+! the energy has steps when a point of the mesh crosses rs = 1.
 
   real(REAL64)             ::  be
   real(REAL64), parameter  ::  A1_PZ = 1.0529_REAL64
   real(REAL64), parameter  ::  A2_PZ = 0.3334_REAL64
   real(REAL64), parameter  ::  B_PZ = 0.1423_REAL64
   real(REAL64), parameter  ::  C1_PZ = 0.0311_REAL64
-  real(REAL64), parameter  ::  C2_PZ = 0.002_REAL64
+  real(REAL64), parameter  ::  C2_PZ = 0.0020191519406228_REAL64
   real(REAL64), parameter  ::  C3_PZ = 0.048_REAL64
-  real(REAL64), parameter  ::  C4_PZ = 0.0116_REAL64
+  real(REAL64), parameter  ::  C4_PZ = 0.0116320663789130_REAL64
 
 
   rs = (3/(4*PI*rho))**(UM/3)

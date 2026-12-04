@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         June 2017, 19 November 2026, 27 November 2026.
+!>  \date         June 2017, 4 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine write_cpwout(io, filename, meta_pwdat, flgcal, callcode,      &
@@ -38,6 +38,7 @@ subroutine write_cpwout(io, filename, meta_pwdat, flgcal, callcode,      &
 ! Full kgrid_Monkhorst_Pack block (mpgrid, mpshift). 19 November 2026. JLM+claude WARNING NEW API
 ! Rede.Date and Rede.Time not written if blank. 21 November 2026. JLM+claude
 ! MeshCutoff in the options (commented). 27 November 2026. JLM+claude
+! MD.CG.UseFixedkplusG commented if not VCSLBF or EPILBF (default depends on the type of run). 4 December 2026. JLM+claude
 
 
   implicit none
@@ -312,8 +313,12 @@ subroutine write_cpwout(io, filename, meta_pwdat, flgcal, callcode,      &
   if(flgcal == "EPILBF" .or. flgcal == "VCSLBF") then
     write(io,'("MD.CG.UseFixedkplusG          .true.        # .true. , .false. ")')
     write(io,*)
-  else
+  elseif(callcode == 'pre_relax_vff') then
     write(io,'("MD.CG.UseFixedkplusG          .false.       # .true. , .false. ")')
+    write(io,*)
+  else
+    write(io,'("#MD.CG.UseFixedkplusG         .true.        #",          &
+     &    " default .true. VCSLBF, EPILBF, .false. others")')
     write(io,*)
   endif
 
@@ -368,7 +373,7 @@ subroutine write_cpwout(io, filename, meta_pwdat, flgcal, callcode,      &
   write(io,*)
   write(io,'("#MD.CG.Tolerance         0.0001 ''har/bohr''    #")')
   write(io,'("#MD.CG.StepMax                0.01 bohr       #")')
-  write(io,'("#MD.CG.FixedkplusGTol    0.01 ''har/bohr''      #")')
+  write(io,'("#MD.CG.FixedkplusGTol    0.05 ''har/bohr''      #")')
   write(io,*)
   write(io,'("#%block MD.TargetStress                       #")')
   write(io,'("   0.0 0.0 0.0                                #")')

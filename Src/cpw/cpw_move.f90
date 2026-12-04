@@ -16,17 +16,25 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         February 2020, 16 October 2026.
+!>  \date         February 2020, 4 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine cpw_move(newcel, newcalc, iconv, istep ,mxdlbf,               &
-      nsave, chdsave,                                                    &
+      nsave, chdsave, elects,                                            &
       dims_, crys_, flags_, vcsdyn_, total_, moldyn_, spaceg_,           &
       chdens_, recip_, filename_)
 
 ! Written February 2020.  JLM
 ! Modified, restart_out, 14 October 2022. JLM
 ! filename_ (restart file name and tape). 16 October 2026. JLM+claude WARNING NEW API
+! elects, free energy for the optimization. 4 December 2026. JLM+claude WARNING NEW API
+
+! With an electronic temperature the forces and the stress are derivatives of
+! the free energy E - TS, R. M. Wentzcovitch, J. L. Martins, P. B. Allen,
+! Phys. Rev. B 45, 11372 (1992).  The line search of lbfgs compares energies with
+! the derivatives, with E instead of E - TS it may not converge if the
+! system is soft (graphite).  In move_atom_cell the energy is used by lbfgs
+! and by the equation of state (move_eos).
 
   use cpw_variables
 
@@ -43,19 +51,27 @@ subroutine cpw_move(newcel, newcalc, iconv, istep ,mxdlbf,               &
   type(recip_t)                      ::  recip_                          !<  reciprocal space information
   type(filename_t)                   ::  filename_                       !<  Information about used files
 
-  integer,intent(in)                 ::  istep                           !<  md step. Equal to 1 in first step of molecular dynamics
-  logical, intent(out)               ::  newcel                          !<  indicates that adot has changed on output
-  logical, intent(in)                ::  newcalc                         !<  indicates that it is a new calculation (equivalent iter = ist0+1)
-  integer, intent(out)               ::  iconv                           !<  iconv = 1, lbfgs converged of flgcal = one
+! input
 
-  integer, intent(in)                ::  mxdlbf                          !<  number of iterations remembered by lbfgs
+  integer,intent(in)                 ::  istep                           !<  md step. Equal to 1 in first step of molecular dynamics
+  logical, intent(in)                ::  newcalc                         !<  indicates that it is a new calculation (equivalent iter = ist0+1)
 
   integer, intent(in)                ::  nsave(3)                        !<  dimensions of chdsave
+
+  integer, intent(in)                ::  mxdlbf                          !<  number of iterations remembered by lbfgs
+  real(REAL64), intent(in)           ::  elects                          !<  TS, electronic temperature*entropy (Hartree)
+
+!output
+
   complex(REAL64), intent(out)       ::  chdsave(-nsave(1):nsave(1),-nsave(2):nsave(2),-nsave(3):nsave(3)) !<  quantity in reciprocal point i,j,k
+
+  logical, intent(out)               ::  newcel                          !<  indicates that adot has changed on output
+  integer, intent(out)               ::  iconv                           !<  iconv = 1, lbfgs converged of flgcal = one
+
 
   call move_atom_cell(flags_%flgcal, newcel, iconv, istep,               &
     crys_%rat, moldyn_%vat, crys_%adot, vcsdyn_%vadot,                   &
-    total_%energy, total_%force, total_%stress,                          &
+    total_%energy - elects, total_%force, total_%stress,                 &
     moldyn_%tstep, moldyn_%ekin, vcsdyn_%ekcell, vcsdyn_%strext,         &
     vcsdyn_%press, vcsdyn_%celmas,                                       &
     moldyn_%beta, moldyn_%tempk, moldyn_%iseed,                          &

@@ -16,12 +16,12 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         Before February 2020, 27 November 2026.
+!>  \date         Before February 2020, 4 December 2026.
 !>  \copyright    GNU Public License v2
 
 
-subroutine cpw_newcell(lkpg, symkip, iprglob, symtol, kmscr,             &
-     kmeshxc, lnewnrk,                                                   &
+subroutine cpw_newcell(lfixmesh, lkpg, symkip, iprglob, symtol,          &
+     kmscr, kmeshxc, lnewnrk,                                            &
      dims_, recip_, crys_, spaceg_, pwexp_, strfac_, psding_,            &
      chdens_, vcomp_, flags_, kpoint_, atorb_,                           &
      hamallk_, psiallk_, filename_)
@@ -31,6 +31,14 @@ subroutine cpw_newcell(lkpg, symkip, iprglob, symtol, kmscr,             &
 ! psding_ (pseudopotential quantities in G-space for the crystal). 14 October 2026. JLM+claude WARNING NEW API (replaces pseudo_)
 ! Symmetry operations must be exact for the new metric, which is not symmetrized, otherwise disable lkpg. 19 November 2026. JLM+claude
 ! kmeshxc, mesh for exchange and correlation (MeshCutoff). 27 November 2026. JLM+claude WARNING NEW API
+! lfixmesh, keeps the G-vectors of the density and the FFT meshes. 4 December 2026. JLM+claude WARNING NEW API
+
+! With lfixmesh the G-vectors of the density, the mesh of H|psi> and the
+! mesh of exchange and correlation are those of the previous cell.
+! The plane-waves of the wave-functions are also kept (lkpg) only if
+! the kinetic energy cutoff is not smeared.  With the smearing they can
+! change without steps in the energy, and the stress includes the
+! effect of a constant cutoff (Pulay stress).
 
 
   use cpw_variables
@@ -53,7 +61,8 @@ subroutine cpw_newcell(lkpg, symkip, iprglob, symtol, kmscr,             &
   type(flags_t)                      ::  flags_                          !<  computational flags
   type(filename_t)                   ::  filename_                       !<  filenames
 
-  logical, intent(inout)             ::  lkpg                            !<  If true use the previous G-vectors (same mtxd and isort)
+  logical, intent(inout)             ::  lfixmesh                        !<  If true keep the G-vectors of the density and the FFT meshes
+  logical, intent(out)               ::  lkpg                            !<  If true use the previous G-vectors (same mtxd and isort)
   integer, intent(inout)             ::  kmscr(7)                        !<  max value of kgv(i,n) used for the potential FFT mesh of H|psi> (DUAL APPROXIMATION TYPE)
   integer, intent(inout)             ::  kmeshxc(7)                      !<  max value of kgv(i,n) used for the FFT mesh of exchange and correlation (MeshCutoff)
   logical, intent(inout)             ::  lnewnrk                         !<  new number of k-points
@@ -78,6 +87,7 @@ subroutine cpw_newcell(lkpg, symkip, iprglob, symtol, kmscr,             &
 
 ! parameters
 
+  real(REAL64), parameter  ::  ZERO = 0.0_REAL64
   real(REAL64), parameter  ::  TOLMET = 1.0E-10_REAL64                   !  The input structure was cleaned of noise with symtol.  From then on the metric is exact and a larger tolerance accepts operations of a nearby more symmetric lattice
 
 ! counters
@@ -89,7 +99,7 @@ subroutine cpw_newcell(lkpg, symkip, iprglob, symtol, kmscr,             &
 
   adotnew(:,:) = crys_%adot(:,:)
 
-  if(lkpg) then
+  if(lfixmesh) then
 
     ipr = 0
     tol = symtol
@@ -100,9 +110,9 @@ subroutine cpw_newcell(lkpg, symkip, iprglob, symtol, kmscr,             &
         dims_%mxdtyp, dims_%mxdatm)
 
     if(istatus /= 0 .and. istatus /= 3) then
-      lkpg = .FALSE.
+      lfixmesh = .FALSE.
       write(6,*)
-      write(6,*)   '  Switched off the fixed k+G mode'
+      write(6,*)   '  Switched off the fixed mesh mode, symmetry'
       write(6,*)
     endif
 
@@ -110,7 +120,7 @@ subroutine cpw_newcell(lkpg, symkip, iprglob, symtol, kmscr,             &
 
 ! the operations must leave the new metric invariant
 
-  if(lkpg) then
+  if(lfixmesh) then
 
     call adot_to_bdot(crys_%adot, vcell, bdot)
 
@@ -125,25 +135,34 @@ subroutine cpw_newcell(lkpg, symkip, iprglob, symtol, kmscr,             &
           tmp = tmp + spaceg_%mtrx(k,i,n)*bdot(k,l)*spaceg_%mtrx(l,j,n)
         enddo
         enddo
-        if(abs(tmp) > TOLMET*scal) lkpg = .FALSE.
+        if(abs(tmp) > TOLMET*scal) lfixmesh = .FALSE.
       enddo
       enddo
     enddo
 
-    if(.not. lkpg) then
+    if(.not. lfixmesh) then
       write(6,*)
-      write(6,*)   '  Switched off the fixed k+G mode'
+      write(6,*)   '  Switched off the fixed mesh mode, symmetry'
       write(6,*)
     endif
 
   endif
 
-  if(lkpg) then
+  lkpg = lfixmesh .and. pwexp_%esmear <= ZERO
+
+  if(lfixmesh) then
 
     call gsp_update_ek(recip_%ns, recip_%mstar, recip_%ek,               &
         recip_%kgv, crys_%adot,                                          &
         dims_%mxdgve, dims_%mxdnst)
 
+!   hamiltonian matrix dimensions (same k-points)
+
+    if(.not. lkpg) then
+      call cpw_size_alloc_hampsi(.FALSE., dims_,                         &
+          crys_, kpoint_, pwexp_, recip_, atorb_,                        &
+          hamallk_, psiallk_, filename_)
+    endif
 
   else
 

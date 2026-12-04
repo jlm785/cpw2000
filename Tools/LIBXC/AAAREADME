@@ -4,7 +4,7 @@ Just compile this subroutines with the main program BEFORE linking to the libpw 
 
 They replace the four entry points of the exchange and correlation in Src/ALFA:
 
-   xc_lda_libxc.f90        xc_lda         CA=PZ, VWN, WI, PW92 (libxc 9, 7, 2, 13) with LDA_X (1)
+   xc_lda_libxc.f90        xc_lda         CA=PZ, VWN, WI, PW92 (libxc 10, 7, 2, 13) with LDA_X (1)
    xc_gga_libxc.f90        xc_gga         PBE (libxc 101 and 130)
    xc_mgga_libxc.f90       xc_mgga        LAK (342, 345), TASK (707 with PW92 13), R2SC (497, 498)
    xc_mgga_vxc_libxc.f90   xc_mgga_vxc    TB09=TBL (208), BR (from 208 with c = 2/3)

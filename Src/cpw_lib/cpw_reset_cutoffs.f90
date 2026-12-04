@@ -18,7 +18,7 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         27 November 2026.
+!>  \date         27 November 2026, 4 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
@@ -27,6 +27,8 @@ subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
     mxdtyp)
 
 ! Written 27 November 2026. claude+JLM
+! MeshCutoff <= 0: 6*emax instead of 4*emax if the functional is not LDA. 4 December 2026. JLM+claude
+! EOSEPI only uses the energy, ecb instead of ecp. 4 December 2026. JLM+claude
 
 ! The pseudopotential files (generator atom 6.2.0 and later) suggest
 ! ecb (bands) and ecp (pressure) for the plane-wave cutoff, and
@@ -34,13 +36,15 @@ subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
 ! G^2/2 needed in the expansion of the core tau, i.e. a MeshCutoff.
 !
 ! PWEnergyCutoff <= 0: largest ecp of all species for runs where the
-! stress is used (VCS*, EPI*, EOSEPI), largest ecb for the others
-! (ONE, MICRO, LANG, LBFSYM, EOSVOL).  A restart uses the type of the
-! restarted run.  Stops if a file has no suggestion.
+! stress is used (VCS*, EPI*), largest ecb for the others (ONE, MICRO,
+! LANG, LBFSYM, EOSVOL, EOSEPI).  A restart uses the type of the restarted
+! run (flgold), flgcal is still RSTRT here, it is changed later in
+! move_restart_in.  Stops if a file has no suggestion.
 !
-! MeshCutoff <= 0: 4*emax (the mesh without the dual approximation), and
-! for meta-GGA with core kinetic energy density, the largest ect if
-! larger.  It is limited by the extent of the tables in the files.
+! MeshCutoff <= 0: 4*emax (the mesh without the dual approximation) for
+! LDA, 6*emax for the other functionals, that need a finer mesh if there is
+! a partial core charge, and for meta-GGA with core kinetic energy density,
+! the largest ect if larger.  It is limited by the extent of the tables in the files.
 ! Stops if a file has no suggestion and it is needed (meta-GGA).
 !
 ! MeshCutoff absent (lxcmesh false): nothing is done, the xc mesh is the
@@ -76,6 +80,7 @@ subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
 
   logical       ::  lxclda, lxcgga, lxcmgga, lxcmggavxc                  !  family of the functional
   logical       ::  lstress                                              !  the stress is used in the run
+  integer       ::  nfac                                                 !  minimum mesh cutoff / emax
   integer       ::  jc                                                   !  1 ecb, 2 ecp
   real(REAL64)  ::  elim                                                 !  largest q^2/2 in the tables of all files
 
@@ -91,8 +96,7 @@ subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
 
   call xc_author_family(author, lxclda, lxcgga, lxcmgga, lxcmggavxc)
 
-  lstress = flgold(1:3) == 'VCS' .or. flgold(1:3) == 'EPI' .or.          &
-            flgold == 'EOSEPI'
+  lstress = flgold(1:3) == 'VCS' .or. flgold(1:3) == 'EPI'
 
 ! plane-wave cutoff
 
@@ -164,7 +168,10 @@ subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
 
     if(ecutxcmesh <= ZERO) then
 
-      ecutxcmesh = 4*emax
+      nfac = 6
+      if(lxclda) nfac = 4
+
+      ecutxcmesh = nfac*emax
 
       if(lxcmgga) then
         do nt = 1,ntype
@@ -181,19 +188,19 @@ subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
           ecutxcmesh = max(ecutxcmesh, iecut(3,nt)*UM)
         enddo
 
-        if(ecutxcmesh > elim .and. ecutxcmesh > 4*emax) then
+        if(ecutxcmesh > elim .and. ecutxcmesh > nfac*emax) then
           write(io6,*)
           write(io6,'("   WARNING in cpw_reset_cutoffs:  the suggested ",   &
              &        "MeshCutoff ",f10.2," is reduced to the extent of ",  &
              &        "the tables ",f10.2," hartree")') ecutxcmesh, elim
           write(io6,*)
-          ecutxcmesh = max(elim, 4*emax)
+          ecutxcmesh = max(elim, nfac*emax)
         endif
       endif
 
       write(io6,*)
-      write(io6,'("   Mesh cutoff from the pseudopotentials ",f10.2,     &
-         &        " hartree")') ecutxcmesh
+      write(io6,'("   Cutoff of the mesh for exchange and correlation ", &
+         &        f10.2," hartree")') ecutxcmesh
       write(io6,*)
 
     else

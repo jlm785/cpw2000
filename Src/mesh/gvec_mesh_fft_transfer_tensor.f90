@@ -84,7 +84,7 @@ subroutine gvec_mesh_fft_transfer_tensor(fa, kmsa, fb, kmsb, mxdsa, mxdsb)
 
   if(ida*n2a*n3a > mxdsa .or. idb*n2b*n3b > mxdsb) then
     write(6,*)
-    write(6,'("   STOPPED in mesh_fft_transfer_tensor:  meshes ",        &
+    write(6,'("   STOPPED in gvec_mesh_fft_transfer_tensor:  meshes ",   &
        &      2i10," larger than dimensions ",2i10)')                    &
               ida*n2a*n3a, idb*n2b*n3b, mxdsa, mxdsb
     write(6,*)

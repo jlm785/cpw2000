@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         20 september 2002. 3 October 2026.
+!>  \date         20 september 2002. 4 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine print_parameters(flgcal, flgdal, flgscf,                      &
@@ -33,6 +33,7 @@ subroutine print_parameters(flgcal, flgdal, flgscf,                      &
 ! Modified, prints information about more functionals. 25 November 2025. JLM
 ! Equation of state. 31 March 2026. JLM
 ! Constants updated to CODATA 2022 (AUTOGPA). 3 October 2026. JLM+claude
+! Message of flgkplusg. 4 December 2026. JLM+claude
 
 
   implicit none
@@ -65,8 +66,8 @@ subroutine print_parameters(flgcal, flgdal, flgscf,                      &
   real(REAL64), intent(in)           ::  strext(3,3)                     !<  external applied stress
   real(real64), intent(in)           ::  celmas                          !<  fictitious cell mass
 
-  logical, intent(in)                ::  flgkplusg                       !<  finish cell minimization with fixed k+G
-  real(REAL64), intent(in)           ::  epskplusg                       !<  criteria for switching to fixed k+G
+  logical, intent(in)                ::  flgkplusg                       !<  finish cell minimization with fixed G-vectors and FFT meshes
+  real(REAL64), intent(in)           ::  epskplusg                       !<  largest error in force and stress to keep the G-vectors and FFT meshes
 
 ! parameters
 
@@ -156,8 +157,9 @@ subroutine print_parameters(flgcal, flgdal, flgscf,                      &
 
   if(flgcal == 'VCSLBF' .or. flgcal == 'EPILBF') then
     if(flgkplusg) then
-      write(6,'("    Switches to constant k+G when error is ",            &
-            &   "smaller then: ",f16.8)') epskplusg
+      write(6,'("    Keeps the G-vectors and FFT meshes after small ",   &
+            &   "changes of the cell, if the error is smaller than: ",   &
+            &   f12.6)') epskplusg
     endif
   endif
   write(6,*)

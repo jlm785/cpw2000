@@ -605,9 +605,9 @@ This are the parameters whose values you would mention in a paper to allow repro
   A value $\le 0$ takes the cutoff from the suggestions written in the
   pseudopotential files (\texttt{ecb=} and \texttt{ecp=} in the first line):
   the largest \texttt{ecp} of all species for runs where the stress is used
-  (\texttt{VCS*}, \texttt{EPI*}, \texttt{EOSEPI}), the largest \texttt{ecb}
+  (\texttt{VCS*}, \texttt{EPI*}), the largest \texttt{ecb}
   for the others (\texttt{ONE}, \texttt{MICRO}, \texttt{LANG},
-  \texttt{LBFSYM}, \texttt{EOSVOL}).  A restart uses the type of the
+  \texttt{LBFSYM}, \texttt{EOSVOL}, \texttt{EOSEPI}).  A restart uses the type of the
   restarted run.  The run stops if a file has no suggestion.
 
 
@@ -741,7 +741,9 @@ This are the parameters whose values you would mention in a paper to allow repro
     calculation of the homogeneous
     electron gas by D. M. Ceperley and B. J. Alder,
     Phys. Rev. Lett. \textbf{45},566 (1980), as parametrized by
-    J. P. Perdew and A. Zunger, Phys. Rev B \textbf{23}, 5075 (1981)
+    J. P. Perdew and A. Zunger, Phys. Rev B \textbf{23}, 5075 (1981).
+    Two of the constants are the modified values of libxc (\texttt{LDA\_C\_PZ\_MOD}),
+    that make it continuous at $r_s = 1$.
 
    \item{PBE}
 
@@ -828,7 +830,7 @@ This are the parameters whose values you would mention in a paper to allow repro
   \textbf{DualApproximation}, as in previous versions.
 
    A value $\le 0$ takes it from the pseudopotential files:
-   $4 E_{cut}$, or for meta-GGA the largest suggestion for the partial
+   $4 E_{cut}$ for LDA and $6 E_{cut}$ for the other functionals, or for meta-GGA the largest suggestion for the partial
    core kinetic energy density (\texttt{ect=}) if larger.  The run stops if a
    file has no suggestion (meta-GGA).  4 \textbf{PWEnergyCutoff} is the
    mesh without the dual approximation.
@@ -841,6 +843,10 @@ This are the parameters whose values you would mention in a paper to allow repro
   \textit{Default value:} 0 K
 
    Occupy orbitals with a Fermi-Dirac distribution with that temperature.
+   The forces and the stress are derivatives of the free energy $E - TS$,
+   that is used in the optimizations (\texttt{LBFSYM}, \texttt{VCSLBF}, \texttt{EPILBF})
+   and in the equations of state (\texttt{EOSVOL}, \texttt{EOSEPI}).
+   The total energy written by the code is $E$.
 
 \item{\bf TypeOfPotentialMixing} (string)
 
@@ -1096,15 +1102,21 @@ Over the years only one option was left in the code.
    that reproduces experimental bond lengths.  Do not use with heavy elements (Sn).
    If the structure is not tetrahedral the code stops.
 
-   \item{\bf MD.UseFixedkplusG} (boolean)
+   \item{\bf MD.CG.UseFixedkplusG} (boolean)
 
-  \textit{Default value:} \texttt{.false.}
+  \textit{Default value:} \texttt{.true.} for \texttt{VCSLBF} and \texttt{EPILBF},
+  \texttt{.false.} for the others, where it is not used.  A restart uses the type of the restarted run.
 
-   Keep a fixed $\vec k + \vec G$ expansion in a variational cell shape
-   simulation to avoid the noise of the basis set changing during the simulation.
-   Should only be used near equilibrium.  abinit has a neater way of dealing with this noise,
-   the code is prepared to use that trick, but it has not been implemented.
-   Use {\bf MD.CG.FixedkplusGTol} to define when it kicks in.
+   Keep the set of $\vec G$-vectors of the density and the FFT meshes ({\bf MeshCutoff}, {\bf DualApproximation})
+   near the minimum of a \texttt{VCSLBF} or \texttt{EPILBF} optimization, to avoid the steps in the energy when they change with the cell.
+   They are kept after four consecutive small changes of the cell (strain below 0.002)
+   if the forces and the stress are smaller than {\bf MD.CG.FixedkplusGTol},
+   and built again if the strain since they were built exceeds 0.02.
+   The plane-waves $\vec k + \vec G$ of the wave-functions are also kept if {\bf MD.PWCutoffSmearing} is zero.
+
+   When the optimization converges the energy and pressure are calculated once more with the meshes of the final cell.
+   A large difference means that {\bf MeshCutoff} is too small.  A small difference does not prove
+   that it is large enough, as the meshes may have not changed.
 
    \item{\bf MD.CG.Tolerance} (force)
 
@@ -1132,10 +1144,12 @@ Over the years only one option was left in the code.
    The normal and internal unit is \texttt{har/bohr},
    but will accept \texttt{N, eV/ang, Ry/bohr}.
 
-  \textit{Default value:}  0.01 \texttt{har/bohr}
+  \textit{Default value:}  0.05 \texttt{har/bohr}
 
-   The fixed $\vec k + \vec G$ is used {\it after} the components of the forces (har/bohr)
-   on all atoms are smaller than this value.
+   Largest force on an atom and largest component of the stress (multiplied by the volume of the cell, in hartree)
+   for the option {\bf MD.CG.UseFixedkplusG}.
+   It should not be strict, as the stress does not become small if the optimization
+   is stuck in a step of the energy.  A value $\le 0$ switches that option off.
 
 \end{itemize}
 

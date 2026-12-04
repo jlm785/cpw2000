@@ -310,17 +310,17 @@ Module esdf_key
       data kw(52)%typ       /'T:B' /
       data kw(52)%dscrpt    /'Label that can be used to open files'/
 
-!      LKPLUSG     FINISH CELL MINIMIZATION WITH FIXED k+G
+!      LKPLUSG     FINISH CELL MINIMIZATION WITH FIXED G-VECTORS AND FFT MESHES
       data kw(53)%label     /'MD.CG.UseFixedkplusG'/
       data kw(53)%typ       /'L:I' /
       data kw(53)%dscrpt                                                 &
-     & /'LKPLUSG  (.FALSE.)  FINISH VCS/EPI L-BFGS OPT. WITH FIXED k+G'/
+     & /'LKPLUSG  (.TRUE. VCSLBF/EPILBF)  FINISH OPT. WITH FIXED MESHES'/
 
-!      EPSKPLUSG     CRITERIA FOR SWITCHING TO FIXED k+G
+!      EPSKPLUSG     LARGEST ERROR TO SWITCH TO FIXED G-VECTORS AND MESHES
       data kw(54)%label     /'MD.CG.FixedkplusGTol'/
       data kw(54)%typ       /'P:I' /
       data kw(54)%dscrpt                                                 &
-     & /'EPSKPLUSG  (1.0D-2)   CRITERIA FOR SWITCHING TO FIXED k+G'/
+     & /'EPSKPLUSG  (5.0D-2)   LARGEST ERROR TO SWITCH TO FIXED MESHES'/
 
 !     FLGMOD     TYPE OF EMPIRICAL POTENTIAL MODEL
       data kw(55)%label     /'MD.PotentialModel'/

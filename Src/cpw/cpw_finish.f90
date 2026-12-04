@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         201x, 27 November 2026.
+!>  \date         201x, 4 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine cpw_finish(fname, iotape, meta_pwdat, meta_cpw2000,           &
@@ -31,6 +31,7 @@ subroutine cpw_finish(fname, iotape, meta_pwdat, meta_cpw2000,           &
 ! kpoint_%mpgrid, kpoint_%mpshift to pw_rho_v_out. 20 November 2026. JLM+claude
 ! PW_RHO_V.DAT (version 2026.3) with the sphere of the density of the
 !   wave-functions, MeshCutoff and atomic masses. 27 November 2026. JLM+claude
+! pwexp_%ecutxcmesh is already zero without MeshCutoff. 4 December 2026. JLM+claude
 
 
   use cpw_variables
@@ -63,23 +64,16 @@ subroutine cpw_finish(fname, iotape, meta_pwdat, meta_cpw2000,           &
   character(len=20)      ::  filename
   character(len=6)       ::  flgcal
   character(len=13)      ::  callcode
-  real(REAL64)           ::  ecutxcmesh                                  !  MeshCutoff, 0 if not used
-
-! parameter
-
-  real(REAL64), parameter ::  ZERO = 0.0_REAL64
 
 ! the potential is only needed for H|psi>, so only the first ns_wf stars
-! are written (all stars without MeshCutoff)
-
-  ecutxcmesh = ZERO
-  if(pwexp_%lxcmesh) ecutxcmesh = pwexp_%ecutxcmesh
+! are written (all stars without MeshCutoff, pwexp_%ecutxcmesh = 0)
 
   call pw_rho_v_out(fname, iotape, xc_%author, xc_%tblaha,               &
      flags_%flgscf, flags_%flgdal,                                       &
      meta_pwdat, meta_cpw2000,                                           &
-     pwexp_%emax, ecutxcmesh, pwexp_%teleck, kpoint_%nx, kpoint_%ny,     &
-     kpoint_%nz, kpoint_%sx, kpoint_%sy, kpoint_%sz,                     &
+     pwexp_%emax, pwexp_%ecutxcmesh, pwexp_%teleck,                      &
+     kpoint_%nx, kpoint_%ny, kpoint_%nz,                                 &
+     kpoint_%sx, kpoint_%sy, kpoint_%sz,                                 &
      kpoint_%mpgrid, kpoint_%mpshift,                                    &
      pwexp_%nbandin, crys_%alatt, efermi,                                &
      crys_%adot, crys_%ntype, crys_%natom, crys_%nameat, crys_%rat,      &

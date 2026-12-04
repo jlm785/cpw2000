@@ -19,7 +19,7 @@
 !>
 !>  \author       Carlos Loia Reis, José Luís Martins
 !>  \version      5.13
-!>  \date         23 February 1999, 13 October 2026.
+!>  \date         23 February 1999, 4 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
@@ -43,10 +43,16 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
 ! Generalized Kohn-Sham: vtau output, tau from the wave-functions without
 ! the Thomas-Fermi-von Weizsacker correction, or deorbitalized tau
 ! (source of tau from xc_author_tau). 6 October 2026. JLM+claude
+! dtau_dadot (d tau / d adot at fixed volume) instead of dtau_dbdot. 13 October 2026. JLM+claude   WARNING NEW API
+! mxdnn = 8 (was 3), 17 points for the gradient of the density, real weights
+! (the integers overflow for mxdnn > 6). 4 December 2026. JLM+claude
 
 ! WARNING choice of correlation for Tran-Blaha is hard coded as Perdew-Zunger
 ! WARNING correction for slab for Tran-Blaha are hard coded.
-! dtau_dadot (d tau / d adot at fixed volume) instead of dtau_dbdot. 13 October 2026. JLM+claude   WARNING NEW API
+
+! The error of the gradient with 7 points was the largest error of the mesh
+! for GGA with a partial core charge.  As the charge is "filtered"
+! by the Fourier transforms, high order Lagrange interpolation is stable.
 
   implicit none
 
@@ -86,7 +92,7 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
   real(REAL64)        ::  grho,dexdr,decdr,dexdgr,decdgr
   real(REAL64)        ::  dexdtau, decdtau
 
-  integer, parameter  ::  mxdnn = 3                                      !  Lagrange interpolation uses 2*mxdnn+1 points
+  integer, parameter  ::  mxdnn = 8                                      !  Lagrange interpolation uses 2*mxdnn+1 points
   real(REAL64)        ::  dgdm(-mxdnn:mxdnn), drhocon(3)
 
   real(REAL64)        ::  coef
@@ -133,7 +139,7 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
 
   integer       ::  i1, i2, i3
   integer       ::  i, j
-  integer       ::  if1,if2
+  real(REAL64)  ::  w1, w2                                               !  products in the weights of the Lagrange formula
   integer       ::  in,jn,ip,nn
 
 
@@ -206,16 +212,16 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
 
 !   Weights for lagrange interpolation formula
 
-    nn = min(n1,n2,n3) / 2
+    nn = (min(n1,n2,n3) - 1) / 2
     nn = min(nn,mxdnn)
     do in = -nn,nn
-      if1 = 1
-      if2 = 1
+      w1 = UM
+      w2 = UM
       do jn = -nn,nn
-        if (jn /= in .and. jn /= 0) if1 = if1 * (0  - jn)
-        if (jn /= in)               if2 = if2 * (in - jn)
+        if (jn /= in .and. jn /= 0) w1 = w1 * (0  - jn)
+        if (jn /= in)               w2 = w2 * (in - jn)
       enddo
-      dgdm(in) = (if1*UM) / (if2*UM)
+      dgdm(in) = w1 / w2
     enddo
     dgdm(0) = ZERO
 

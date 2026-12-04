@@ -16,7 +16,7 @@
 !>
 !>  \author       José Luís Martins, Carlos Loia Reis
 !>  \version      5.13
-!>  \date         17 June 2017, 3 October 2026.
+!>  \date         17 June 2017, 4 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine read_esdf_md(ipr,                                             &
@@ -27,6 +27,7 @@ subroutine read_esdf_md(ipr,                                             &
 ! Modified, documentation, kplusg,August 10 2019. JLM
 ! Indentation. 28 September 2026. JLM+claude
 ! Constants updated to CODATA 2022 (AUTOGPA). 3 October 2026. JLM+claude
+! epskplusg default 0.05 instead of 0.01, see cpw_fix_mesh, flgkplusg printed in read_esdf. 4 December 2026. JLM+claude
 
 
   use esdf
@@ -58,8 +59,8 @@ subroutine read_esdf_md(ipr,                                             &
   real(REAL64), intent(out)          ::  strext(3,3)                     !<  external applied stress
   real(real64), intent(out)          ::  celmas                          !<  fictitious cell mass
 
-  logical, intent(out)               ::  flgkplusg                       !<  finish cell minimization with fixed k+G
-  real(REAL64), intent(out)          ::  epskplusg                       !<  criteria for switching to fixed k+G
+  logical, intent(out)               ::  flgkplusg                       !<  finish cell minimization with fixed G-vectors and FFT meshes (if absent in the input read_esdf sets the default for the type of run)
+  real(REAL64), intent(out)          ::  epskplusg                       !<  largest error in force and stress to keep the G-vectors and FFT meshes
 
 
 ! local variables
@@ -334,10 +335,12 @@ subroutine read_esdf_md(ipr,                                             &
     write(6,*) '   Negative fictitious cell mass.  Set to 10'
   endif
 
+! G-vectors and FFT meshes kept near the minimum, see cpw_fix_mesh
+
   flgkplusg = .FALSE.
   flgkplusg=esdf_boolean('MD.CG.UseFixedkplusG',flgkplusg)
 
-  epskplusg = 0.01
+  epskplusg = 0.05
   epskplusg=esdf_physical('MD.CG.FixedkplusGTol',epskplusg,'har/bohr')
   if(epskplusg <= ZERO) then
     epskplusg = ZERO
@@ -366,7 +369,6 @@ subroutine read_esdf_md(ipr,                                             &
         &    27x,3e12.3,3x,3f10.2)')                                     &
        ((strext(i,j),i=1,3),(strext(i,j)*AUTOGPA,i=1,3),j=1,3)
     write(6,'("   The value of celmas is: ",e12.3)') celmas
-    write(6,'("   The value of flgkplusg is: ",l1)') flgkplusg
     write(6,'("   The value of epsklusg is: ",e12.3)') epskplusg
     write(6,*)
     write(6,*)

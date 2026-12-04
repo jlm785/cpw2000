@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins and many others
 !>  \version      5.13
-!>  \date         Late 1980s, 27 November 2026.
+!>  \date         Late 1980s, 4 December 2026.
 !>  \copyright    GNU Public License v2
 
 program cpw2000
@@ -31,6 +31,8 @@ program cpw2000
 ! Old PW.DAT format no longer accepted. 18 October 2026. JLM+claude
 ! cpw_reset_cutoffs (cutoffs from the pseudopotentials), kmeshxc, mesh for
 !   exchange and correlation (MeshCutoff). 27 November 2026. JLM+claude
+! cpw_fix_mesh, G-vectors and meshes kept near the minimum, and one last
+!   calculation with new ones. 4 December 2026. JLM+claude
 
   use cpw_variables
 
@@ -121,6 +123,14 @@ program cpw2000
   integer              ::  ist0,istep,iconv
 
   logical              ::  lkpg                                          !  If true use the previous G-vectors (same mtxd and isort)
+  logical              ::  lfixmesh                                      !  If true keep the G-vectors of the density and the FFT meshes
+  logical              ::  lfixold                                       !  previous value of lfixmesh
+  logical              ::  llast                                         !  last calculation, in the optimized cell with new meshes
+  integer              ::  nsmall                                        !  number of consecutive small changes of the cell
+  real(REAL64)         ::  adotold(3,3)                                  !  metric of the present step
+  real(REAL64)         ::  adotmesh(3,3)                                 !  metric of the cell where the meshes were built
+  real(REAL64)         ::  enfix, presfix                                !  energy and pressure with the fixed meshes
+  real(REAL64)         ::  vcell, bdot(3,3), presnew
 
   logical              ::  lnewnrk
 
@@ -131,6 +141,8 @@ program cpw2000
 ! hard coded parameter
 
   integer, parameter                  ::  MXDLBF = 30                    !<  array dimension for l-bfgs optimization
+
+  real(REAL64), parameter             ::  AUTOGPA = 29421.0158_REAL64
 
 
 
@@ -232,8 +244,16 @@ program cpw2000
   newcalc = .TRUE.
 
   lkpg = .FALSE.
+  lfixmesh = .FALSE.
+  llast = .FALSE.
+  nsmall = 0
+  adotmesh(:,:) = crys_%adot(:,:)
 
-  do istep =  ist0+1,moldyn_%nstep
+! one extra step for the last calculation with new meshes
+
+  do istep =  ist0+1,moldyn_%nstep+1
+
+    if(istep > moldyn_%nstep .and. .not. llast) exit
 
     call zesec(t0)
     call zeelap(tel0)
@@ -262,12 +282,16 @@ program cpw2000
 
     if(newcel) then
 
-      call cpw_newcell(lkpg, symkip, iprglob, symtol,                    &
+      lfixold = lfixmesh
+
+      call cpw_newcell(lfixmesh, lkpg, symkip, iprglob, symtol,          &
       kmscr, kmeshxc, lnewnrk,                                           &
       dims_, recip_, crys_, spaceg_, pwexp_, strfac_, psding_,           &
       chdens_, vcomp_, flags_, kpoint_, atorb_,                          &
       hamallk_, psiallk_, filename_)
 
+      if(.not. lfixmesh) adotmesh(:,:) = crys_%adot(:,:)
+      if(lfixold .and. .not. lfixmesh) nsmall = 0
 
     endif
 
@@ -358,10 +382,33 @@ program cpw2000
 
     if(flags_%flgcal == 'ONE   ') then
       iconv = 1
+    elseif(llast) then
+
+!     compares with the result for the fixed meshes in the same cell
+
+      iconv = 1
+
+      call adot_to_bdot(crys_%adot, vcell, bdot)
+      presnew = sum(crys_%adot*transpose(total_%stress)) / (3*vcell)
+
+      write(6,*)
+      write(6,'("   Optimized cell, with the fixed meshes and with the ",  &
+         &      "meshes of this cell:")')
+      write(6,'("   energy   ",2f18.8,"   difference ",f14.8,              &
+         &      " hartree")') enfix, total_%energy, total_%energy - enfix
+      write(6,'("   pressure ",2f18.6,"   difference ",f14.6," GPa")')     &
+              presfix*AUTOGPA, presnew*AUTOGPA, (presnew - presfix)*AUTOGPA
+      write(6,'("   A large difference means that MeshCutoff is too ",     &
+         &      "small.  A small difference is not a proof")')
+      write(6,'("   of convergence, the meshes may have not changed.")')
+      write(6,*)
+
     else
 
+      adotold(:,:) = crys_%adot(:,:)
+
       call cpw_move(newcel, newcalc, iconv, istep ,MXDLBF,               &
-      nsave, chdsave,                                                    &
+      nsave, chdsave, elects,                                            &
       dims_, crys_, flags_, vcsdyn_, total_, moldyn_, spaceg_,           &
       chdens_, recip_, filename_)
 
@@ -383,15 +430,32 @@ program cpw2000
         write(6,*)
       endif
 
+!     keeps the meshes near the minimum, and when the optimization has
+!     converged with them does one last calculation with new meshes
+
       if((flags_%flgcal == 'EPILBF' .or. flags_%flgcal == 'VCSLBF')      &
-            .and. .not. lkpg) then
-        if(pwexp_%lkplusg .and. errfrc < pwexp_%epskplusg .and.          &
-          errstr < pwexp_%epskplusg) then
-          lkpg = .TRUE.
-          write(6,*)
-          write(6,*)   '  Switched on the fixed k+G mode'
-          write(6,*)
+            .and. pwexp_%lkplusg .and. .not. llast) then
+
+        if(iconv == 1) then
+
+          if(lfixmesh) then
+            call adot_to_bdot(adotold, vcell, bdot)
+            enfix = total_%energy
+            presfix = sum(adotold*transpose(total_%stress)) / (3*vcell)
+            llast = .TRUE.
+            lfixmesh = .FALSE.
+            newcel = .TRUE.
+            iconv = 0
+          endif
+
+        else
+
+          call cpw_fix_mesh(lfixmesh, nsmall,                            &
+              errfrc, errstr, pwexp_%epskplusg,                          &
+              adotold, crys_%adot, adotmesh)
+
         endif
+
       endif
 
 
