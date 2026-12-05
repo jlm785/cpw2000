@@ -33,6 +33,7 @@ program cpw2000
 !   exchange and correlation (MeshCutoff). 27 November 2026. JLM+claude
 ! cpw_fix_mesh, G-vectors and meshes kept near the minimum, and one last
 !   calculation with new ones. 4 December 2026. JLM+claude
+! lbfgs is restarted when the meshes are fixed or released. 4 December 2026. JLM+claude
 
   use cpw_variables
 
@@ -127,6 +128,7 @@ program cpw2000
   logical              ::  lfixold                                       !  previous value of lfixmesh
   logical              ::  llast                                         !  last calculation, in the optimized cell with new meshes
   integer              ::  nsmall                                        !  number of consecutive small changes of the cell
+  logical              ::  lrestart                                      !  restarts lbfgs, the meshes were fixed or released
   real(REAL64)         ::  adotold(3,3)                                  !  metric of the present step
   real(REAL64)         ::  adotmesh(3,3)                                 !  metric of the cell where the meshes were built
   real(REAL64)         ::  enfix, presfix                                !  energy and pressure with the fixed meshes
@@ -246,6 +248,7 @@ program cpw2000
   lkpg = .FALSE.
   lfixmesh = .FALSE.
   llast = .FALSE.
+  lrestart = .FALSE.
   nsmall = 0
   adotmesh(:,:) = crys_%adot(:,:)
 
@@ -291,7 +294,10 @@ program cpw2000
       hamallk_, psiallk_, filename_)
 
       if(.not. lfixmesh) adotmesh(:,:) = crys_%adot(:,:)
-      if(lfixold .and. .not. lfixmesh) nsmall = 0
+      if(lfixold .and. .not. lfixmesh) then
+        nsmall = 0
+        lrestart = .TRUE.
+      endif
 
     endif
 
@@ -408,7 +414,7 @@ program cpw2000
       adotold(:,:) = crys_%adot(:,:)
 
       call cpw_move(newcel, newcalc, iconv, istep ,MXDLBF,               &
-      nsave, chdsave, elects,                                            &
+      nsave, chdsave, elects, lrestart,                                  &
       dims_, crys_, flags_, vcsdyn_, total_, moldyn_, spaceg_,           &
       chdens_, recip_, filename_)
 
@@ -450,9 +456,15 @@ program cpw2000
 
         else
 
+          lfixold = lfixmesh
+
           call cpw_fix_mesh(lfixmesh, nsmall,                            &
               errfrc, errstr, pwexp_%epskplusg,                          &
               adotold, crys_%adot, adotmesh)
+
+!         energies with different meshes should not be compared by lbfgs (exclusive or)
+
+          lrestart = (lfixmesh .neqv. lfixold)
 
         endif
 

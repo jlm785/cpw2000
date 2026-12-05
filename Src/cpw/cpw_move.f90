@@ -20,7 +20,7 @@
 !>  \copyright    GNU Public License v2
 
 subroutine cpw_move(newcel, newcalc, iconv, istep ,mxdlbf,               &
-      nsave, chdsave, elects,                                            &
+      nsave, chdsave, elects, lrestart,                                  &
       dims_, crys_, flags_, vcsdyn_, total_, moldyn_, spaceg_,           &
       chdens_, recip_, filename_)
 
@@ -28,6 +28,7 @@ subroutine cpw_move(newcel, newcalc, iconv, istep ,mxdlbf,               &
 ! Modified, restart_out, 14 October 2022. JLM
 ! filename_ (restart file name and tape). 16 October 2026. JLM+claude WARNING NEW API
 ! elects, free energy for the optimization. 4 December 2026. JLM+claude WARNING NEW API
+! lrestart, restarts lbfgs. 4 December 2026. JLM+claude WARNING NEW API
 
 ! With an electronic temperature the forces and the stress are derivatives of
 ! the free energy E - TS, R. M. Wentzcovitch, J. L. Martins, P. B. Allen,
@@ -60,6 +61,7 @@ subroutine cpw_move(newcel, newcalc, iconv, istep ,mxdlbf,               &
 
   integer, intent(in)                ::  mxdlbf                          !<  number of iterations remembered by lbfgs
   real(REAL64), intent(in)           ::  elects                          !<  TS, electronic temperature*entropy (Hartree)
+  logical, intent(in)                ::  lrestart                        !<  restarts lbfgs (VCSLBF, EPILBF), the previous energies are not comparable
 
 !output
 
@@ -75,7 +77,7 @@ subroutine cpw_move(newcel, newcalc, iconv, istep ,mxdlbf,               &
     moldyn_%tstep, moldyn_%ekin, vcsdyn_%ekcell, vcsdyn_%strext,         &
     vcsdyn_%press, vcsdyn_%celmas,                                       &
     moldyn_%beta, moldyn_%tempk, moldyn_%iseed,                          &
-    mxdlbf, moldyn_%pgtol, moldyn_%dxmax,                                &
+    mxdlbf, moldyn_%pgtol, moldyn_%dxmax, lrestart,                      &
     moldyn_%rat1, moldyn_%frc1, vcsdyn_%adot1, vcsdyn_%frcel1,           &
     crys_%ntype, crys_%natom, crys_%nameat, crys_%atmass,                &
     spaceg_%ntrans, spaceg_%mtrx, spaceg_%tnp,                           &

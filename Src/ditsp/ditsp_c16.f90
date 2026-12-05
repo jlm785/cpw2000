@@ -19,7 +19,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         February 1990, 24 October 2026.
+!>  \date         February 1990, 4 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
@@ -46,6 +46,7 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
 ! Modified, lgks, rkpt, adot, vtaumsh for generalized Kohn-Sham meta-GGA. 7 October 2026. claude
 ! nocc, empty states converged to looser tolerances (ditsp_weight). 24 October 2026. JLM+claude WARNING NEW API
 ! neig returns the number of eigenvectors including the degeneracy of the last level (within mxdbnd). 24 October 2026. JLM+claude
+! ndeg from ditsp_c16_ritz. 4 December 2026. JLM+claude
 
 
   implicit none
@@ -386,7 +387,7 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
       if(.not. lsafe) mcref = 3
 
       call ditsp_c16_ritz(lsafe, ipr, ihkp, epsa, iseed, lnewanl,        &
-          mtxd, neig, nexact, nitold, niter, nconv,                      &
+          mtxd, neig, ndeg, nexact, nitold, niter, nconv,                &
           psi, hpsi, bas, hbas, eg, lconv,                               &
           ekpg, isort, vscr, kmscr,                                      &
           lgks, rkpt, adot, vtaumsh,                                     &

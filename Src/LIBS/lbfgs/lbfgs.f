@@ -18,6 +18,8 @@ c
 c  A stop of setulb with a large gradient is not convergence.
 c  19 November 2026. JLM+claude
 c
+c  FACTR 1.0D5  4 December 2026. JLM+claude
+c
 C  N     : INPUT SPACE DIMENSIONALITY
 C  M     ; MAXIMUM NUMBER OF VARIABLE METRIC CORRECTIONS
 C          USED TO DEFINE THE LIMITED MEMORY MATRIX
@@ -70,7 +72,7 @@ C
            H(2*N+I) = 0.0D0
            IH(I) = 0
          ENDDO
-         FACTR = 1.0D7
+         FACTR = 1.0D5
          TASK = 'START'
          IPRINT = -1        
        ENDIF

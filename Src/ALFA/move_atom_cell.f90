@@ -12,14 +12,14 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         January 2017. 19 November 2026.
+!>  \date         January 2017. 4 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine move_atom_cell(flgcal, newcel, iconv, istmd,                  &
       rat, vat, adot, vadot, energy, force, stress,                      &
       tstep, ekin, ekcell, strext, press, celmas,                        &
       beta, tempk, iseed,                                                &
-      mkeep, pgtol, dxmax,                                               &
+      mkeep, pgtol, dxmax, lrestart,                                     &
       rat1, frc1, adot1, frcel1,                                         &
       ntype, natom, nameat, atmass,                                      &
       ntrans, mtrx, tnp,                                                 &
@@ -31,6 +31,7 @@ subroutine move_atom_cell(flgcal, newcel, iconv, istmd,                  &
 ! Indentation. 6 June 2024. JLM
 ! eosvol and eosepi. 17 March 2026. JLM
 ! Symmetrizes the metric in VCSLBF. 19 November 2026. JLM+claude
+! lrestart, restarts lbfgs. 4 December 2026. JLM+claude WARNING NEW API
 
   implicit none
 
@@ -56,6 +57,7 @@ subroutine move_atom_cell(flgcal, newcel, iconv, istmd,                  &
   integer, intent(in)                ::  mkeep                           !<  number of iterations remembered by lbfgs
   real(REAL64), intent(in)           ::  pgtol                           !<  tolerance for minimization convergence
   real(REAL64), intent(in)           ::  dxmax                           !<  maximum step size
+  logical, intent(in)                ::  lrestart                        !<  restarts lbfgs (VCSLBF, EPILBF), the previous energies are not comparable
 
   real(REAL64), intent(in)           ::  strext(3,3)                     !<  external applied stress
   real(REAL64), intent(in)           ::  press                           !<  external pressure
@@ -146,6 +148,8 @@ subroutine move_atom_cell(flgcal, newcel, iconv, istmd,                  &
       endif
 
 !      if(istmd == ist0 + 1) ilbfgs = 0
+
+      if(lrestart) ilbfgs = 0
 
       call move_lbfgs_call(energy, rat, force, adot, stress,             &
           strext, press, ilbfgs, iconv, minrat, minstr,                  &

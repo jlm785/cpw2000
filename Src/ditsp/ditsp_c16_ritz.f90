@@ -15,11 +15,11 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         12 August 2015, 7 October 2026.
+!>  \date         12 August 2015, 4 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine ditsp_c16_ritz(lsafe, ipr, ihkp, epsa, iseed, lnewanl,        &
-    mtxd, neig, nexact, nitold, niter, nconv,                            &
+    mtxd, neig, ndeg, nexact, nitold, niter, nconv,                      &
     psi, hpsi, bas, hbas,                                                &
     eg, lconv,                                                           &
     ekpg, isort, vscr, kmscr,                                            &
@@ -35,6 +35,7 @@ subroutine ditsp_c16_ritz(lsafe, ipr, ihkp, epsa, iseed, lnewanl,        &
 ! Modified, qmod-->ekpg in hk_psi. 13 February 2021. JLM
 ! Indentation. 28 September 2026. JLM+claude
 ! Modified, generalized Kohn-Sham meta-GGA, hk_psi_c16 replaced by hk_psi_driver_c16. 7 October 2026. claude
+! ndeg is returned to ditsp_c16 (it was a local variable). 4 December 2026. JLM+claude WARNING NEW API
 
 
   implicit none
@@ -78,6 +79,7 @@ subroutine ditsp_c16_ritz(lsafe, ipr, ihkp, epsa, iseed, lnewanl,        &
   logical,intent(out)                ::  lconv                           !<  indicates convergence (should never occur)
   logical, intent(in)                ::  lsafe                           !<  indicates that no problems were identified in the iterative basis
   integer, intent(out)               ::  ihkp                            !<  number of H |psi> products
+  integer, intent(out)               ::  ndeg                            !<  number of eigenvectors including degeneracy
 
 ! input and output
 
@@ -101,7 +103,7 @@ subroutine ditsp_c16_ritz(lsafe, ipr, ihkp, epsa, iseed, lnewanl,        &
 
 ! local variables
 
-  integer       :: ired, ndeg, nmax, nsize, nlow, kmax
+  integer       :: ired, nmax, nsize, nlow, kmax
   real(REAL64)  :: diff, xn, xr, xi
   logical       :: ljump
 
