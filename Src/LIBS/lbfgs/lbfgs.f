@@ -20,6 +20,9 @@ c  19 November 2026. JLM+claude
 c
 c  FACTR 1.0D5  4 December 2026. JLM+claude
 c
+c  REAL*8 replaced by real(REAL64), constants of kind REAL64, character(len=n).
+c  5 December 2026. JLM+claude
+c
 C  N     : INPUT SPACE DIMENSIONALITY
 C  M     ; MAXIMUM NUMBER OF VARIABLE METRIC CORRECTIONS
 C          USED TO DEFINE THE LIMITED MEMORY MATRIX
@@ -43,24 +46,25 @@ C  H,IH  : AUXILIARY ARRAY WHICH MUST NOT BE MODIFIED BETWEEN CALLS
 C
 
        IMPLICIT NONE
+       INTEGER, PARAMETER :: REAL64 = SELECTED_REAL_KIND(12)
 C
 C      Passed variables
 C      
        INTEGER N,M
-       REAL*8 X(N),G(N),E,DXMAX(N),GTOL(N),CNTROL
+       REAL(REAL64) X(N),G(N),E,DXMAX(N),GTOL(N),CNTROL
 C
 C      Passed work variables (should not be changed)
 C       
-       REAL*8 H( (2*M+7)*N + 11*M*M+8*M )
+       REAL(REAL64) H( (2*M+7)*N + 11*M*M+8*M )
        INTEGER IH(4*N) 
 C
 C      Local variables
 c       
-       CHARACTER*60 TASK,CSAVE
+       CHARACTER(LEN=60) TASK,CSAVE
        INTEGER IPRINT,ISAVE(44)
        LOGICAL LSAVE(4)
-       REAL*8 DSAVE(29)
-       REAL*8 FACTR,GTX
+       REAL(REAL64) DSAVE(29)
+       REAL(REAL64) FACTR,GTX
        INTEGER I,ICONV
        
        SAVE CSAVE,DSAVE,ISAVE,LSAVE
@@ -68,11 +72,11 @@ c
 C
        IF (NINT(CNTROL) .EQ. 0) THEN
          DO I=1,N
-           H(N+I) = 0.0D0
-           H(2*N+I) = 0.0D0
+           H(N+I) = 0.0_REAL64
+           H(2*N+I) = 0.0_REAL64
            IH(I) = 0
          ENDDO
-         FACTR = 1.0D5
+         FACTR = 1.0E5_REAL64
          TASK = 'START'
          IPRINT = -1        
        ENDIF
@@ -118,22 +122,22 @@ C
        ENDDO
        
        IF(TASK(1:2) .EQ. 'FG' .OR. TASK(1:5) .EQ. 'NEW_X') THEN
-         CNTROL = 1.0
+         CNTROL = 1.0_REAL64
          ICONV = 1
          DO I=1,N
            IF(ABS(G(I)) .GT. GTOL(I)) ICONV = 0
          ENDDO
-         IF(ICONV .EQ. 1) CNTROL = 0.0
+         IF(ICONV .EQ. 1) CNTROL = 0.0_REAL64
        ELSEIF(TASK(1:4) .EQ. 'CONV') THEN
 c
 c        setulb also stops when the energy no longer decreases (factr)
 c
-         CNTROL = 0.0
+         CNTROL = 0.0_REAL64
          DO I=1,N
-           IF(ABS(G(I)) .GT. GTOL(I)) CNTROL =-2.0
+           IF(ABS(G(I)) .GT. GTOL(I)) CNTROL =-2.0_REAL64
          ENDDO
        ELSE
-         CNTROL =-1.0
+         CNTROL =-1.0_REAL64
        ENDIF
 
        RETURN

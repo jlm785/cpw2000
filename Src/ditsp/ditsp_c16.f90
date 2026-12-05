@@ -19,7 +19,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         February 1990, 4 December 2026.
+!>  \date         February 1990, 5 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
@@ -47,6 +47,7 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
 ! nocc, empty states converged to looser tolerances (ditsp_weight). 24 October 2026. JLM+claude WARNING NEW API
 ! neig returns the number of eigenvectors including the degeneracy of the last level (within mxdbnd). 24 October 2026. JLM+claude
 ! ndeg from ditsp_c16_ritz. 4 December 2026. JLM+claude
+! the degeneracy is always counted from the requested number of eigenvectors. 5 December 2026. JLM+claude
 
 
   implicit none
@@ -123,6 +124,7 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
   integer                ::  nconv                                       !  number of converged vectors
   integer                ::  nexact                                      !  number of basis functions in bas that are never changed
   integer                ::  ndeg                                        !  number of eigenvectors including degeneracy
+  integer                ::  neig_req                                    !  requested number of eigenvectors
   integer                ::  iseed                                       !  random number generator seed
   integer                ::  nitold                                      !  previous number of vectors in iterative space
   real(REAL64)           ::  epsa                                        !  eigenvalue quasi-degeneracy criterium
@@ -151,6 +153,7 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
   allocate(wgt(mxdbnd))
 
   ifail = 0
+  neig_req = neig
   xmax = 1.0
   iseed = -1
   mcref = 2
@@ -323,7 +326,8 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
 
 !   ndeg is modified
 !   at the end of the main (outer) loop. before return neig
-!   is changed to ndeg. ndeg is never smaller than input neig.
+!   is changed to ndeg. ndeg is never smaller than input neig,
+!   and is always counted from it (neig_req).
 
 !   Begin main loop
 
@@ -385,6 +389,11 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
       endif
 
       if(.not. lsafe) mcref = 3
+
+!     the degeneracy is counted from the requested number,
+!     ditsp_c16_loop sets neig = ndeg when it converges
+
+      neig = neig_req
 
       call ditsp_c16_ritz(lsafe, ipr, ihkp, epsa, iseed, lnewanl,        &
           mtxd, neig, ndeg, nexact, nitold, niter, nconv,                &

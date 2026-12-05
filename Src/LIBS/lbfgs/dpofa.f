@@ -1,7 +1,11 @@
+c  REAL*8 replaced by real(REAL64), constants of kind REAL64, character(len=n).
+c  5 December 2026. JLM+claude
+c
       subroutine dpofa(a,lda,n,info)
       implicit none
+      integer, parameter :: REAL64 = selected_real_kind(12)
       integer lda,n,info
-      real*8 a(lda,*)
+      real(REAL64) a(lda,*)
 c
 c     a(lda,*) instead of a(lda,1) (bounds checking). 9 November 2026. JLM+claude
 c
@@ -46,15 +50,15 @@ c     fortran dsqrt
 c
 c     internal variables
 c
-      real*8 ddot,t
-      real*8 s
+      real(REAL64) ddot,t
+      real(REAL64) s
       integer j,jm1,k
 c     begin block with ...exits to 40
 c
 c
          do 30 j = 1, n
             info = j
-            s = 0.0d0
+            s = 0.0_REAL64
             jm1 = j - 1
             if (jm1 .lt. 1) go to 20
             do 10 k = 1, jm1
@@ -66,7 +70,7 @@ c
    20       continue
             s = a(j,j) - s
 c     ......exit
-            if (s .le. 0.0d0) go to 40
+            if (s .le. 0.0_REAL64) go to 40
             a(j,j) = sqrt(s)
    30    continue
          info = 0

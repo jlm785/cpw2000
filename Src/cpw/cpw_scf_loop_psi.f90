@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         12 May 2026, 31 October 2026.
+!>  \date         12 May 2026, 5 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine cpw_scf_loop_psi(iprglob, iter, minifail,                     &
@@ -34,6 +34,7 @@ subroutine cpw_scf_loop_psi(iprglob, iter, minifail,                     &
 ! atorb_%n_bsets, atorb_%jbset, dims_%mxdset (several atomic basis sets). 16 October 2026. JLM+claude
 ! nocc from the occupations of the previous iteration, empty states converged to looser tolerances. 24 October 2026. JLM+claude
 ! ipr set for the atomic orbital diagonalization (was undefined at the first k-point). 31 October 2026. JLM+claude
+! the requested number of states is always pwexp_%nbandin (nband was the previous result, could only increase). 5 December 2026. JLM+claude
 
 
   use cpw_variables
@@ -160,7 +161,10 @@ subroutine cpw_scf_loop_psi(iprglob, iter, minifail,                     &
     rkpt(2) = kpoint_%rk(2,irk)
     rkpt(3) = kpoint_%rk(3,irk)
 !
-    neig = kpoint_%nband(irk)
+!   requested number of states.  nband(irk) is the number of the previous iteration,
+!   which may include the degeneracy of the last level
+
+    neig = pwexp_%nbandin
 
 !   calculates hamiltonian and diagonalizes
 !   ***************************************

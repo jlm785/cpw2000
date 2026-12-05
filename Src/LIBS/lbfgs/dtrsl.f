@@ -1,7 +1,11 @@
+c  REAL*8 replaced by real(REAL64), constants of kind REAL64, character(len=n).
+c  5 December 2026. JLM+claude
+c
       subroutine dtrsl(t,ldt,n,b,job,info)
       implicit none
+      integer, parameter :: REAL64 = selected_real_kind(12)
       integer ldt,n,job,info
-      real*8 t(ldt,n),b(n)
+      real(REAL64) t(ldt,n),b(n)
 c
 c
 c     dtrsl solves systems of the form
@@ -59,7 +63,7 @@ c     fortran mod
 c
 c     internal variables
 c
-      real*8 ddot,temp
+      real(REAL64) ddot,temp
       integer case,j,jj
 c
 c     begin block permitting ...exits to 150
@@ -68,7 +72,7 @@ c        check for zero diagonal elements.
 c
          do 10 info = 1, n
 c     ......exit
-            if (t(info,info) .eq. 0.0d0) go to 150
+            if (t(info,info) .eq. 0.0_REAL64) go to 150
    10    continue
          info = 0
 c

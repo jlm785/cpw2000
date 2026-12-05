@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         1990. 24 October 2026.
+!>  \date         1990. 5 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine ditsp_c16_loop(ipr, epspsi, wgt, epsa,                        &
@@ -39,6 +39,7 @@ subroutine ditsp_c16_loop(ipr, epspsi, wgt, epsa,                        &
 ! Indentation, diag_rq, 17 March 2024. JLM
 ! Modified, generalized Kohn-Sham meta-GGA, hk_psi_c16 replaced by hk_psi_driver_c16. 7 October 2026. claude
 ! Weighted errors (wgt, tighter convergence of occupied states). 24 October 2026. JLM+claude WARNING NEW API
+! neig, mcref, xmax intent(inout), they are not always assigned. 5 December 2026. JLM+claude
 
   implicit none
 
@@ -83,9 +84,6 @@ subroutine ditsp_c16_loop(ipr, epspsi, wgt, epsa,                        &
 
 ! output
 
-  integer, intent(out)               ::  neig                            !<  number of eigenvectors
-  integer, intent(out)               ::  mcref                           !<  reference number of inner iterations
-  real(REAL64),intent(out)           ::  xmax                            !<  maximum error: | H |psi> - |psi><psi|H|psi> |^2
 
   real(REAL64),intent(out)           ::  eg(mxddim)                      !<  eigenvalues CORRECT DIMENSIONS LATER
   logical,intent(out)                ::  lconv                           !<  indicates convergence
@@ -93,6 +91,10 @@ subroutine ditsp_c16_loop(ipr, epspsi, wgt, epsa,                        &
   integer, intent(out)               ::  ihkp                            !<  number of H |psi> products
 
 ! input and output
+
+  integer, intent(inout)             ::  neig                            !<  number of eigenvectors, set to ndeg when the loop converges
+  integer, intent(inout)             ::  mcref                           !<  reference number of inner iterations, changed when the relaxation stops improving
+  real(REAL64), intent(inout)        ::  xmax                            !<  maximum error: | H |psi> - |psi><psi|H|psi> |^2, the input value is the one of the previous call
 
   logical, intent(inout)             ::  lortho                          !<  indicates that the |psi> are orthogonal
   logical, intent(inout)             ::  lsafe                           !<  indicates that no problems were identified in the iterative basis

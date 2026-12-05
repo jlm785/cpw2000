@@ -1,13 +1,17 @@
+c  REAL*8 replaced by real(REAL64), constants of kind REAL64, character(len=n).
+c  5 December 2026. JLM+claude
+c
 c================    L-BFGS-B (version 2.3)   ==========================
  
       subroutine setulb(n, m, x, l, u, nbd, f, g, factr, pgtol, wa, iwa,
      +                 task, iprint, csave, lsave, isave, dsave)
+      integer, parameter :: REAL64 = selected_real_kind(12)
  
-      character*60     task, csave
+      character(len=60) task, csave
       logical          lsave(4)
       integer          n, m, iprint, 
      +                 nbd(n), iwa(3*n), isave(44)
-      real*8           f, factr, pgtol, x(n), l(n), u(n), g(n),
+      real(REAL64)     f, factr, pgtol, x(n), l(n), u(n), g(n),
      +                 wa(2*m*n+4*n+11*m*m+8*m), dsave(29)
  
 c     ************
@@ -242,12 +246,13 @@ c======================= The end of setulb =============================
      +                  sy, ss, wt, wn, snd, z, r, d, t, wa,
      +                  index, iwhere, indx2, task, iprint,
      +                  csave, lsave, isave, dsave)
+      integer, parameter :: REAL64 = selected_real_kind(12)
  
-      character*60     task, csave
+      character(len=60) task, csave
       logical          lsave(4)
       integer          n, m, iprint, nbd(n), index(n),
      +                 iwhere(n), indx2(n), isave(23)
-      real*8           f, factr, pgtol,
+      real(REAL64)     f, factr, pgtol,
      +                 x(n), l(n), u(n), g(n), z(n), r(n), d(n), t(n), 
      +                 wa(8*m), ws(n, m), wy(n, m), sy(m, m), ss(m, m), 
      +                 wt(m, m), wn(2*m, 2*m), snd(2*m, 2*m), dsave(29)
@@ -430,17 +435,17 @@ c
 c     ************
  
       logical          prjctd,cnstnd,boxed,updatd,wrk
-      character*3      word
+      character(len=3) word
       integer          i,k,nintol,itfile,iback,nskip,
      +                 head,col,iter,itail,iupdat,
      +                 nint,nfgv,info,ifun,
      +                 iword,nfree,nact,ileave,nenter
-      real*8           theta,fold,ddot,dr,rr,tol,dpmeps,
+      real(REAL64)     theta,fold,ddot,dr,rr,tol,dpmeps,
      +                 xstep,sbgnrm,ddum,dnorm,dtd,epsmch,
      +                 cpu1,cpu2,cachyt,sbtime,lnscht,time1,time2,
      +                 gd,gdold,stp,stpmx,time
-      real*8           one,zero
-      parameter        (one=1.0d0,zero=0.0d0)
+      real(REAL64)     one,zero
+      parameter        (one=1.0_REAL64,zero=0.0_REAL64)
       
       if (task .eq. 'START') then
 
@@ -450,15 +455,15 @@ c        Generate the current machine precision.
 
          epsmch = dpmeps()
 
-         fold   = 0.0d0
-         dnorm  = 0.0d0
-         cpu1   = 0.0d0
-         gd     = 0.0d0
-         sbgnrm = 0.0d0
-         stp    = 0.0d0
-         stpmx  = 0.0d0
-         gdold  = 0.0d0
-         dtd    = 0.0d0
+         fold   = 0.0_REAL64
+         dnorm  = 0.0_REAL64
+         cpu1   = 0.0_REAL64
+         gd     = 0.0_REAL64
+         sbgnrm = 0.0_REAL64
+         stp    = 0.0_REAL64
+         stpmx  = 0.0_REAL64
+         gdold  = 0.0_REAL64
+         dtd    = 0.0_REAL64
 
 
 c        Initialize counters and scalars when task='START'.
@@ -956,10 +961,11 @@ c======================= The end of mainlb =============================
 
       subroutine active(n, l, u, nbd, x, iwhere, iprint,
      +                  prjctd, cnstnd, boxed)
+      integer, parameter :: REAL64 = selected_real_kind(12)
 
       logical          prjctd, cnstnd, boxed
       integer          n, iprint, nbd(n), iwhere(n)
-      real*8           x(n), l(n), u(n)
+      real(REAL64)     x(n), l(n), u(n)
 
 c     ************
 c
@@ -989,8 +995,8 @@ c
 c     ************
 
       integer          nbdd,i
-      real*8           zero
-      parameter        (zero=0.0d0)
+      real(REAL64)     zero
+      parameter        (zero=0.0_REAL64)
 
 c     Initialize nbdd, prjctd, cnstnd and boxed.
 
@@ -1057,9 +1063,10 @@ c                   this variable is always fixed
 c======================= The end of active =============================
  
       subroutine bmv(m, sy, wt, col, v, p, info)
+      integer, parameter :: REAL64 = selected_real_kind(12)
 
       integer          m, col, info
-      real*8           sy(m, m), wt(m, m), v(2*col), p(2*col)
+      real(REAL64)     sy(m, m), wt(m, m), v(2*col), p(2*col)
 
 c     ************
 c
@@ -1120,7 +1127,7 @@ c
 c     ************
  
       integer          i,k,i2
-      real*8           sum
+      real(REAL64)     sum
  
       if (col .eq. 0) return
  
@@ -1131,7 +1138,7 @@ c       solve Jp2=v2+LD^(-1)v1.
       p(col + 1) = v(col + 1)
       do 20 i = 2, col
          i2 = col + i
-         sum = 0.0d0
+         sum = 0.0_REAL64
          do 10 k = 1, i - 1
             sum = sum + sy(i,k)*v(k)/sy(k,k)
   10     continue
@@ -1159,7 +1166,7 @@ c                 =-D^(-1/2)p1+D^(-1)L'p2.
          p(i) = -p(i)/sqrt(sy(i,i))
   40  continue
       do 60 i = 1, col
-         sum = 0.d0
+         sum = 0.0_REAL64
          do 50 k = i + 1, col
             sum = sum + sy(k,i)*p(col+k)/sy(i,i)
   50     continue
@@ -1175,10 +1182,11 @@ c======================== The end of bmv ===============================
       subroutine cauchy(n, x, l, u, nbd, g, iorder, iwhere, t, d, xcp, 
      +                  m, wy, ws, sy, wt, theta, col, head, p, c, wbp, 
      +                  v, nint, iprint, sbgnrm, info, epsmch)
+      integer, parameter :: REAL64 = selected_real_kind(12)
       
       integer          n, m, head, col, nint, iprint, info, 
      +                 nbd(n), iorder(n), iwhere(n)
-      real*8           theta, epsmch,
+      real(REAL64)     theta, epsmch,
      +                 x(n), l(n), u(n), g(n), t(n), d(n), xcp(n),
      +                 wy(n, col), ws(n, col), sy(m, m),
      +                 wt(m, m), p(2*m), c(2*m), wbp(2*m), v(2*m)
@@ -1359,11 +1367,11 @@ c     ************
       logical          xlower,xupper,bnded
       integer          i,j,col2,nfree,nbreak,pointr,
      +                 ibp,nleft,ibkmin,iter
-      real*8           f1,f2,dt,dtm,tsum,dibp,zibp,dibp2,bkmin,
+      real(REAL64)     f1,f2,dt,dtm,tsum,dibp,zibp,dibp2,bkmin,
      +                 tu,tl,wmc,wmp,wmw,ddot,tj,tj0,neggi,sbgnrm,
      +                 f2_org
-      real*8           one,zero
-      parameter        (one=1.0d0,zero=0.0d0)
+      real(REAL64)     one,zero
+      parameter        (one=1.0_REAL64,zero=0.0_REAL64)
  
 c     Check the status of the variables, reset iwhere(i) if necessary;
 c       compute the Cauchy direction d and the breakpoints t; initialize
@@ -1610,7 +1618,7 @@ c           update p = p - dibp*wbp.
  
 c           complete updating f1 and f2 while col > 0.
          f1 = f1 + dibp*wmc
-         f2 = f2 + 2.0d0*dibp*wmp - dibp2*wmw
+         f2 = f2 + 2.0_REAL64*dibp*wmp - dibp2*wmw
       endif
 
       f2 = max(epsmch*f2_org,f2)
@@ -1669,10 +1677,11 @@ c====================== The end of cauchy ==============================
 
       subroutine cmprlb(n, m, x, g, ws, wy, sy, wt, z, r, wa, index, 
      +                 theta, col, head, nfree, cnstnd, info)
+      integer, parameter :: REAL64 = selected_real_kind(12)
  
       logical          cnstnd
       integer          n, m, col, head, nfree, info, index(n)
-      real*8           theta, 
+      real(REAL64)     theta, 
      +                 x(n), g(n), z(n), r(n), wa(4*m), 
      +                 ws(n, m), wy(n, m), sy(m, m), wt(m, m)
 
@@ -1701,7 +1710,7 @@ c
 c     ************
  
       integer          i,j,k,pointr
-      real*8           a1,a2
+      real(REAL64)     a1,a2
 
       if (.not. cnstnd .and. col .gt. 0) then 
          do 26 i = 1, n
@@ -1736,10 +1745,11 @@ c     ************
 c======================= The end of cmprlb =============================
 
       subroutine errclb(n, m, factr, l, u, nbd, task, info, k)
+      integer, parameter :: REAL64 = selected_real_kind(12)
  
-      character*60     task
+      character(len=60) task
       integer          n, m, info, k, nbd(n)
-      real*8           factr, l(n), u(n)
+      real(REAL64)     factr, l(n), u(n)
 
 c     ************
 c
@@ -1761,8 +1771,8 @@ c
 c     ************
 
       integer          i
-      real*8           zero
-      parameter        (zero=0.0d0)
+      real(REAL64)     zero
+      parameter        (zero=0.0_REAL64)
 
 c     Check the input arguments for errors.
 
@@ -1798,10 +1808,11 @@ c======================= The end of errclb =============================
       subroutine formk(n, nsub, ind, nenter, ileave, indx2, iupdat, 
      +                 updatd, wn, wn1, m, ws, wy, sy, theta, col,
      +                 head, info)
+      integer, parameter :: REAL64 = selected_real_kind(12)
 
       integer          n, nsub, m, col, head, nenter, ileave, iupdat,
      +                 info, ind(n), indx2(n)
-      real*8           theta, wn(2*m, 2*m), wn1(2*m, 2*m),
+      real(REAL64)     theta, wn(2*m, 2*m), wn1(2*m, 2*m),
      +                 ws(n, m), wy(n, m), sy(m, m)
       logical          updatd
 
@@ -1930,9 +1941,9 @@ c     ************
 
       integer          m2,ipntr,jpntr,iy,is,jy,js,is1,js1,k1,i,k,
      +                 col2,pbegin,pend,dbegin,dend,upcl
-      real*8           ddot,temp1,temp2,temp3,temp4
-      real*8           zero
-      parameter        (zero=0.0d0)
+      real(REAL64)     ddot,temp1,temp2,temp3,temp4
+      real(REAL64)     zero
+      parameter        (zero=0.0_REAL64)
 
 c     Form the lower triangular part of
 c               WN1 = [Y' ZZ'Y   L_a'+R_z'] 
@@ -2122,9 +2133,10 @@ c     Cholesky factorization of (2,2) block of wn.
 c======================= The end of formk ==============================
 
       subroutine formt(m, wt, sy, ss, col, theta, info)
+      integer, parameter :: REAL64 = selected_real_kind(12)
  
       integer          m, col, info
-      real*8           theta, wt(m, m), sy(m, m), ss(m, m)
+      real(REAL64)     theta, wt(m, m), sy(m, m), ss(m, m)
 
 c     ************
 c
@@ -2153,9 +2165,9 @@ c
 c     ************
 
       integer          i,j,k,k1
-      real*8           ddum
-      real*8           zero
-      parameter        (zero=0.0d0)
+      real(REAL64)     ddum
+      real(REAL64)     zero
+      parameter        (zero=0.0_REAL64)
 
 
 c     Form the upper half of  T = theta*SS + L*D^(-1)*L',
@@ -2191,6 +2203,7 @@ c======================= The end of formt ==============================
  
       subroutine freev(n, nfree, index, nenter, ileave, indx2, 
      +                 iwhere, wrk, updatd, cnstnd, iprint, iter)
+      integer, parameter :: REAL64 = selected_real_kind(12)
 
       integer n, nfree, nenter, ileave, iprint, iter, 
      +        index(n), indx2(n), iwhere(n)
@@ -2286,8 +2299,9 @@ c     Find the index set of free and active variables at the GCP.
 c======================= The end of freev ==============================
 
       subroutine hpsolb(n, t, iorder, iheap)
+      integer, parameter :: REAL64 = selected_real_kind(12)
       integer          iheap, n, iorder(n)
-      real*8           t(n)
+      real(REAL64)     t(n)
   
 c     ************
 c
@@ -2332,7 +2346,7 @@ c
 c     ************
   
       integer          i,j,k,indxin,indxou
-      real*8           ddum,out
+      real(REAL64)     ddum,out
 
       if (iheap .eq. 0) then
 
@@ -2401,12 +2415,13 @@ c====================== The end of hpsolb ==============================
      +                  z, stp, dnorm, dtd, xstep, stpmx, iter, ifun,
      +                  iback, nfgv, info, task, boxed, cnstnd, csave,
      +                  isave, dsave)
+      integer, parameter :: REAL64 = selected_real_kind(12)
 
-      character*60     task, csave
+      character(len=60) task, csave
       logical          boxed, cnstnd
       integer          n, iter, ifun, iback, nfgv, info,
      +                 nbd(n), isave(2)
-      real*8           f, fold, gd, gdold, stp, dnorm, dtd, xstep,
+      real(REAL64)     f, fold, gd, gdold, stp, dnorm, dtd, xstep,
      +                 stpmx, x(n), l(n), u(n), g(n), d(n), r(n), t(n),
      +                 z(n), dsave(13)
 c     **********
@@ -2437,11 +2452,13 @@ c
 c     **********
 
       integer          i
-      real*8           ddot,a1,a2
-      real*8           one,zero,big
-      parameter        (one=1.0d0,zero=0.0d0,big=1.0d+10)
-      real*8           ftol,gtol,xtol
-      parameter        (ftol=1.0d-3,gtol=0.9d0,xtol=0.1d0)
+      real(REAL64)     ddot,a1,a2
+      real(REAL64)     one,zero,big
+      parameter        (one=1.0_REAL64,zero=0.0_REAL64,
+     +                  big=1.0E10_REAL64)
+      real(REAL64)     ftol,gtol,xtol
+      parameter        (ftol=1.0E-3_REAL64,gtol=0.9_REAL64,
+     +                  xtol=0.1_REAL64)
 
       if (task(1:5) .eq. 'FG_LN') goto 556
 
@@ -2529,9 +2546,10 @@ c======================= The end of lnsrlb =============================
 
       subroutine matupd(n, m, ws, wy, sy, ss, d, r, itail, 
      +                  iupdat, col, head, theta, rr, dr, stp, dtd)
+      integer, parameter :: REAL64 = selected_real_kind(12)
  
       integer          n, m, itail, iupdat, col, head
-      real*8           theta, rr, dr, stp, dtd, d(n), r(n), 
+      real(REAL64)     theta, rr, dr, stp, dtd, d(n), r(n), 
      +                 ws(n, m), wy(n, m), sy(m, m), ss(m, m)
 
 c     ************
@@ -2559,9 +2577,9 @@ c
 c     ************
  
       integer          j,pointr
-      real*8           ddot
-      real*8           one
-      parameter        (one=1.0d0)
+      real(REAL64)     ddot
+      real(REAL64)     one
+      parameter        (one=1.0_REAL64)
 
 c     Set pointers for matrices WS and WY.
  
@@ -2615,9 +2633,10 @@ c                                             and the last column of SS:
 c======================= The end of matupd =============================
 
       subroutine prn1lb(n, m, l, u, x, iprint, itfile, epsmch)
+      integer, parameter :: REAL64 = selected_real_kind(12)
  
       integer n, m, iprint, itfile
-      real*8           epsmch, x(n), l(n), u(n)
+      real(REAL64)     epsmch, x(n), l(n), u(n)
 
 c     ************
 c
@@ -2687,11 +2706,12 @@ c======================= The end of prn1lb =============================
 
       subroutine prn2lb(n, x, f, g, iprint, itfile, iter, nfgv, nact, 
      +                  sbgnrm, nint, word, iword, iback, stp, xstep)
+      integer, parameter :: REAL64 = selected_real_kind(12)
  
-      character*3      word
+      character(len=3) word
       integer          n, iprint, itfile, iter, nfgv, nact, nint,
      +                 iword, iback
-      real*8           f, sbgnrm, stp, xstep, x(n), g(n)
+      real(REAL64)     f, sbgnrm, stp, xstep, x(n), g(n)
 
 c     ************
 c
@@ -2757,12 +2777,13 @@ c======================= The end of prn2lb =============================
      +                  iter, nfgv, nintol, nskip, nact, sbgnrm, 
      +                  time, nint, word, iback, stp, xstep, k, 
      +                  cachyt, sbtime, lnscht)
+      integer, parameter :: REAL64 = selected_real_kind(12)
  
-      character*60     task
-      character*3      word
+      character(len=60) task
+      character(len=3) word
       integer          n, iprint, info, itfile, iter, nfgv, nintol,
      +                 nskip, nact, nint, iback, k
-      real*8           f, sbgnrm, time, stp, xstep, cachyt, sbtime,
+      real(REAL64)     f, sbgnrm, time, stp, xstep, cachyt, sbtime,
      +                 lnscht, x(n)
 
 c     ************
@@ -2886,9 +2907,10 @@ c     ************
 c======================= The end of prn3lb =============================
 
       subroutine projgr(n, l, u, nbd, x, g, sbgnrm)
+      integer, parameter :: REAL64 = selected_real_kind(12)
 
       integer          n, nbd(n)
-      real*8           sbgnrm, x(n), l(n), u(n), g(n)
+      real(REAL64)     sbgnrm, x(n), l(n), u(n), g(n)
 
 c     ************
 c
@@ -2911,9 +2933,9 @@ c
 c     ************
 
       integer i
-      real*8           gi
-      real*8           zero
-      parameter        (zero=0.0d0)
+      real(REAL64)     gi
+      real(REAL64)     zero
+      parameter        (zero=0.0_REAL64)
 
       sbgnrm = zero
       do 15 i = 1, n
@@ -2936,10 +2958,11 @@ c======================= The end of projgr =============================
 
       subroutine subsm(n, m, nsub, ind, l, u, nbd, x, d, ws, wy, theta, 
      +                 col, head, iword, wv, wn, iprint, info)
+      integer, parameter :: REAL64 = selected_real_kind(12)
  
       integer          n, m, nsub, col, head, iword, iprint, info, 
      +                 ind(nsub), nbd(n)
-      real*8           theta, 
+      real(REAL64)     theta, 
      +                 l(n), u(n), x(n), d(n), 
      +                 ws(n, m), wy(n, m), 
      +                 wv(2*m), wn(2*m, 2*m)
@@ -3093,9 +3116,9 @@ c
 c     ************
 
       integer          pointr,m2,col2,ibd,jy,js,i,j,k
-      real*8           alpha,dk,temp1,temp2
-      real*8           one,zero
-      parameter        (one=1.0d0,zero=0.0d0)
+      real(REAL64)     alpha,dk,temp1,temp2
+      real(REAL64)     one,zero
+      parameter        (one=1.0_REAL64,zero=0.0_REAL64)
 
       if (nsub .le. 0) return
       if (iprint .ge. 99) write (6,1001)
@@ -3219,10 +3242,11 @@ c====================== The end of subsm ===============================
 
       subroutine dcsrch(f,g,stp,ftol,gtol,xtol,stpmin,stpmax,
      +                  task,isave,dsave)
+      integer, parameter :: REAL64 = selected_real_kind(12)
       character*(*)    task
       integer          isave(2)
-      real*8           f,g,stp,ftol,gtol,xtol,stpmin,stpmax
-      real*8           dsave(13)
+      real(REAL64)     f,g,stp,ftol,gtol,xtol,stpmin,stpmax
+      real(REAL64)     dsave(13)
 c     **********
 c
 c     Subroutine dcsrch
@@ -3355,14 +3379,14 @@ c     Argonne National Laboratory and University of Minnesota.
 c     Brett M. Averick, Richard G. Carter, and Jorge J. More'. 
 c
 c     **********
-      real*8           zero,p5,p66
-      parameter(zero=0.0d0,p5=0.5d0,p66=0.66d0)
-      real*8           xtrapl,xtrapu
-      parameter(xtrapl=1.1d0,xtrapu=4.0d0)
+      real(REAL64)     zero,p5,p66
+      parameter(zero=0.0_REAL64,p5=0.5_REAL64,p66=0.66_REAL64)
+      real(REAL64)     xtrapl,xtrapu
+      parameter(xtrapl=1.1_REAL64,xtrapu=4.0_REAL64)
 
       logical          brackt
       integer          stage
-      real*8           finit,ftest,fm,fx,fxm,fy,fym,ginit,gtest,
+      real(REAL64)     finit,ftest,fm,fx,fxm,fy,fym,ginit,gtest,
      +       gm,gx,gxm,gy,gym,stx,sty,stmin,stmax,width,width1
 
 c     Initialization block.
@@ -3565,8 +3589,9 @@ c====================== The end of dcsrch ==============================
 
       subroutine dcstep(stx,fx,dx,sty,fy,dy,stp,fp,dp,brackt,
      +                  stpmin,stpmax)
+      integer, parameter :: REAL64 = selected_real_kind(12)
       logical          brackt
-      real*8           stx,fx,dx,sty,fy,dy,stp,fp,dp,stpmin,stpmax
+      real(REAL64)     stx,fx,dx,sty,fy,dy,stp,fp,dp,stpmin,stpmax
 c     **********
 c
 c     Subroutine dcstep
@@ -3659,10 +3684,11 @@ c     Argonne National Laboratory and University of Minnesota.
 c     Brett M. Averick and Jorge J. More'.
 c
 c     **********
-      real*8           zero,p66,two,three
-      parameter(zero=0.0d0,p66=0.66d0,two=2.0d0,three=3.0d0)
+      real(REAL64)     zero,p66,two,three
+      parameter(zero=0.0_REAL64,p66=0.66_REAL64,two=2.0_REAL64,
+     +          three=3.0_REAL64)
    
-      real*8           gamma,p,q,r,s,sgnd,stpc,stpf,stpq,theta
+      real(REAL64)     gamma,p,q,r,s,sgnd,stpc,stpf,stpq,theta
 
       sgnd = dp*(dx/abs(dx))
 
