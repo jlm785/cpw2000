@@ -1,6 +1,11 @@
 c  REAL*8 replaced by real(REAL64), constants of kind REAL64, character(len=n).
 c  5 December 2026. JLM+claude
 c
+c  dtrsl (Linpack) replaced by dtrsv (BLAS 2) in bmv, formk and subsm.
+c  The triangular matrices are Cholesky factors from dpofa, their diagonal
+c  is positive, and the singularity test of dtrsl (info) could not fail.
+c  5 December 2026. JLM+claude
+c
 c================    L-BFGS-B (version 2.3)   ==========================
  
       subroutine setulb(n, m, x, l, u, nbd, f, g, factr, pgtol, wa, iwa,
@@ -1105,13 +1110,12 @@ c       On exit p is the product Mv.
 c
 c     info is an integer variable.
 c       On entry info is unspecified.
-c       On exit info = 0       for normal return,
-c                    = nonzero for abnormal return when the system
-c                                to be solved by dtrsl is singular.
+c       On exit info = 0 (wt is a Cholesky factor from formt, dtrsv
+c                         does not test for singularity).
 c
 c     Subprograms called:
 c
-c       Linpack ... dtrsl.
+c       BLAS ... dtrsv.
 c
 c
 c                           *  *  *
@@ -1145,8 +1149,8 @@ c       solve Jp2=v2+LD^(-1)v1.
          p(i2) = v(i2) + sum
   20  continue  
 c     Solve the triangular system
-      call dtrsl(wt,m,col,p(col+1),11,info)
-      if (info .ne. 0) return
+      info = 0
+      call dtrsv('U','T','N',col,wt,m,p(col+1),1)
  
 c       solve D^(1/2)p1=v1.
       do 30 i = 1, col
@@ -1157,8 +1161,7 @@ c     PART II: solve [ -D^(1/2)   D^(-1/2)*L'  ] [ p1 ] = [ p1 ]
 c                    [  0         J'           ] [ p2 ]   [ p2 ]. 
  
 c       solve J^Tp2=p2. 
-      call dtrsl(wt,m,col,p(col+1),01,info)
-      if (info .ne. 0) return
+      call dtrsv('U','N','N',col,wt,m,p(col+1),1)
  
 c       compute p1=-D^(-1/2)(p1-D^(-1/2)L'p2)
 c                 =-D^(-1/2)p1+D^(-1)L'p2.  
@@ -1911,7 +1914,9 @@ c                    = -2 when the 2st Cholesky factorization failed.
 c
 c     Subprograms called:
 c
-c       Linpack ... dcopy, dpofa, dtrsl.
+c       Linpack ... dcopy, dpofa.
+c
+c       BLAS ... dtrsv.
 c
 c
 c     References:
@@ -2105,7 +2110,7 @@ c                          with L' stored in the upper triangle of wn.
 c        then form L^-1(-L_a'+R_z') in the (1,2) block.
       col2 = 2*col
       do 71 js = col+1 ,col2
-         call dtrsl(wn,m2,col,wn(1,js),11,info)
+         call dtrsv('U','T','N',col,wn,m2,wn(1,js),1)
   71  continue
 
 c     Form S'AA'S*theta + (L^-1(-L_a'+R_z'))'L^-1(-L_a'+R_z') in the
@@ -2436,7 +2441,7 @@ c     Subprograms called:
 c
 c       Minpack2 Library ... dcsrch.
 c
-c       Linpack ... dtrsl, ddot.
+c       Linpack ... ddot.
 c
 c
 c                           *  *  *
@@ -3092,7 +3097,7 @@ c                                  when the matrix K is ill-conditioned.
 c
 c     Subprograms called:
 c
-c       Linpack dtrsl.
+c       BLAS dtrsv.
 c
 c
 c     References:
@@ -3143,13 +3148,12 @@ c     Compute wv:=K^(-1)wv.
 
       m2 = 2*m
       col2 = 2*col
-      call dtrsl(wn,m2,col2,wv,11,info)
-      if (info .ne. 0) return
+      info = 0
+      call dtrsv('U','T','N',col2,wn,m2,wv,1)
       do 25 i = 1, col
          wv(i) = -wv(i)
   25     continue
-      call dtrsl(wn,m2,col2,wv,01,info)
-      if (info .ne. 0) return
+      call dtrsv('U','N','N',col2,wn,m2,wv,1)
  
 c     Compute d = (1/theta)d + (1/theta**2)Z'W wv.
  
