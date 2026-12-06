@@ -19,7 +19,7 @@
 !>
 !>  \author       Carlos Loia reis, Jose Luis Martins
 !>  \version      5.13
-!>  \date         May 2020. 31 October 2026.
+!>  \date         May 2020. 5 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine h_kb_dia_all(diag_type, emax, esmear, rkpt, neig, nocc,       &
@@ -49,6 +49,16 @@ subroutine h_kb_dia_all(diag_type, emax, esmear, rkpt, neig, nocc,       &
 ! nocc used, empty states converged to looser tolerances. 24 October 2026. JLM+claude
 ! neig may increase to include the degeneracy of the last level (within mxdbnd), the caller decides. 24 October 2026. JLM+claude
 ! ipr passed to h_kb_dia_ao (conditioning of the overlap). 31 October 2026. JLM+claude
+! extra atomic orbital guess vectors, up to a gap of the atomic orbital spectrum, eiao of h_kb_dia_ao. 5 December 2026. JLM+claude
+
+! The atomic orbital eigenvalues may come in a different order than the
+! plane-wave ones, and a relevant state may be missing
+! from the first neig atomic orbital vectors.  The first diagonalization
+! (iguess = 0) carries nguess >= neig vectors, up to the first gap of the
+! atomic orbital spectrum (before the Jacobi correction) larger than twice
+! the mean level spacing of the requested states (or the largest gap up to
+! 2*neig), and only the first neig (plus degeneracy) are returned.
+! The Jacobi correction is done on 2*neig vectors (matrix of dimension 4*neig).
 
   implicit none
 
@@ -153,6 +163,11 @@ subroutine h_kb_dia_all(diag_type, emax, esmear, rkpt, neig, nocc,       &
   integer, allocatable               ::  isort_tr(:)
   real(REAL64), allocatable          ::  wgt(:)                          !  weight of the squared error of eigenvector n
 
+  complex(REAL64), allocatable       ::  psig(:,:)                       !  eigenvectors of the first diagonalization, with the extra guess vectors
+  complex(REAL64), allocatable       ::  hpsig(:,:)                      !  H | psig >
+  real(REAL64), allocatable          ::  eig(:)                          !  eigenvalues of the first diagonalization
+  real(REAL64), allocatable          ::  eiao(:)                         !  eigenvalues in the atomic basis before the Jacobi correction
+
 ! local variables
 
   integer        ::  iguess_local
@@ -161,6 +176,12 @@ subroutine h_kb_dia_all(diag_type, emax, esmear, rkpt, neig, nocc,       &
   integer        ::  norbtot
   integer        ::  neig_req                                            !  requested number of eigenvectors (neig may increase for degeneracies)
   integer        ::  neig_guess                                          !  number of eigenvectors of the atomic orbital guess
+  integer        ::  nao                                                 !  requested number of atomic orbital vectors
+  integer        ::  nguess                                              !  number of guess vectors used in the first diagonalization
+  integer        ::  mxdbg                                               !  array dimension of psig
+  integer        ::  ndeg                                                !  neig_req plus the degeneracy of the last level
+  real(REAL64)   ::  gapmin, gap, gapbig                                 !  gaps of the atomic orbital spectrum
+  real(REAL64)   ::  epsa                                                !  criterion of degeneracy
 
   logical        ::  lkshift                                             !  shift is needed
   real(REAL64)   ::  qualpsi                                             !  estimate of the quality of psi after applying the shift.  1 good, 0 terrible.
@@ -177,7 +198,7 @@ subroutine h_kb_dia_all(diag_type, emax, esmear, rkpt, neig, nocc,       &
 
 ! counter
 
-  integer        ::  i
+  integer        ::  i, j
 
 
   ifail = 0
@@ -232,11 +253,16 @@ subroutine h_kb_dia_all(diag_type, emax, esmear, rkpt, neig, nocc,       &
 
     if(iguess == 0 .and. latorb .and. neig <= norbtot) then
 
+!     atomic orbital guess with up to 2*neig vectors
+
+      nao = min(2*neig, norbtot)
+      neig_guess = nao
+      mxdbg = max(nao + 5, mxdbnd)
+
+      allocate(psig(mxddim,mxdbg), hpsig(mxddim,mxdbg), eig(mxdbg))
+      allocate(eiao(mxdbg))
+
       lhpsi = .TRUE.
-
-!     guess only, the number of states is decided by h_kb_dia
-
-      neig_guess = neig
 
       call h_kb_dia_ao(emax, esmear, rk_tmp, neig_guess, flgpsd,         &
           'AOJC  ', 0, veffr1, lhpsi,                                    &
@@ -245,29 +271,78 @@ subroutine h_kb_dia_all(diag_type, emax, esmear, rkpt, neig, nocc,       &
           n_bsets, jbset, norbat, nqwf, delqwf, wvfao, lorb,             &
           ntype, natom, rat, adot,                                       &
           mtxd, hdiag, isort, qmod, ekpg, lkpg,                          &
-          psi, hpsi, ei,                                                 &
+          psig, hpsig, eig, eiao,                                        &
           vscr, kmscr,                                                   &
           lgks, vtaur1, vtaumsh,                                         &
-          mxdtyp, mxdatm, mxdgve, mxdlqp, mxddim, mxdbnd, mxdscr,        &
+          mxdtyp, mxdatm, mxdgve, mxdlqp, mxddim, mxdbg, mxdscr,         &
           mxdlao, mxdset)
 
-      iguess_local = 1
+!     number of guess vectors from the gaps of the atomic orbital spectrum
 
+      gapmin = 2*(eiao(neig) - eiao(1)) / max(neig-1,1)
+      nguess = neig
+      gapbig = -UM
+      do j = neig,nao-1
+        gap = eiao(j+1) - eiao(j)
+        if(gap > gapbig) then
+          gapbig = gap
+          nguess = j
+        endif
+        if(gap >= gapmin) exit
+      enddo
+
+      if(ipr > 0) write(6,'("   atomic orbital guess at k = ",3f9.4,  &
+          &  "   neig = ",i5,"   guess vectors = ",i5)') rk_tmp, neig, nguess
+
+      call h_kb_dia(emax, esmear, rk_tmp, nguess, nocc, flgpsd,          &
+          ipr, ifail, icmax, 1, epspsi,                                  &
+          ng, kgv, phase, conj, ns, inds, kmax, indv, ek,                &
+          sfact, veff, icmplx,                                           &
+          nqnl, delqnl, vkb, nkb,                                        &
+          ntype, natom, rat, adot,                                       &
+          mtxd, hdiag, isort, qmod, ekpg, lkpg,                          &
+          psig, hpsig, eig,                                              &
+          vscr, kmscr,                                                   &
+          lgks, vtau, vtaumsh,                                           &
+          mxdtyp, mxdatm, mxdgve, mxdnst, mxdcub, mxdlqp, mxddim, mxdbg, &
+          mxdscr)
+
+!     returns the requested states and the degeneracy of the last level
+!     (same criterion as ditsp, with the converged eigenvalues)
+
+      epsa = max(epspsi, abs(eig(neig_req) - eig(1)) / (50*neig_req))
+      ndeg = neig_req
+      do i = neig_req+1,min(nguess,mxdbnd)
+        if(eig(i) - eig(i-1) > epsa) exit
+        ndeg = i
+      enddo
+      neig = ndeg
+
+      do i = 1,neig
+        call zcopy(mtxd, psig(:,i), 1, psi(:,i), 1)
+        call zcopy(mtxd, hpsig(:,i), 1, hpsi(:,i), 1)
+        ei(i) = eig(i)
+      enddo
+
+      deallocate(psig, hpsig, eig)
+      deallocate(eiao)
+
+    else
+
+      call h_kb_dia(emax, esmear, rk_tmp, neig, nocc, flgpsd,            &
+          ipr, ifail, icmax, iguess_local, epspsi,                       &
+          ng, kgv, phase, conj, ns, inds, kmax, indv, ek,                &
+          sfact, veff, icmplx,                                           &
+          nqnl, delqnl, vkb, nkb,                                        &
+          ntype, natom, rat, adot,                                       &
+          mtxd, hdiag, isort, qmod, ekpg, lkpg,                          &
+          psi, hpsi, ei,                                                 &
+          vscr, kmscr,                                                   &
+          lgks, vtau, vtaumsh,                                           &
+          mxdtyp, mxdatm, mxdgve, mxdnst, mxdcub, mxdlqp, mxddim, mxdbnd,&
+          mxdscr)
 
     endif
-
-    call h_kb_dia(emax, esmear, rk_tmp, neig, nocc, flgpsd,              &
-        ipr, ifail, icmax, iguess_local, epspsi,                         &
-        ng, kgv, phase, conj, ns, inds, kmax, indv, ek,                  &
-        sfact, veff, icmplx,                                             &
-        nqnl, delqnl, vkb, nkb,                                          &
-        ntype, natom, rat, adot,                                         &
-        mtxd, hdiag, isort, qmod, ekpg, lkpg,                            &
-        psi, hpsi, ei,                                                   &
-        vscr, kmscr,                                                     &
-        lgks, vtau, vtaumsh,                                             &
-        mxdtyp, mxdatm, mxdgve, mxdnst, mxdcub, mxdlqp, mxddim, mxdbnd,  &
-        mxdscr)
 
     if(ifail /= 0) then
       allocate(wgt(mxdbnd))
@@ -300,6 +375,8 @@ subroutine h_kb_dia_all(diag_type, emax, esmear, rkpt, neig, nocc,       &
 
   elseif(diag_type == "aojc") then
 
+    allocate(eiao(mxdbnd))
+
     call h_kb_dia_ao(emax, esmear, rk_tmp, neig, flgpsd, 'AOJC  ', ipr,  &
         veffr1, lhpsi,                                                   &
         ng, kgv,                                                         &
@@ -307,14 +384,17 @@ subroutine h_kb_dia_all(diag_type, emax, esmear, rkpt, neig, nocc,       &
         n_bsets, jbset, norbat, nqwf, delqwf, wvfao, lorb,               &
         ntype, natom, rat, adot,                                         &
         mtxd, hdiag, isort, qmod, ekpg, lkpg,                            &
-        psi, hpsi, ei,                                                   &
+        psi, hpsi, ei, eiao,                                             &
         vscr, kmscr,                                                     &
         lgks, vtaur1, vtaumsh,                                           &
         mxdtyp, mxdatm, mxdgve, mxdlqp, mxddim, mxdbnd, mxdscr, mxdlao,  &
         mxdset)
 
+    deallocate(eiao)
 
   elseif(diag_type == "ao  ") then
+
+    allocate(eiao(mxdbnd))
 
     call h_kb_dia_ao(emax, esmear, rk_tmp, neig, flgpsd, 'AO    ', ipr,  &
         veffr1, lhpsi,                                                   &
@@ -323,11 +403,13 @@ subroutine h_kb_dia_all(diag_type, emax, esmear, rkpt, neig, nocc,       &
         n_bsets, jbset, norbat, nqwf, delqwf, wvfao, lorb,               &
         ntype, natom, rat, adot,                                         &
         mtxd, hdiag, isort, qmod, ekpg, lkpg,                            &
-        psi, hpsi, ei,                                                   &
+        psi, hpsi, ei, eiao,                                             &
         vscr, kmscr,                                                     &
         lgks, vtaur1, vtaumsh,                                           &
         mxdtyp, mxdatm, mxdgve, mxdlqp, mxddim, mxdbnd, mxdscr, mxdlao,  &
         mxdset)
+
+    deallocate(eiao)
 
   endif
 

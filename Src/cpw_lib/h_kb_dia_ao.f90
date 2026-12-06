@@ -17,7 +17,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         18 october 1993. 31 October 2026.
+!>  \date         18 october 1993. 5 December 2026.
 !>  \copyright    GNU Public License v2
 
 
@@ -29,7 +29,7 @@ subroutine h_kb_dia_ao(emax, esmear, rkpt, neig, flgpsd, flgscf, ipr,    &
     n_bsets, jbset, norbat, nqwf, delqwf, wvfao, lorb,                   &
     ntype, natom, rat, adot,                                             &
     mtxd, hdiag, isort, qmod, ekpg, lkpg,                                &
-    psi, hpsi, ei,                                                       &
+    psi, hpsi, ei, eiao,                                                 &
     vscr, kmscr,                                                         &
     lgks, vtaur1, vtaumsh,                                               &
     mxdtyp, mxdatm, mxdgve, mxdlqp, mxddim, mxdbnd, mxdscr, mxdlao,      &
@@ -58,6 +58,7 @@ subroutine h_kb_dia_ao(emax, esmear, rkpt, neig, flgpsd, flgscf, ipr,    &
 ! Several atomic basis sets, n_bsets, jbset, mxdset. 16 October 2026. JLM+claude WARNING NEW API
 ! icmplx removed (atomic_orbital_c16 without inversion symmetric combinations). 23 October 2026. JLM+claude WARNING NEW API
 ! neig returns the number of eigenvectors including the degeneracy of the last level (within mxdbnd). 24 October 2026. JLM+claude
+! eiao, eigenvalues in the atomic basis before the Jacobi correction. 5 December 2026. JLM+claude WARNING NEW API
 ! ipr, prints the conditioning of the overlap matrix. 31 October 2026. JLM+claude WARNING NEW API
 
 
@@ -127,6 +128,7 @@ subroutine h_kb_dia_ao(emax, esmear, rkpt, neig, flgpsd, flgscf, ipr,    &
 ! output
 
   real(REAL64), intent(out)          ::  ei(mxdbnd)                      !<  eigenvalues (Hartree)
+  real(REAL64), intent(out)          ::  eiao(mxdbnd)                    !<  eigenvalues in the atomic basis, before the Jacobi correction (Hartree)
   complex(REAL64), intent(out)       ::  psi(mxddim,mxdbnd)              !<  | psi > component j of eigenvector i
   complex(REAL64), intent(out)       ::  hpsi(mxddim,mxdbnd)             !<  H | psi >
   real(REAL64), intent(out)          ::  hdiag(mxddim)                   !<  hamiltonian diagonal
@@ -271,6 +273,9 @@ subroutine h_kb_dia_ao(emax, esmear, rkpt, neig, flgpsd, flgscf, ipr,    &
       .FALSE., .FALSE., .TRUE., lhpsiloc,                                &
       bas, hbas, ei, psibas, psi, hpsi,                                  &
       mxddim, mxdorb, mxdbnd)
+
+  eiao(:) = ZERO
+  eiao(1:ndeg) = ei(1:ndeg)
 
 ! improves the vectors from the previous calculation
 
