@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      4.94
-!>  \date         8 February 1990,
+!>  \date         8 February 1990, 7 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine hamilt_struct(emax, rkpt, mtxd, isort, qmod, ekpg, lkplusg,   &
@@ -31,6 +31,7 @@ subroutine hamilt_struct(emax, rkpt, mtxd, isort, qmod, ekpg, lkplusg,   &
 ! Split matrix_diag_kb into ham_struct and ham_diag_kb, 7 February 2014. JLM
 ! Modified lkplusg, October 2018. JLM
 ! Modified documentation, August 2019. JLM
+! sort_below, only the k+G with kinetic energy <= emax are sorted. 7 December 2026. JLM+claude
 
   implicit none
 
@@ -109,23 +110,21 @@ subroutine hamilt_struct(emax, rkpt, mtxd, isort, qmod, ekpg, lkplusg,   &
            (rkpt(1)*bdot(1,3) + rkpt(2)*bdot(2,3) + rkpt(3)*bdot(3,3))*rkpt(3)
 
 !   sorts if it is not the gamma point
+!   mtxd is the size of the matrix
 
     if(xsum < eps) then
       do i = 1,ng
         irow(i) = i
       enddo
+
+      mtxd = 0
+      do i = 1,ng
+        if(ekin(irow(i)) > emax) exit
+        mtxd = i
+      enddo
     else
-      call sort(ng, ekin, irow)
+      call sort_below(ng, ekin, emax, mtxd, irow)
     endif
-
-!   find mtxd
-!   mtxd is the size of the matrix
-
-    mtxd = 0
-    do i = 1,ng
-      if(ekin(irow(i)) > emax) exit
-      mtxd = i
-    enddo
 
   endif
 

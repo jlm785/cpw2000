@@ -17,7 +17,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         6 December 2026.
+!>  \date         6 December 2026. 7 December 2026.
 !>  \copyright    GNU Public License v2
 
 
@@ -27,6 +27,7 @@ subroutine cpw_scf_loop_dtau(kmeshxc, dtau_dadot, mxdsxc,                &
 
 ! extracted from cpw_scf_loop_rho (d tau / d adot only once, after the
 !   self-consistent loop). 6 December 2026. JLM+claude
+! nrk no longer passed to dtau_dadot_by_fft. 7 December 2026. JLM+claude
 
 ! The sum over the full Brillouin zone mesh is done in dtau_dadot_by_fft.
 ! If the mesh of exchange and correlation is finer than the mesh of the
@@ -148,7 +149,7 @@ subroutine cpw_scf_loop_dtau(kmeshxc, dtau_dadot, mxdsxc,                &
         hamallk_%isort_allk(:,irk), psiallk_%psi_allk(:,:,irkpsi),       &
         rkpt, irk, crys_%adot,                                           &
         spaceg_%ntrans, spaceg_%mtrx, spaceg_%tnp,                       &
-        kpoint_%nrk, kpoint_%rk, kpoint_%wgk, kpoint_%kmap,              &
+        kpoint_%rk, kpoint_%wgk, kpoint_%kmap,                           &
         recip_%ng_wf, recip_%kgv, recip_%kmax_wf,                        &
         dims_%mxddim, dims_%mxdbnd, dims_%mxdnrk,                        &
         dims_%mxdgve, mxduse)

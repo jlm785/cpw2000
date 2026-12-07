@@ -17,7 +17,7 @@
 !>
 !>  \author       Carlos Loia Reis, José Luís Martins
 !>  \version      5.13
-!>  \date         14 June 2026. 6 December 2026.
+!>  \date         14 June 2026. 7 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine dtau_dadot_by_fft(dtau_dadot, kmscr,                          &
@@ -25,7 +25,7 @@ subroutine dtau_dadot_by_fft(dtau_dadot, kmscr,                          &
     mtxd, neig, occ_x_wgk, isort, psi,                                   &
     rkpt, irk, adot,                                                     &
     ntrans, mtrx, tnp,                                                   &
-    nrk, rk, wgk, kmap,                                                  &
+    rk, wgk, kmap,                                                       &
     ng, kgv, kmax,                                                       &
     mxddim, mxdbnd, mxdnrk, mxdgve, mxdscr)
 
@@ -38,6 +38,7 @@ subroutine dtau_dadot_by_fft(dtau_dadot, kmscr,                          &
 ! kmat, general Monkhorst-Pack mesh. 19 November 2026. JLM+claude WARNING NEW API
 ! renamed dtau_dadot_by_fft, tau removed (tau_by_fft gives the same tau from the
 !   k-point of the irreducible wedge), only d tau / d adot. 6 December 2026. JLM+claude WARNING NEW API
+! nrk removed (not used). 7 December 2026. JLM+claude WARNING NEW API
 
 ! The sum is done explicitly over all the points of the full integration
 ! mesh that are equivalent to that k-point (kmap from int_pnt), with the
@@ -86,7 +87,6 @@ subroutine dtau_dadot_by_fft(dtau_dadot, kmscr,                          &
   integer, intent(in)                ::  mtrx(3,3,48)                    !<  rotation matrix (in reciprocal lattice coordinates) for the k-th symmetry operation of the factor group
   real(REAL64), intent(in)           ::  tnp(3,48)                       !<  2*pi* i-th component (in lattice coordinates) of the fractional translation vector associated with the k-th symmetry operation of the factor group
 
-  integer, intent(in)                ::  nrk                             !<  number of k-points for integration in the irreducible wedge of the brillouin zone
   real(REAL64), intent(in)           ::  rk(3,mxdnrk)                    !<  component in lattice coordinates of the k-point in the mesh
   real(REAL64), intent(in)           ::  wgk(mxdnrk)                     !<  weight in the integration of k-point
   integer, intent(in)                ::  kmap(3,nx,ny,nz)                !<  kmap(1,...) corresponding k-point, kmap(2,...) = 1 additional inversion, kmap(3,...) symmetry operation

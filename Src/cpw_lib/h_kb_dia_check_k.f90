@@ -23,6 +23,7 @@ subroutine h_kb_dia_check_k(emax, rkpt,                                  &
 ! copyright  Jose Luis Martins/Carlos Loia Reis/INESC-MN
 
 ! version 4.99
+! sort_below, only the k+G with kinetic energy <= emax are sorted. 7 December 2026. JLM+claude
 
   implicit none
 
@@ -101,13 +102,7 @@ subroutine h_kb_dia_check_k(emax, rkpt,                                  &
 
 ! find mtxd, the size of the matrix
 
-  call sort(ng,ekin,irow)
-
-  mtxd = 0
-  do i=1,ng
-    if(ekin(irow(i)) > emax) exit 
-    mtxd = i
-  enddo
+  call sort_below(ng, ekin, emax, mtxd, irow)
 
   if(mtxd > mxddim) mtxd = mxddim
 

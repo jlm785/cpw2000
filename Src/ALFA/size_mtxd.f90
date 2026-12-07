@@ -15,7 +15,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         20 December 2013.
+!>  \date         20 December 2013. 7 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine size_mtxd(emax, rkpt, adot, ng, kgv, mtxd)
@@ -23,6 +23,8 @@ subroutine size_mtxd(emax, rkpt, adot, ng, kgv, mtxd)
 ! Written December 20, 2013 from part of the matrix_diag_kb code
 ! Modified, documentation, January 2020. JLM
 ! Indentation. 28 September 2026. JLM+claude
+! Counts the k+G with kinetic energy <= emax without sorting them
+!   (not at the gamma point, unchanged). 7 December 2026. JLM+claude
 
 
   implicit none
@@ -40,7 +42,6 @@ subroutine size_mtxd(emax, rkpt, adot, ng, kgv, mtxd)
 
 ! allocatable local arrays
   real(REAL64), allocatable          ::  ekin(:)
-  integer, allocatable               ::  irow(:)
 
 ! local variables
   real(REAL64)      ::  qk(3), vcell, bdot(3,3)
@@ -54,7 +55,6 @@ subroutine size_mtxd(emax, rkpt, adot, ng, kgv, mtxd)
   call adot_to_bdot(adot, vcell, bdot)
 
   allocate(ekin(ng))
-  allocate(irow(ng))
 
 ! calculate the kinetic energies
 
@@ -72,25 +72,25 @@ subroutine size_mtxd(emax, rkpt, adot, ng, kgv, mtxd)
   enddo
 
 
-! sorts if it is not the gamma point
+! find mtxd.  Not at the gamma point the number of k+G with
+! kinetic energy <= emax (no need to sort them).  At the gamma point the
+! G-vectors are ordered by stars, as in hamilt_struct.
 
   if(ekin(1) < EPS) then
+    mtxd = 1
     do i=1,ng
-      irow(i) = i
+
+      if(ekin(i) > emax) exit
+
+      mtxd = i
     enddo
   else
-    call sort(ng, ekin, irow)
+    mtxd = 0
+    do i=1,ng
+      if(ekin(i) <= emax) mtxd = mtxd + 1
+    enddo
+    if(mtxd < 1) mtxd = 1
   endif
-
-! find mtxd
-
-  mtxd = 1
-  do i=1,ng
-
-    if(ekin(irow(i)) > emax) exit
-
-    mtxd = i
-  enddo
 
   if(mtxd == ng) then
     write(6,*)
@@ -102,7 +102,6 @@ subroutine size_mtxd(emax, rkpt, adot, ng, kgv, mtxd)
   endif
 
   deallocate(ekin)
-  deallocate(irow)
 
   return
 

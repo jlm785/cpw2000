@@ -141,6 +141,9 @@ subroutine hk_psi_mgga_c16(mtxd, neig, psi, hpsi, lnewanl,               &
   real(REAL64), parameter :: ZERO = 0.0_REAL64, UM = 1.0_REAL64
   complex(REAL64), parameter :: C_ZERO = cmplx(ZERO,ZERO,REAL64)
   integer, parameter      ::  ITHLIM = 27                                !  DFTI_THREAD_LIMIT of oneMKL, missing in the mkl_dfti.f90 copy
+
+! Hard coded value, may depend on hardware!!!!
+
   integer, parameter      ::  NPAD = 8                                   !  padding of the planes of phi
 
 ! counters

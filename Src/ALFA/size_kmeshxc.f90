@@ -26,7 +26,7 @@ subroutine size_kmeshxc(ecutxcmesh, adot, kmax_wf, mrgdual, kmeshxc)
 ! The mesh contains the sphere |G| <= sqrt(2 ecutxcmesh), with the same
 ! bounds as in g_space.  It is never smaller than the mesh of the dual
 ! approximation (kmax_wf/2 + mrgdual), so that the wave-functions fit
-! in it (d tau / d adot is computed on that mesh, tau_by_fft_stress).
+! in it (d tau / d adot is computed on that mesh, dtau_dadot_by_fft).
 
   implicit none
 

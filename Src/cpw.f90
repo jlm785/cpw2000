@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins and many others
 !>  \version      5.13
-!>  \date         Late 1980s, 4 December 2026.
+!>  \date         Late 1980s,  7 December 2026.
 !>  \copyright    GNU Public License v2
 
 program cpw2000
@@ -34,6 +34,7 @@ program cpw2000
 ! cpw_fix_mesh, G-vectors and meshes kept near the minimum, and one last
 !   calculation with new ones. 4 December 2026. JLM+claude
 ! lbfgs is restarted when the meshes are fixed or released. 4 December 2026. JLM+claude
+! cpw_reset_nbandin with pseudo_%ztot. 7 December 2026. JLM+claude
 
   use cpw_variables
 
@@ -181,8 +182,7 @@ program cpw2000
   call cpw_read_pseudo(iprglob, xc_%author,                              &
        crys_, pseudo_, atorb_, filename_, dims_)
 
-  call cpw_reset_nbandin(6, crys_%ntype, pseudo_%zv, pwexp_%nbandin,     &
-     dims_%mxdtyp)
+  call cpw_reset_nbandin(6, pseudo_%ztot, pwexp_%nbandin)
 
 ! cutoffs from the pseudopotential files if requested (<= 0 in cpw.in)
 

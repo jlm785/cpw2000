@@ -11,17 +11,19 @@
 ! https://github.com/jlm785/cpw2000                          !
 !------------------------------------------------------------!
 
-!>  checks if the requested
+!>  Checks if the requested number of bands holds the valence
+!>  electrons, and increases it if not.
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.11
-!>  \date         25 June 2024.
+!>  \date         25 June 2024. 7 December 2026.
 !>  \copyright    GNU Public License v2
 
-subroutine cpw_reset_nbandin(io6, ntype, zv, nbandin,                    &
-         mxdtyp)
+subroutine cpw_reset_nbandin(io6, ztot, nbandin)
 
 ! Written 25 June 2024. JLM
+! ztot (sum of natom*zv) instead of the sum of zv over the types, which
+!   missed the number of atoms. 7 December 2026. JLM+claude   WARNING NEW API
 
   implicit none
 
@@ -29,33 +31,15 @@ subroutine cpw_reset_nbandin(io6, ntype, zv, nbandin,                    &
 
 ! input variables
 
-  integer, intent(in)                ::  mxdtyp                          !<  maximum number of type of atoms
-
   integer, intent(in)                ::  io6                             !<  default output tape
-  integer, intent(in)                ::  ntype                           !<  number of types of atoms
-  real(REAL64), intent(in)           ::  zv(mxdtyp)                      !<  valence of atom with type i
+  real(REAL64), intent(in)           ::  ztot                            !<  total charge density (electrons/cell)
 
 ! input and output
 
   integer, intent(inout)             ::  nbandin                         !<  target for number of bands
 
-! local variables
-  real(REAL64)          ::  zsum                                         !  sum of ionic charges
 
-! parameters
-
-  real(REAL64), parameter  :: ZERO = 0.0_REAL64
-
-! counters, etc...
-
-  integer  :: n
-
-
-  zsum = ZERO
-  do n = 1,ntype
-    zsum = zsum + zv(n)
-  enddo
-  if(2*nbandin < nint(zsum))  then
+  if(2*nbandin < nint(ztot))  then
     write(io6,*)
     write(io6,*)
     write(io6,*)
@@ -63,7 +47,7 @@ subroutine cpw_reset_nbandin(io6, ntype, zv, nbandin,                    &
     write(io6,*)
     write(io6,*)   "  The value of nbandin, ", nbandin, " is too small"
     write(io6,*)
-    nbandin = nint(1.1*zsum/2) + 5
+    nbandin = nint(1.1_REAL64*ztot/2) + 5
     write(io6,*)   "  nbandin increased to ", nbandin
     write(io6,*)
     write(io6,*)
