@@ -11,37 +11,41 @@
 ! https://github.com/jlm785/cpw2000                          !
 !------------------------------------------------------------!
 
-!>  Computes, symmetrizes, and adds the "kinetic energy density"
-!>  from the eigenvectors at a given k-point of the irreducible wedge.
-!>  The sum is done explicitly over all the points of the full
-!>  integration mesh that are equivalent to that k-point (kmap from int_pnt),
-!>  with the wave-functions obtained by symmetry (psi_rot_inv_shift),
-!>  so that the derivatives with respect to the metric can be calculated.
-!>  If requested, d tau / d adot at fixed volume is calculated on the real
-!>  space mesh of the potential (kmscr), without folding to G-space.
-!>  The 1/volume dependence of tau is not included (it is in xc_cell).
+!>  Computes the contribution of the eigenvectors at a given k-point
+!>  of the irreducible wedge to d tau / d adot at fixed volume
+!>  (for the stress), on the real space mesh of the potential.
 !>
 !>  \author       Carlos Loia Reis, José Luís Martins
 !>  \version      5.13
-!>  \date         14 June 2026. 19 November 2026.
+!>  \date         14 June 2026. 6 December 2026.
 !>  \copyright    GNU Public License v2
 
-subroutine tau_by_fft_stress(tauk, ldtau, kmscr, dtau_dadot,             &
+subroutine dtau_dadot_by_fft(dtau_dadot, kmscr,                          &
     nx, ny, nz, sx, sy, sz, kmat,                                        &
     mtxd, neig, occ_x_wgk, isort, psi,                                   &
     rkpt, irk, adot,                                                     &
     ntrans, mtrx, tnp,                                                   &
     nrk, rk, wgk, kmap,                                                  &
-    ng, kgv, phase, conj, ns, inds, kmax, mstar,                         &
-    mxddim, mxdbnd, mxdnrk, mxdgve, mxdnst, mxdscr)
+    ng, kgv, kmax,                                                       &
+    mxddim, mxdbnd, mxdnrk, mxdgve, mxdscr)
 
-! Adapted from early version of tau_by_fft. 14 June 2026.
+! Adapted from early version of tau_by_fft as tau_by_fft_stress. 14 June 2026.
 ! Debugged: reference point, ipoint for rotated basis, rotated basis
-! built from the reference basis instead of hamilt_struct,
-! weights from occ_x_wgk. 29 September 2026. JLM+claude
+!   built from the reference basis instead of hamilt_struct,
+!   weights from occ_x_wgk. 29 September 2026. JLM+claude
 ! d tau / d bdot on the real space mesh of the potential. 29 September 2026. JLM+claude
 ! dtau_dadot (d tau / d adot at fixed volume) instead of dtau_dbdot. 13 October 2026. JLM+claude   WARNING NEW API
 ! kmat, general Monkhorst-Pack mesh. 19 November 2026. JLM+claude WARNING NEW API
+! renamed dtau_dadot_by_fft, tau removed (tau_by_fft gives the same tau from the
+!   k-point of the irreducible wedge), only d tau / d adot. 6 December 2026. JLM+claude WARNING NEW API
+
+! The sum is done explicitly over all the points of the full integration
+! mesh that are equivalent to that k-point (kmap from int_pnt), with the
+! wave-functions obtained by symmetry (psi_rot_inv_shift), because the
+! tensor d tau / d adot cannot be symmetrized by folding into stars of G
+! as tau.  It is calculated on the real space mesh of the potential (kmscr),
+! without folding to G-space.  The 1/volume dependence of tau is not
+! included (it is in xc_cell).
 
 
   implicit none
@@ -55,7 +59,6 @@ subroutine tau_by_fft_stress(tauk, ldtau, kmscr, dtau_dadot,             &
   integer, intent(in)                ::  mxdnrk                          !<  array dimension of k-points
 
   integer, intent(in)                ::  mxdgve                          !<  array dimension for g-space vectors
-  integer, intent(in)                ::  mxdnst                          !<  array dimension for g-space stars
   integer, intent(in)                ::  mxdscr                          !<  array dimension of dtau_dadot (vscr)
 
   integer, intent(in)                ::  nx                              !<  size of the integration mesh in k-space (nx*ny*nz), direction 1
@@ -66,7 +69,6 @@ subroutine tau_by_fft_stress(tauk, ldtau, kmscr, dtau_dadot,             &
   real(REAL64), intent(in)           ::  sz                              !<  offset of the integration mesh (0.5 for Monkhorst-Pack, 0.0 for DOS), direction 3
   integer, intent(in)                ::  kmat(3,3)                       !<  k-point = kmat (((i-1)+sx)/nx, ((j-1)+sy)/ny, ((k-1)+sz)/nz), identity for the usual mesh
 
-  logical, intent(in)                ::  ldtau                           !<  also calculates d tauk / d adot for use in stress
   integer, intent(in)                ::  kmscr(7)                        !<  max value of kgv(i,n) used for the potential fft mesh and fft mesh size
 
   integer, intent(in)                ::  mtxd                            !<  dimension of the hamiltonian
@@ -91,26 +93,13 @@ subroutine tau_by_fft_stress(tauk, ldtau, kmscr, dtau_dadot,             &
 
   integer, intent(in)                ::  ng                              !<  size of g-space
   integer, intent(in)                ::  kgv(3,mxdgve)                   !<  G-vectors in reciprocal lattice coordinates
-  complex(REAL64), intent(in)        ::  phase(mxdgve)                   !<  phase factor of G-vector n
-  real(REAL64), intent(in)           ::  conj(mxdgve)                    !<  is -1 if one must take the complex conjugate of x*phase
-  integer, intent(in)                ::  ns                              !<  number os stars with length less than gmax
-  integer, intent(in)                ::  inds(mxdgve)                    !<  star to which g-vector n belongs
   integer, intent(in)                ::  kmax(3)                         !<  max value of |kgv(i,n)|
-  integer, intent(in)                ::  mstar(mxdnst)                   !<  number of g-vectors in the j-th star
 
 ! output
 
-  complex(REAL64), intent(out)       ::  tauk(mxdnst)                    !<  symmetrized kinetic energy density (in stars of G)
   real(REAL64), intent(out)          ::  dtau_dadot(3,3,mxdscr)          !<  d tau / d adot at fixed volume on the real space mesh of the potential (hartree/bohr^3)
 
 ! local allocatable arrays
-
-  complex(REAL64), allocatable       ::  tauu(:)                         !  unsymmetrized density (in G)
-
-  complex(REAL64), allocatable       ::  taumsh(:)
-  real(REAL64), allocatable          ::  wrkfft(:)
-  complex(REAL64), allocatable       ::  chd(:,:)
-  integer, allocatable               ::  ipoint(:)
 
   complex(REAL64), allocatable       ::  chds(:,:)                       !  i (k+G) psi on the real space mesh of the potential
   real(REAL64), allocatable          ::  wrks(:)                         !  work array for the fft on that mesh
@@ -122,15 +111,10 @@ subroutine tau_by_fft_stress(tauk, ldtau, kmscr, dtau_dadot,             &
 
 ! local variables
 
-  integer         ::  mxdfft, mxdwrk
   integer         ::  jmin, jmax
   integer         ::  nsfft(3)
-  integer         ::  n1, n2, n3, id
-  integer         ::  nn1, nn2, nn3
-  integer         ::  kd1, kd2, kd3
   integer         ::  k1, k2, k3
-  integer         ::  ntot, it
-  complex(REAL64) ::  xp
+  integer         ::  it
 
   real(REAL64)    ::  qk(3)
   real(REAL64)    ::  vcell, bdot(3,3)
@@ -176,21 +160,16 @@ subroutine tau_by_fft_stress(tauk, ldtau, kmscr, dtau_dadot,             &
 
   call adot_to_bdot(adot, vcell, bdot)
 
-  do i = 1,ns
-    tauk(i) = C_ZERO
-  enddo
+  if(kmscr(7)*kmscr(5)*kmscr(6) > mxdscr) then
+    write(6,*)
+    write(6,*) '   STOPPED in dtau_dadot_by_fft:  mesh of the potential ',     &
+               kmscr(7)*kmscr(5)*kmscr(6), ' larger than mxdscr = ', mxdscr
 
-  if(ldtau) then
-    if(kmscr(7)*kmscr(5)*kmscr(6) > mxdscr) then
-      write(6,*)
-      write(6,*) '   STOPPED in tau_by_fft_stress:  mesh of the potential ',     &
-                 kmscr(7)*kmscr(5)*kmscr(6), ' larger than mxdscr = ', mxdscr
+    stop
 
-      stop
-
-    endif
-    dtau_dadot(:,:,:) = ZERO
   endif
+
+  dtau_dadot(:,:,:) = ZERO
 
   if (neig < 1) return
 
@@ -211,7 +190,7 @@ subroutine tau_by_fft_stress(tauk, ldtau, kmscr, dtau_dadot,             &
           (rkpt(2)-rk(2,irk))*(rkpt(2)-rk(2,irk)) +                      &
           (rkpt(3)-rk(3,irk))*(rkpt(3)-rk(3,irk)) ) > EPS) then
     write(6,*)
-    write(6,*) '   STOPPED in tau_by_fft_stress:  irk = ', irk
+    write(6,*) '   STOPPED in dtau_dadot_by_fft:  irk = ', irk
     write(6,*) '   rk(:,irk) = ', rk(1,irk), rk(2,irk), rk(3,irk)
     write(6,*) '   rkpt =      ', rkpt(1), rkpt(2), rkpt(3)
 
@@ -231,45 +210,22 @@ subroutine tau_by_fft_stress(tauk, ldtau, kmscr, dtau_dadot,             &
     igofkg(kgv(1,i),kgv(2,i),kgv(3,i)) = i
   enddo
 
-! find n for fast fourier transform
-! ni is the number of points used in direction i.
-
-  call size_fft(kmax, nsfft, mxdfft, mxdwrk)
-
-  allocate(chd(mxdfft,3))
-  allocate(wrkfft(mxdwrk))
-
-  n1 = nsfft(1)
-  n2 = nsfft(2)
-  n3 = nsfft(3)
-  id = n1
-  ntot = id * n2 * n3
-  nn1 = (n1-1) / 2
-  nn2 = (n2-1) / 2
-  nn3 = (n3-1) / 2
-
-  allocate(ipoint(mxddim))
-
-  allocate(taumsh(mxdfft))
-
-  taumsh(:) = C_ZERO
-
 ! mesh of the potential for d tau / d adot
 
-  if(ldtau) then
-    call size_fft(kmscr, nsfft, mxdffs, mxdwrs)
-    ns1 = kmscr(4)
-    ns2 = kmscr(5)
-    ns3 = kmscr(6)
-    ids = kmscr(7)
-    nns1 = (ns1-1) / 2
-    nns2 = (ns2-1) / 2
-    nns3 = (ns3-1) / 2
-    mxdffs = max(mxdffs, ids*ns2*ns3)
-    allocate(chds(mxdffs,3))
-    allocate(wrks(mxdwrs))
-    allocate(ipoints(mxddim))
-  endif
+  call size_fft(kmscr, nsfft, mxdffs, mxdwrs)
+
+  ns1 = kmscr(4)
+  ns2 = kmscr(5)
+  ns3 = kmscr(6)
+  ids = kmscr(7)
+  nns1 = (ns1-1) / 2
+  nns2 = (ns2-1) / 2
+  nns3 = (ns3-1) / 2
+  mxdffs = max(mxdffs, ids*ns2*ns3)
+
+  allocate(chds(mxdffs,3))
+  allocate(wrks(mxdwrs))
+  allocate(ipoints(mxddim))
 
 ! each point of the full mesh has weight umxyz = 1/(nx*ny*nz).
 ! occ_x_wgk / wgk(irk) is occupation*spin degeneracy.
@@ -324,7 +280,7 @@ subroutine tau_by_fft_stress(tauk, ldtau, kmscr, dtau_dadot,             &
 
       if(jsym < 1 .or. jsym > ntrans) then
         write(6,*)
-        write(6,*) '   STOPPED in tau_by_fft_stress:  wrong symmetry operation ', jsym
+        write(6,*) '   STOPPED in dtau_dadot_by_fft:  wrong symmetry operation ', jsym
         write(6,*) '   ix, iy, iz = ', ix, iy, iz
 
         stop
@@ -345,7 +301,7 @@ subroutine tau_by_fft_stress(tauk, ldtau, kmscr, dtau_dadot,             &
         diff = rkpt_tr(j) - rk_loc(j)
         if(abs(diff - nint(diff)) > EPS) then
           write(6,*)
-          write(6,*) '   STOPPED in tau_by_fft_stress:  inconsistent kmap'
+          write(6,*) '   STOPPED in dtau_dadot_by_fft:  inconsistent kmap'
           write(6,*) '   ix, iy, iz = ', ix, iy, iz, '  jsym, kmap2 = ', jsym, kmap2
           write(6,*) '   rkpt_tr =    ', rkpt_tr(1), rkpt_tr(2), rkpt_tr(3)
           write(6,*) '   rk_loc =     ', rk_loc(1), rk_loc(2), rk_loc(3)
@@ -374,7 +330,7 @@ subroutine tau_by_fft_stress(tauk, ldtau, kmscr, dtau_dadot,             &
         endif
         if(isort_tr(i) == 0) then
           write(6,*)
-          write(6,*) '   STOPPED in tau_by_fft_stress:  rotated G-vector not found'
+          write(6,*) '   STOPPED in dtau_dadot_by_fft:  rotated G-vector not found'
           write(6,*) '   G = ', kgv(1,isort(i)), kgv(2,isort(i)), kgv(3,isort(i))
           write(6,*) '   rotated = ', kgv_rot(1), kgv_rot(2), kgv_rot(3)
 
@@ -394,158 +350,87 @@ subroutine tau_by_fft_stress(tauk, ldtau, kmscr, dtau_dadot,             &
 
     endif
 
-!   fills array ipoint (gather-scatter index) for the transformed basis
+!   gather-scatter index for the mesh of the potential.  The wave-function should fit
+!   (dual approximation), products are then exact at the mesh points.
 
-    kd1 = 0
-    kd2 = 0
-    kd3 = 0
+    ks1 = 0
+    ks2 = 0
+    ks3 = 0
     do i = 1,mtxd_tr
       it = isort_tr(i)
       k1 = kgv(1,it)
-      if (iabs(k1) > kd1) kd1 = iabs(k1)
-      if (k1 < 0) k1 = n1 + k1
+      if (iabs(k1) > ks1) ks1 = iabs(k1)
+      if (k1 < 0) k1 = ns1 + k1
       k2 = kgv(2,it)
-      if (iabs(k2) > kd2) kd2 = iabs(k2)
-      if (k2 < 0) k2 = n2 + k2
+      if (iabs(k2) > ks2) ks2 = iabs(k2)
+      if (k2 < 0) k2 = ns2 + k2
       k3 = kgv(3,it)
-      if (iabs(k3) > kd3) kd3 = iabs(k3)
-      if (k3 < 0) k3 = n3 + k3
-      ipoint(i) = (k3*n2 + k2)*id + k1 + 1
+      if (iabs(k3) > ks3) ks3 = iabs(k3)
+      if (k3 < 0) k3 = ns3 + k3
+      ipoints(i) = (k3*ns2 + k2)*ids + k1 + 1
     enddo
-    if (kd1 > nn1 .or. kd2 > nn2 .or. kd3 > nn3) then
+    if (ks1 > nns1 .or. ks2 > nns2 .or. ks3 > nns3) then
       write(6,*)
-      write(6,'("     STOPPED in tau_by_fft_stress.  size of matrix:    ", &
-         &      i7," fft mesh ",3i5)') mtxd_tr, n1, n2, n3
+      write(6,'("     STOPPED in dtau_dadot_by_fft.  wave-function does not ", &
+         &      "fit in the mesh of the potential ",3i5)') ns1, ns2, ns3
 
       stop
 
-    endif
-
-!   same for the mesh of the potential.  The wave-function should fit
-!   (dual approximation), products are then exact at the mesh points.
-
-    if(ldtau) then
-      ks1 = 0
-      ks2 = 0
-      ks3 = 0
-      do i = 1,mtxd_tr
-        it = isort_tr(i)
-        k1 = kgv(1,it)
-        if (iabs(k1) > ks1) ks1 = iabs(k1)
-        if (k1 < 0) k1 = ns1 + k1
-        k2 = kgv(2,it)
-        if (iabs(k2) > ks2) ks2 = iabs(k2)
-        if (k2 < 0) k2 = ns2 + k2
-        k3 = kgv(3,it)
-        if (iabs(k3) > ks3) ks3 = iabs(k3)
-        if (k3 < 0) k3 = ns3 + k3
-        ipoints(i) = (k3*ns2 + k2)*ids + k1 + 1
-      enddo
-      if (ks1 > nns1 .or. ks2 > nns2 .or. ks3 > nns3) then
-        write(6,*)
-        write(6,'("     STOPPED in tau_by_fft_stress.  wave-function does not ", &
-           &      "fit in the mesh of the potential ",3i5)') ns1, ns2, ns3
-
-        stop
-
-      endif
     endif
 
 !   start loop over eigenvectors
 
     do j = jmin,jmax
 
-!$omp parallel do default(shared) private(i)
-      do i = 1,ntot
-        chd(i,1) = C_ZERO
-        chd(i,2) = C_ZERO
-        chd(i,3) = C_ZERO
-      enddo
-!$omp end parallel do
-
-!     components of i (k+G) psi in reciprocal lattice coordinates
-
-!$omp parallel do default(shared) private(i,qk)
-      do i = 1,mtxd_tr
-        qk(1) = rkpt_tr(1) + real(kgv(1,isort_tr(i)),REAL64)
-        qk(2) = rkpt_tr(2) + real(kgv(2,isort_tr(i)),REAL64)
-        qk(3) = rkpt_tr(3) + real(kgv(3,isort_tr(i)),REAL64)
-
-        chd(ipoint(i),1) = C_I*qk(1)*psi_tr(i,j)
-        chd(ipoint(i),2) = C_I*qk(2)*psi_tr(i,j)
-        chd(ipoint(i),3) = C_I*qk(3)*psi_tr(i,j)
-      enddo
-!$omp end parallel do
-
-!     Fourier transform to real space
-
-      call cfft_wf_c16(chd(:,1), id,n1,n2,n3, kd1,kd2,kd3, -1, wrkfft,mxdwrk)
-      call cfft_wf_c16(chd(:,2), id,n1,n2,n3, kd1,kd2,kd3, -1, wrkfft,mxdwrk)
-      call cfft_wf_c16(chd(:,3), id,n1,n2,n3, kd1,kd2,kd3, -1, wrkfft,mxdwrk)
-
-!     |grad psi|^2 using the reciprocal space metric (includes 2 pi factors).
 !     occ_x_wgk(j)/wgk(irk) is occupation * spin degeneracy, the 1/2 is 1/2 p^2 / m
 
       fac = occ_x_wgk(j) * umxyz / (2*wgk(irk))
-
-!$omp parallel do default(shared) private(i,xp)
-      do i = 1,ntot
-        xp = conjg(chd(i,1))*(bdot(1,1)*chd(i,1) + bdot(1,2)*chd(i,2) + bdot(1,3)*chd(i,3)) +   &
-             conjg(chd(i,2))*(bdot(2,1)*chd(i,1) + bdot(2,2)*chd(i,2) + bdot(2,3)*chd(i,3)) +   &
-             conjg(chd(i,3))*(bdot(3,1)*chd(i,1) + bdot(3,2)*chd(i,2) + bdot(3,3)*chd(i,3))
-        taumsh(i) = taumsh(i) + fac*real(xp,REAL64)
-      enddo
-!$omp end parallel do
 
 !     d tau / d adot(n,m) = - fac Re( conjg(g_n psi) g_m psi ) / vcell  on the mesh of the potential,
 !     with g = 2 pi adot^-1 (k+G) = bdot (k+G) / (2 pi) the contravariant components of the gradient.
 !     At fixed volume tau is homogeneous of degree -1 in adot, so
 !     sum_nm adot(n,m) d tau / d adot(n,m) = - tau.
 
-      if(ldtau) then
+      facv = fac / vcell
 
-        facv = fac / vcell
-
-        do n = 1,3
+      do n = 1,3
 
 !$omp parallel do default(shared) private(i)
-          do i = 1,ids*ns2*ns3
-            chds(i,n) = C_ZERO
-          enddo
+        do i = 1,ids*ns2*ns3
+          chds(i,n) = C_ZERO
+        enddo
 !$omp end parallel do
 
 !$omp parallel do default(shared) private(i,qk)
-          do i = 1,mtxd_tr
-            qk(1) = rkpt_tr(1) + real(kgv(1,isort_tr(i)),REAL64)
-            qk(2) = rkpt_tr(2) + real(kgv(2,isort_tr(i)),REAL64)
-            qk(3) = rkpt_tr(3) + real(kgv(3,isort_tr(i)),REAL64)
-            chds(ipoints(i),n) = C_I*(bdot(n,1)*qk(1) +                  &
-                bdot(n,2)*qk(2) + bdot(n,3)*qk(3))*psi_tr(i,j) / (2*PI)
-          enddo
+        do i = 1,mtxd_tr
+          qk(1) = rkpt_tr(1) + real(kgv(1,isort_tr(i)),REAL64)
+          qk(2) = rkpt_tr(2) + real(kgv(2,isort_tr(i)),REAL64)
+          qk(3) = rkpt_tr(3) + real(kgv(3,isort_tr(i)),REAL64)
+          chds(ipoints(i),n) = C_I*(bdot(n,1)*qk(1) +                  &
+              bdot(n,2)*qk(2) + bdot(n,3)*qk(3))*psi_tr(i,j) / (2*PI)
+        enddo
 !$omp end parallel do
 
-          call cfft_wf_c16(chds(:,n), ids,ns1,ns2,ns3, ks1,ks2,ks3, -1,  &
-              wrks, mxdwrs)
+        call cfft_wf_c16(chds(:,n), ids,ns1,ns2,ns3, ks1,ks2,ks3, -1,  &
+            wrks, mxdwrs)
 
-        enddo
+      enddo
 
 !$omp parallel do default(shared) private(i1,i2,i3,ind,n,m)
-        do i3 = 1,ns3
-        do i2 = 1,ns2
-        do i1 = 1,ns1
-          ind = i1 + (i2-1)*ids + (i3-1)*ids*ns2
-          do m = 1,3
-          do n = 1,3
-            dtau_dadot(n,m,ind) = dtau_dadot(n,m,ind) -                  &
-                facv*real(conjg(chds(ind,n))*chds(ind,m),REAL64)
-          enddo
-          enddo
+      do i3 = 1,ns3
+      do i2 = 1,ns2
+      do i1 = 1,ns1
+        ind = i1 + (i2-1)*ids + (i3-1)*ids*ns2
+        do m = 1,3
+        do n = 1,3
+          dtau_dadot(n,m,ind) = dtau_dadot(n,m,ind) -                  &
+              facv*real(conjg(chds(ind,n))*chds(ind,m),REAL64)
         enddo
         enddo
-        enddo
+      enddo
+      enddo
+      enddo
 !$omp end parallel do
-
-      endif
 
     enddo                  !  end loop over eigenvectors
 
@@ -557,44 +442,21 @@ subroutine tau_by_fft_stress(tauk, ldtau, kmscr, dtau_dadot,             &
 
   if(abs(npoint*umxyz - wgk(irk)) > EPS) then
     write(6,*)
-    write(6,*) '   STOPPED in tau_by_fft_stress:  number of equivalent points'
+    write(6,*) '   STOPPED in dtau_dadot_by_fft:  number of equivalent points'
     write(6,*) '   irk = ', irk, '  npoint = ', npoint, '  wgk*nx*ny*nz = ', wgk(irk)*nx*ny*nz
 
     stop
 
   endif
 
-! Fourier transform to momentum space
-
-  call rfft_c16(taumsh, id,n1,n2,n3, 1, wrkfft,mxdwrk)
-
-  allocate(tauu(mxdgve))
-
-  call gvec_mesh_fold(tauu, taumsh, id,n1,n2,n3,                         &
-      ng, kgv,                                                           &
-      mxdgve, mxdfft)
-
-  deallocate(ipoint)
-  deallocate(chd)
-  deallocate(wrkfft)
-  deallocate(taumsh)
-
   deallocate(psi_tr)
   deallocate(isort_tr)
   deallocate(igofkg)
 
-  if(ldtau) then
-    deallocate(chds)
-    deallocate(wrks)
-    deallocate(ipoints)
-  endif
-
-  call gvec_star_of_g_fold(tauk, tauu, .FALSE.,                          &
-       ng, phase, conj, ns, inds, mstar,                                 &
-       mxdgve, mxdnst)
-
-  deallocate(tauu)
+  deallocate(chds)
+  deallocate(wrks)
+  deallocate(ipoints)
 
   return
 
-end subroutine tau_by_fft_stress
+end subroutine dtau_dadot_by_fft

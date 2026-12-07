@@ -80,6 +80,9 @@ hkpsilib:
 	if [ $(HKPSI) = reference ]; then \
 	   (cd hk_psi/reference  &&  make libadd ) ;\
 	fi
+	if [ $(HKPSI) = mklwf ]; then \
+	   (cd hk_psi/mkl_wf  &&  make libadd ) ;\
+	fi
 
 cleanobj:
 	(cd cpw               &&  make clean )
@@ -111,6 +114,7 @@ cleanobj:
 	(cd back_compat       &&  make clean )
 	(cd hk_psi/mkl_3D     &&  make clean )
 	(cd hk_psi/reference  &&  make clean )
+	(cd hk_psi/mkl_wf     &&  make clean )
 	(/bin/rm -f *.mod *.o *~)
 
 clean:  cleanobj

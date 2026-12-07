@@ -17,7 +17,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         October 1993, 27 November 2026.
+!>  \date         October 1993, 27 November 2026, 6 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr, kmeshxc,             &
@@ -54,12 +54,12 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr, kmeshxc,             &
 ! Modified, cleanup of mixer at the end of self-consistency. 12 February 2026. JLM
 ! Modified size_kmscr. 24 September 2026. JLM+claude
 ! Modified, spaceg_ in input and passed to cpw_scf_loop_rho for tau_by_fft_stress. 29 September 2026. JLM+claude
-! xc on the mesh of the potential, dtau_dbdot to v_hartree_xc.  1 October 2026. JLM+claude
+!   xc on the mesh of the potential, dtau_dbdot to v_hartree_xc.  1 October 2026. JLM+claude
 ! kinetic_density_tfvw renamed tau_tfvw_stress. 3 October 2026. JLM+claude
 ! Meta-GGA tau from the wave-functions and core (no Thomas-Fermi-von Weizsacker
-! correction, options A and B removed), vtau from v_hartree_xc. 6 October 2026. JLM+claude
+!   correction, options A and B removed), vtau from v_hartree_xc. 6 October 2026. JLM+claude
 ! Generalized Kohn-Sham meta-GGA: vtau in the hamiltonian, energy correction,
-! linear mixing and convergence of vtau. 6 October 2026. JLM+claude
+!   linear mixing and convergence of vtau. 6 October 2026. JLM+claude
 ! Anderson mixing of vtau. 7 October 2026. JLM+claude
 ! vcomp_%vtau is the input vtau of the hamiltonian (as veff), output in vtauout. 7 October 2026. JLM+claude
 ! pot_local with name of the quantity (printing). 12 October 2026. JLM+claude
@@ -68,12 +68,14 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr, kmeshxc,             &
 ! psding_ (pseudopotential quantities in G-space for the crystal). 14 October 2026. JLM+claude WARNING NEW API
 ! vtau also restarted when the mixing is restarted. 15 October 2026. JLM+claude
 ! Restart from lowest energy potential (no pmix), else in energy test, itmix = 1
-! in first iteration of meta-GGA. 15 October 2026. JLM+claude
+!   in first iteration of meta-GGA. 15 October 2026. JLM+claude
 ! Restart after a jump of the potential uses vhxcoutlow, no repeated diagonalization. 15 October 2026. JLM+claude
 ! Harris-Foulkes etauvold with vtauin and tau of the previous iteration (was one iteration late). 9 November 2026. Lukas Bauer
 ! tau only for 1:ns (tauc_g, tau_val undefined above ns after a cell change). 9 November 2026. JLM+claude
 ! kmeshxc, mesh for exchange and correlation (MeshCutoff), local potential of H|psi>
 !   from the first ns_wf stars. 27 November 2026. JLM+claude WARNING NEW API
+! dtau_dadot (cpw_scf_loop_dtau) only once after the self-consistent loop,
+!   to recalculate strxc. 6 December 2026. JLM+claude
 
   use cpw_variables
 
@@ -257,8 +259,11 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr, kmeshxc,             &
   complex(REAL64), allocatable       ::  rholap(:)
   complex(REAL64), allocatable       ::  tau(:)                          !  "kinetic energy density"
   complex(REAL64), allocatable       ::  tau_val(:)                      !  "kinetic energy density" for valence
-  real(REAL64), allocatable          ::  dtau_val_dadot(:,:,:)           !  d tau_val / d adot at fixed volume on the mesh of the potential
   real(REAL64), allocatable          ::  dtau_dadot(:,:,:)               !  d tau / d adot at fixed volume for the tau passed to v_hartree_xc
+
+  complex(REAL64), allocatable       ::  vhar_str(:), vxc_str(:)         !  outputs of v_hartree_xc not used after the loop (stress)
+  complex(REAL64), allocatable       ::  vtau_str(:)                     !  output of v_hartree_xc not used after the loop (stress)
+  real(REAL64)                       ::  exc_str, rhovxc_str             !  outputs of v_hartree_xc not used after the loop (stress)
 
   real(REAL64), allocatable          ::  ekl(:)                          !  kinetic energy of wave-function j, for all the k-points
 
@@ -661,7 +666,6 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr, kmeshxc,             &
 
     allocate(tau(dims_%mxdnst))
     allocate(tau_val(dims_%mxdnst))
-    allocate(dtau_val_dadot(3,3,mxdsxc))
     allocate(dtau_dadot(3,3,mxdsxc))
     dtau_dadot(:,:,:) = ZERO
 
@@ -676,9 +680,8 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr, kmeshxc,             &
 !   second loop over k-points, calculates charge density rho (and tau)
 
 
-    call cpw_scf_loop_rho(ektot, ekl, lxctau, lxcmgga, tau_val,          &
-        kmeshxc, dtau_val_dadot, mxdsxc,                                 &
-        dims_, crys_, spaceg_, recip_, kpoint_, hamallk_, psiallk_,      &
+    call cpw_scf_loop_rho(ektot, ekl, lxctau, tau_val,                   &
+        dims_, crys_, recip_, kpoint_, hamallk_, psiallk_,               &
         chdens_, filename_)
 
 !   calculates laplacian of rho
@@ -700,14 +703,13 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr, kmeshxc,             &
 !   of tau on the metric is used in the stress.  dtau_dadot is only for
 !   the wave-functions, the core tau contribution to forces and stress
 !   (psding_%tnc, psding_%dtauc) is in for_str_local_force/stress.
+!   In the iterations dtau_dadot = 0, strxc is recalculated after the loop.
 
     if(lxctau) then
       if(lxcmgga) then
         tau(1:recip_%ns) = tau_val(1:recip_%ns) + psding_%tauc_g(1:recip_%ns)
-        dtau_dadot(:,:,:) = dtau_val_dadot(:,:,:)
       else
         tau(1:recip_%ns) = tau_val(1:recip_%ns)
-        dtau_dadot(:,:,:) = ZERO
       endif
     endif
 
@@ -741,7 +743,6 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr, kmeshxc,             &
 
     deallocate(tau)
     deallocate(tau_val)
-    deallocate(dtau_val_dadot)
     deallocate(dtau_dadot)
     deallocate(rholap)
 
@@ -934,6 +935,53 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr, kmeshxc,             &
     itmix = abs(itmix) + 1
 
   enddo
+
+! d tau / d adot of the wave-functions (sum over the full k-mesh) is only
+! needed for the exchange and correlation stress.  It is calculated once,
+! with the wave-functions of the last iteration, and strxc is recalculated
+! with the density and tau (tauold) of the last iteration.  The other
+! outputs of v_hartree_xc are those of the last iteration and are not kept.
+
+  if(lgks) then
+
+    allocate(tau(dims_%mxdnst))
+    allocate(rholap(dims_%mxdnst))
+    allocate(dtau_dadot(3,3,mxdsxc))
+    allocate(vhar_str(dims_%mxdnst))
+    allocate(vxc_str(dims_%mxdnst))
+    allocate(vtau_str(dims_%mxdnst))
+
+    call cpw_scf_loop_dtau(kmeshxc, dtau_dadot, mxdsxc,                  &
+        dims_, crys_, spaceg_, recip_, kpoint_, hamallk_, psiallk_,      &
+        filename_)
+
+    if(lxclap) then
+
+      call lap_rho(chdens_%den, rholap, crys_%adot,                      &
+          recip_%ng, recip_%kgv, recip_%phase, recip_%conj, recip_%ns,   &
+          recip_%inds, recip_%mstar,                                     &
+          dims_%mxdgve, dims_%mxdnst)
+
+    endif
+
+    tau(1:recip_%ns) = tauold(1:recip_%ns) + psding_%tauc_g(1:recip_%ns)
+
+    call v_hartree_xc(0, xc_%author, xc_%tblaha, lkincalc,               &
+        crys_%adot, kmeshxc, exc_str, strxc, rhovxc_str,                 &
+        vhar_str, vxc_str, vtau_str,                                     &
+        chdens_%den, psding_%denc, rholap, tau, dtau_dadot,              &
+        recip_%ng, recip_%kgv, recip_%phase, recip_%conj, recip_%ns,     &
+        recip_%inds, recip_%kmax, recip_%mstar, recip_%ek,               &
+        dims_%mxdgve, dims_%mxdnst, mxdsxc)
+
+    deallocate(tau)
+    deallocate(rholap)
+    deallocate(dtau_dadot)
+    deallocate(vhar_str)
+    deallocate(vxc_str)
+    deallocate(vtau_str)
+
+  endif
 
 ! cleanup of mixer
 

@@ -106,9 +106,11 @@ ifeq ($(IFORTX),true)
    # FFT=fftw3
    FFT=mkldfti
 
-   #   Choice of hk_psi implementation (reference, mkldfti)
+   #   Choice of hk_psi implementation (reference, mkldfti, mklwf)
+   #   mklwf: mkl 1D transforms with Goedecker's trick (hk_psi/mkl_wf)
 
-   HKPSI=mkldfti
+   HKPSI=mklwf
+   # HKPSI=mkldfti
    # HKPSI=reference
 
    ifeq ($(DEBUG),true)
