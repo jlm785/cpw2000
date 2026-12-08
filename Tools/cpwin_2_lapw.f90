@@ -22,13 +22,14 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         11 November 2026. 19 November 2026.
+!>  \date         11 November 2026. 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 program cpwin_2_lapw
 
 ! Written 11 November 2026. claude
 ! New API of read_esdf_bz, stops for a non-diagonal kgrid_Monkhorst_Pack. 19 November 2026. JLM+claude
+! XC.Authors without leading blanks and in capitals (xc_author_tau compares with ==). 8 December 2026. JLM+claude
 
   use esdf
 
@@ -168,6 +169,8 @@ program cpwin_2_lapw
 
   author = 'CA  '
   author = esdf_string('XC.Authors', author)
+  author = adjustl(author)
+  call chrcap(author,4)
 
   call esdf_close
 

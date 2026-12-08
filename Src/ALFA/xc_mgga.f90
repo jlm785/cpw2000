@@ -18,7 +18,7 @@
 !>
 !>  \author       J.L. Martins
 !>  \version      5.13
-!>  \date         25 November 2025. 13 October 2026.
+!>  \date         25 November 2025. 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_mgga( author, rho, grho, tau,                              &
@@ -28,6 +28,7 @@ subroutine xc_mgga( author, rho, grho, tau,                              &
 
 ! Written 21 November 2025 from xc_gga . jlm
 ! Added other functionals. Removed (for now) lap_rho. 25 November 2025. JLM
+! author compared with == (in capitals, no leading blanks), not chrsameinfo at each point. 8 December 2026. JLM+claude
 
   implicit none
 
@@ -35,7 +36,7 @@ subroutine xc_mgga( author, rho, grho, tau,                              &
 
 ! input
 
-  character(len = *), intent(in)     ::  author                          !<  type of xc wanted (ca=pz , pw92 , vwn, wi)
+  character(len = *), intent(in)     ::  author                          !<  type of xc wanted (LAK, TASK, R2SC), in capitals, no leading blanks
   real(REAL64), intent(in)           ::  rho                             !<  electron density (1/bohr^3)
   real(REAL64), intent(in)           ::  grho                            !<  gradient of the electron density (1/bohr^4)
 !  real(REAL64), intent(in)           ::  lap_rho                         !<  Laplacian of charge density
@@ -51,10 +52,6 @@ subroutine xc_mgga( author, rho, grho, tau,                              &
   real(REAL64), intent(out)          ::  decdgr                          !<  derivative with respect to grho of rho*epsc (hartree/bohr^2)
   real(REAL64), intent(out)          ::  dexdtau                         !<  derivative with respect to tau of rho*epsx (1/bohr^3)
   real(REAL64), intent(out)          ::  decdtau                         !<  derivative with respect to tau of rho*epsc (1/bohr^3)
-
-! functions
-
-  logical                            ::  chrsameinfo                     !  strings are the same irrespective of case or blanks
 
 ! parameters
 
@@ -76,7 +73,7 @@ subroutine xc_mgga( author, rho, grho, tau,                              &
   else
 
 
-    if (chrsameinfo(author, 'LAK' ) ) then
+    if (author == 'LAK' ) then
 
 !     T. Lebeda, T. Aschebrock, and S. Kummel,
 !     Phys. Rev. Lett. 133, 136402 (2024)
@@ -85,7 +82,7 @@ subroutine xc_mgga( author, rho, grho, tau,                              &
 
       call xc_mgga_c_lak(rho, grho, tau, epsc, decdr, decdgr, decdtau)
 
-    elseif (chrsameinfo(author, 'TASK' ) ) then
+    elseif (author == 'TASK' ) then
 
 !     T. Aschebrock, and S. Kummel,
 !     Phys.Rev.Research. 1, 033082 (2019)
@@ -96,7 +93,7 @@ subroutine xc_mgga( author, rho, grho, tau,                              &
       decdgr = ZERO
       decdtau = ZERO
 
-    elseif (chrsameinfo(author, 'R2SC' ) ) then
+    elseif (author == 'R2SC' ) then
 
 !     Furness, Kaplan, Ning, Perdew and Sun,
 !     J.Phys.Chem.Lett. 11, 8208 (2020)

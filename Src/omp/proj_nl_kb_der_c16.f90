@@ -17,8 +17,8 @@
 !>  and its first and second derivatives with respect to k-point coordinates.
 !>
 !>  \author       Jose Luis Martins
-!>  \version      5.0.3
-!>  \date         19 June 2012, 7 December 2021.
+!>  \version      5.1.3
+!>  \date         19 June 2012, 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
@@ -35,7 +35,7 @@ subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
 ! Modified documentation, January 2020. JLM
 ! openmp version 19 January 2020. JLM
 ! LMAX,lmx, 7 December 2021. JLM
-! copyright INESC-MN/Jose Luis Martins
+! 5 point interpolation of the tables (table_interp_5). 8 December 2026. JLM+claude
 
 
   implicit none
@@ -95,6 +95,8 @@ subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
   real(REAL64)    ::  avec(3,3), bvec(3,3)
   real(REAL64)    ::  vcell, bdot(3,3),fac
   real(REAL64)    ::  qi,qk(3), qcar(3), fi, xni, xi, vq0
+  real(REAL64)    ::  f5(-2:2)                                           !  values of the table around the nearest point
+  real(REAL64)    ::  dfdx5, d2fdx5                                      !  derivatives of the interpolation with respect to xi
 
   real(REAL64)    ::  rylm(0:LMAX,-LMAX:LMAX)                 !   r**l sqrt(4 pi / 2l+1) "Y_lm(l,m)+-Y_lm(l,-m)"
   real(REAL64)    ::  drylmdqc(3,0:LMAX,-LMAX:LMAX)           !   d rylm / d r
@@ -124,7 +126,7 @@ subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
 
   integer         ::  ind
   integer         ::  j, k, kk, ik, l, n, m
-  integer         ::  i, ni
+  integer         ::  i, ni, j5
 
 
 ! paranoid check, stops complaint about unused ng...
@@ -320,24 +322,22 @@ subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
         dvq0dqi = ZERO
         d2vq0dqi2 = ZERO
 
-        if(ni < nqnl(k)-1) then
+        if(ni < nqnl(k)-2) then
 
           xi  = xni - UM*ni
-          vq0 = vkb(ni,l,0,k) * (UM+xi) * (UM-xi)                         &
-               + (UM/2) * (vkb(ni+1,l,0,k)*(UM+xi)                        &
-                          -vkb(ni-1,l,0,k)*(UM-xi)) * xi
+          do j5 = -2,2
+            f5(j5) = vkb(abs(ni+j5),l,0,k)
+          enddo
+          call table_interp_5(f5, xi, vq0, dfdx5, d2fdx5)
           vq0 = fac * vq0
 
           if(nder > 0) then
-            dvq0dqi = (-2*xi*vkb(ni,l,0,k)                               &
-               + (UM/2) * (vkb(ni+1,l,0,k)*(UM+2*xi)                     &
-                          -vkb(ni-1,l,0,k)*(UM-2*xi))) / delqnl(k)
+            dvq0dqi = dfdx5 / delqnl(k)
             dvq0dqi = fac * dvq0dqi
           endif
 
           if(nder > 1) then
-            d2vq0dqi2 = (-2*vkb(ni,l,0,k) +  vkb(ni+1,l,0,k)             &
-                        +vkb(ni-1,l,0,k)) / (delqnl(k)*delqnl(k))
+            d2vq0dqi2 = d2fdx5 / (delqnl(k)*delqnl(k))
             d2vq0dqi2 = fac * d2vq0dqi2
           endif
 

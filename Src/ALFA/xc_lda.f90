@@ -18,7 +18,7 @@
 !>
 !>  \author       J. L. Martins, L.C. Balbas, J.M. Soler, J.M. Pacheco
 !>  \version      5.13
-!>  \date         23 February 1999. 4 December 2026.
+!>  \date         23 February 1999. 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_lda(author, rho, epsx, epsc, vx, vc)
@@ -28,6 +28,7 @@ subroutine xc_lda(author, rho, epsx, epsc, vx, vc)
 ! Separated in subroutines, 10 November 2025. JLM
 ! New parameters to reproduce libxc resuts. Bug in Wigner. 13 November 2025. JLM
 ! PZ parameters continuous at rs = 1 (libxc LDA_C_PZ_MOD). 4 December 2026. JLM+claude
+! author compared with == (in capitals, no leading blanks), not chrsameinfo at each point. 8 December 2026. JLM+claude
 
   implicit none
 
@@ -35,7 +36,7 @@ subroutine xc_lda(author, rho, epsx, epsc, vx, vc)
 
 ! input
 
-  character(len = *), intent(in)     ::  author                          !<  type of xc wanted (ca=pz , pw92 , vwn, wi)
+  character(len = *), intent(in)     ::  author                          !<  type of xc wanted (CA=PZ, PW92, VWN, WI), in capitals, no leading blanks
   real(REAL64), intent(in)           ::  rho                             !<  electron density (1/bohr^3)
 
 ! output
@@ -44,10 +45,6 @@ subroutine xc_lda(author, rho, epsx, epsc, vx, vc)
   real(REAL64), intent(out)          ::  epsc                            !<  correlation energy density (hartree/bohr^3)
   real(REAL64), intent(out)          ::  vx                              !<  exchange potential (hartree/bohr^3)
   real(REAL64), intent(out)          ::  vc                              !<  correlation potential (hartree/bohr^3)
-
-! functions
-
-  logical                            ::  chrsameinfo                     !  strings are the same irrespective of case or blanks
 
 ! parameters
 
@@ -72,27 +69,27 @@ subroutine xc_lda(author, rho, epsx, epsc, vx, vc)
 
 !   C o r r e l a t i o n
 
-    if ( chrsameinfo(author, 'CA' ) .or.  chrsameinfo(author, 'PZ' ) ) then
+    if ( author == 'CA' .or. author == 'PZ' ) then
 
 !     P e r d e w    a n d     Z u n g e r
 
       call xc_lda_c_pz(rho, epsc, vc)
 
 
-    elseif ( chrsameinfo(author, 'VWN' ) ) then
+    elseif ( author == 'VWN' ) then
 
 !     V o s k o     W i l k     and     N u s a i r
 
       call xc_lda_c_vwn(rho, epsc, vc)
 
 
-    elseif ( chrsameinfo(author, 'WI' ) ) then
+    elseif ( author == 'WI' ) then
 
 !     W i g n e r
 
       call xc_lda_c_wigner(rho, epsc, vc)
 
-    elseif ( chrsameinfo(author, 'PW92' ) ) then
+    elseif ( author == 'PW92' ) then
 
 !     P e r d e w     &     W a n g     1 9 9 2
 

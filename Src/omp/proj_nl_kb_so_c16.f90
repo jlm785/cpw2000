@@ -22,8 +22,8 @@
 !>
 !>
 !>  \author       Jose Luis Martins
-!>  \version      5.0.9
-!>  \date         3 December 2023
+!>  \version      5.1.3
+!>  \date         3 December 2023, 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
@@ -37,6 +37,7 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
 
 ! Written 3 December 2023 from previous code. JLM
 ! It is based on the perturbative subroutine and the old-subroutine.
+! 5 point interpolation of the tables (table_interp_5). 8 December 2026. JLM+claude
 
 
   implicit none
@@ -96,6 +97,8 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
   real(REAL64)    ::  avec(3,3),bvec(3,3)
   real(REAL64)    ::  vcell, bdot(3,3),fac
   real(REAL64)    ::  qi,qk(3),qcar(3),fi,xni,xi
+  real(REAL64)    ::  f5(-2:2)                                           !  values of the table around the nearest point
+  real(REAL64)    ::  dfdum, d2fdum
 
   real(REAL64)    ::  rylm(0:LMAX,-LMAX:LMAX)                            !   r**l sqrt(4 pi / 2l+1) "Y_lm(l,m)+-Y_lm(l,-m)"
   real(REAL64)    ::  drylmdqc(3,0:LMAX,-LMAX:LMAX)                      !   unused
@@ -123,7 +126,7 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
 
   integer         ::  ind
   integer         ::  k, kk, l, m, j, mj, ms
-  integer         ::  i, ni, ic
+  integer         ::  i, ni, ic, j5
 
 
 ! paranoid check, stops complaint about unused ng...
@@ -358,11 +361,12 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
 
         do m=-1,1
           vq(m) = ZERO
-          if(ni < nqnl(k)-1) then
+          if(ni < nqnl(k)-2) then
             xi  = xni - UM*ni
-            vq(m) = vkb(ni,l,m,k) * (UM+xi) * (UM-xi)                    &
-               + (UM/2) * (vkb(ni+1,l,m,k)*(UM+xi)                       &
-                          -vkb(ni-1,l,m,k)*(UM-xi)) * xi
+            do j5 = -2,2
+              f5(j5) = vkb(abs(ni+j5),l,m,k)
+            enddo
+            call table_interp_5(f5, xi, vq(m), dfdum, d2fdum)
             vq(m) = fac * vq(m)
 
           endif

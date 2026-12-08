@@ -15,8 +15,8 @@
 !>  for a Kleinman-Bylander type pseudopotential
 !>
 !>  \author       Jose Luis Martins
-!>  \version      4.94
-!>  \date         8 February 1990,
+!>  \version      5.13
+!>  \date         8 February 1990, 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine hamilt_diag_kb(mtxd, hdiag, qmod, ekpg, veffr1,               &
@@ -35,6 +35,7 @@ subroutine hamilt_diag_kb(mtxd, hdiag, qmod, ekpg, veffr1,               &
 ! modified, normalization of vkb, 19 September 2015. JLM
 ! Modified documentation, January 2020. JLM
 ! Modified, indentation, 16 March 2024. JLM
+! 5 point interpolation of the tables (table_interp_5). 8 December 2026. JLM+claude
 
 
   implicit none
@@ -70,6 +71,8 @@ subroutine hamilt_diag_kb(mtxd, hdiag, qmod, ekpg, veffr1,               &
 
   integer         ::  ni
   real(real64)    ::  qi,xni,xi,vqnl
+  real(REAL64)    ::  f5(-2:2)                                           !  values of the table around the nearest point
+  real(REAL64)    ::  dfdum, d2fdum
   real(real64)    ::  vq(0:3)
   real(REAL64)    ::  vcell, bdot(3,3),fac
 
@@ -78,7 +81,7 @@ subroutine hamilt_diag_kb(mtxd, hdiag, qmod, ekpg, veffr1,               &
 
 ! counters
 
-  integer   ::  i, nt, l
+  integer   ::  i, nt, l, j5
 
 
   call adot_to_bdot(adot, vcell, bdot)
@@ -105,12 +108,13 @@ subroutine hamilt_diag_kb(mtxd, hdiag, qmod, ekpg, veffr1,               &
       if(ni < 0) ni = 0
       do l = 0,3
         vq(l) = ZERO
-        if (ni < nqnl(nt)-1) then
+        if (ni < nqnl(nt)-2) then
           xi  = xni - UM*ni
           if(nkb(l,0,nt) /= 0) then
-            vq(l) =  vkb(ni,l,0,nt) * (UM+xi) * (UM-xi)                  &
-                  + (vkb(ni+1,l,0,nt)*(UM+xi)                            &
-                  -  vkb(ni-1,l,0,nt)*(UM-xi)) * xi / 2
+            do j5 = -2,2
+              f5(j5) = vkb(abs(ni+j5),l,0,nt)
+            enddo
+            call table_interp_5(f5, xi, vq(l), dfdum, d2fdum)
             vq(l) = fac * vq(l) * qi**l
           endif
         endif

@@ -19,7 +19,7 @@
 !>
 !>  \author       Carlos Loia Reis, José Luís Martins
 !>  \version      5.13
-!>  \date         23 February 1999, 4 December 2026.
+!>  \date         23 February 1999, 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
@@ -46,6 +46,8 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
 ! dtau_dadot (d tau / d adot at fixed volume) instead of dtau_dbdot. 13 October 2026. JLM+claude   WARNING NEW API
 ! mxdnn = 8 (was 3), 17 points for the gradient of the density, real weights
 ! (the integers overflow for mxdnn > 6). 4 December 2026. JLM+claude
+! 'PZ' (not 'pz') for xc_lda and xc_mgga_vxc, tausrc tests in the mesh loop as logicals. 8 December 2026. JLM+claude
+! BR: xc_mgga_vxc called with author (was always 'TB09', with an undefined constant for BR). 8 December 2026. JLM+claude
 
 ! WARNING choice of correlation for Tran-Blaha is hard coded as Perdew-Zunger
 ! WARNING correction for slab for Tran-Blaha are hard coded.
@@ -122,6 +124,8 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
 
   character(len=4)    ::  xcbase                          !  meta-GGA functional used in xc_mgga
   character(len=4)    ::  tausrc                          !  source of tau: 'PSI ', 'TF  ', 'TFVW' or 'NONE'
+  logical             ::  ltaupsi                         !  tausrc == 'PSI '
+  logical             ::  ltautf                          !  tausrc == 'TF  '
 
 ! parameters
 
@@ -170,6 +174,8 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
   call xc_author_info(author, lxcgrad, lxclap, lxctau, lxctb09, lxccalc)
 
   call xc_author_tau(author, xcbase, tausrc)
+  ltaupsi = (tausrc == 'PSI ')
+  ltautf = (tausrc == 'TF  ')
 
   rhomax = rhomsh(1,1,1)
   do i3 = 1,n3
@@ -227,8 +233,9 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
 
   endif
 
-! calculates the Tran-Blaha constant
+! calculates the Tran-Blaha constant (not used by BR)
 
+  tb09_const_c = ZERO
   if(lxctb09) then
 
     if(tblaha > ZERO) then
@@ -353,14 +360,14 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
 !       tau from the wave-functions (generalized Kohn-Sham) or from
 !       an approximate expression in terms of the density (deorbitalized)
 
-        if(tausrc == 'PSI ') then
+        if(ltaupsi) then
           tau = taumsh(i1,i2,i3)
           d_tau_dr = ZERO
           d_tau_dgr = ZERO
         else
           call xc_tau(rho, grho, tauunif, tausingle,                     &
                     d_tauunif_dr, d_tausingle_dr, d_tausingle_dgr)
-          if(tausrc == 'TF  ') then
+          if(ltautf) then
             tau = tauunif
             d_tau_dr = d_tauunif_dr
             d_tau_dgr = ZERO
@@ -381,7 +388,7 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
 
         d_exc_dtau = dexdtau + decdtau
 
-        if(tausrc == 'PSI ') vtau(i1,i2,i3) = d_exc_dtau
+        if(ltaupsi) vtau(i1,i2,i3) = d_exc_dtau
 
         d_exc_dgr = dexdgr + decdgr
 
@@ -398,7 +405,7 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
 !         taumsh includes the core tau, the volume term of the core is here,
 !         the shape term is in for_str_local_stress.
 
-          if(tausrc == 'PSI ') then
+          if(ltaupsi) then
             strgga(j,i) = strgga(j,i) + d_exc_dtau * (                   &
                      taumsh(i1,i2,i3) * adotm1(j,i) -                    &
                      2*dtau_dadot(j,i,i1,i2,i3) )
@@ -481,7 +488,7 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
 
         if(rho > RHOEPS*rhomax) then
 
-          call xc_mgga_vxc('TB09','pz', rho, grho, rholap, tau,          &
+          call xc_mgga_vxc(author,'PZ', rho, grho, rholap, tau,          &
                              epsx, epsc, vx, vc, tb09_const_c )
 
           vxc(i1,i2,i3) = vx + vc
@@ -493,10 +500,10 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
           if(tau/rho > 1.0) tau = rho
           if(grho/rho > 2.5) grho = 2.5*rho
 
-          call xc_mgga_vxc('TB09','pz', rho, grho, rholap, tau,          &
+          call xc_mgga_vxc(author,'PZ', rho, grho, rholap, tau,          &
                              epsx, epsc, vx, vc, tb09_const_c )
 
-          call xc_lda('pz', rho, epsx_lda, epsc_lda, vx_lda, vc_lda )
+          call xc_lda('PZ', rho, epsx_lda, epsc_lda, vx_lda, vc_lda )
 
           cprop = (UM + COS(PI*rho/(RHOEPS*rhomax)))/2
           vxc(i1,i2,i3) = (UM-cprop)*(vx + vc) + cprop*(vx_lda+vc_lda)

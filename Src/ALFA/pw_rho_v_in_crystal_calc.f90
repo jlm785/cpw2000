@@ -42,7 +42,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         May 16, 2014, 27 November 2026.
+!>  \date         May 16, 2014, 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine pw_rho_v_in_crystal_calc(io, fversion,                        &
@@ -72,6 +72,7 @@ subroutine pw_rho_v_in_crystal_calc(io, fversion,                        &
 ! fversion, version of the file format. 13 October 2026. JLM+claude WARNING NEW API
 ! mpgrid, mpshift, version 2026.2. 20 November 2026. JLM+claude WARNING NEW API
 ! version 2026.3, ecutxcmesh and atomic masses read but not returned. 27 November 2026. JLM+claude
+! author without leading blanks and in capitals (old files), as the xc routines compare it with ==. 8 December 2026. JLM+claude
 
 
   implicit none
@@ -243,6 +244,9 @@ subroutine pw_rho_v_in_crystal_calc(io, fversion,                        &
     read(io,iostat = ioerr2) author(1:3),flgscf,flgdal
     author(4:4) = ' '
   endif
+
+  author = adjustl(author)
+  call chrcap(author,4)
 
 ! allows ease of adding new functionals
 

@@ -19,17 +19,10 @@
 !>  Version that interfaces with libxc
 !>  needs module from libxcf03.f90
 !>
-!>  By default libxc enforces sigma <= 8 rho tau (Fermi hole curvature),
-!>  which changes the results where tau < tau_W (alpha < 0).  This
-!>  happens in numerical noise, and systematically for the deorbitalized
-!>  functionals with the Thomas-Fermi tau (R2TF, LATF, TATF), where
-!>  alpha = 1 - 5 s^2 / 3.  The native subroutines do not enforce it.
-!>  With LFHC = .FALSE. the results are the same as the native ones,
-!>  except where tau <= 0 (libxc uses its tau threshold).
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         10 November 2026.
+!>  \date         10 November 2026. 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_mgga( author, rho, grho, tau,                              &
@@ -37,6 +30,17 @@ subroutine xc_mgga( author, rho, grho, tau,                              &
                    dexdtau, decdtau )
 
 ! Written 10 November 2026, same interface as xc_mgga in Src. claude
+! author compared with == (in capitals, no leading blanks, as in Src), not chrsameinfo. 8 December 2026. JLM+claude
+
+! By default libxc enforces sigma <= 8 rho tau (Fermi hole curvature),
+! which changes the results where tau < tau_W (alpha < 0).  This
+! happens in numerical noise, and systematically for the deorbitalized
+! functionals with the Thomas-Fermi tau (R2TF, LATF, TATF), where
+! alpha = 1 - 5 s^2 / 3.  The native subroutines do not enforce it.
+! With LFHC = .FALSE. the results are the same as the native ones,
+! except where tau <= 0 (libxc uses its tau threshold).
+
+
 
   use xc_f03_lib_m
 
@@ -82,10 +86,6 @@ subroutine xc_mgga( author, rho, grho, tau,                              &
   real(REAL64)               ::  vlaptmp(1)
   real(REAL64)               ::  vtautmp(1)
 
-! functions
-
-  logical                            ::  chrsameinfo                     !  strings are the same irrespective of case or blanks
-
 ! parameters
 
   real(REAL64), parameter  :: ZERO = 0.0_REAL64
@@ -109,7 +109,7 @@ subroutine xc_mgga( author, rho, grho, tau,                              &
 
     lcorlda = .FALSE.
 
-    if (chrsameinfo(author, 'LAK' ) ) then
+    if (author == 'LAK' ) then
 
 !     T. Lebeda, T. Aschebrock, and S. Kummel,
 !     Phys. Rev. Lett. 133, 136402 (2024)
@@ -117,7 +117,7 @@ subroutine xc_mgga( author, rho, grho, tau,                              &
       idx = 342                                                          !  MGGA_X_LAK
       idc = 345                                                          !  MGGA_C_LAK
 
-    elseif (chrsameinfo(author, 'TASK' ) ) then
+    elseif (author == 'TASK' ) then
 
 !     T. Aschebrock, and S. Kummel,
 !     Phys.Rev.Research. 1, 033082 (2019), with PW92 correlation
@@ -126,7 +126,7 @@ subroutine xc_mgga( author, rho, grho, tau,                              &
       idc = 13                                                           !  LDA_C_PW_MOD
       lcorlda = .TRUE.
 
-    elseif (chrsameinfo(author, 'R2SC' ) ) then
+    elseif (author == 'R2SC' ) then
 
 !     Furness, Kaplan, Ning, Perdew and Sun,
 !     J.Phys.Chem.Lett. 11, 8208 (2020)

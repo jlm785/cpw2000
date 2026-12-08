@@ -18,8 +18,8 @@
 !>  the atomic positions.
 !>
 !>  \author       Jose Luis Martins
-!>  \version      5.0.3
-!>  \date         7 December 2021.
+!>  \version      5.1.3
+!>  \date         7 December 2021, 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
@@ -30,7 +30,7 @@ subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
     mxdtyp, mxdatm, mxdlqp, mxddim, mxdanl, mxdgve)
 
 ! adapted from proj_nl_kb_c16
-! copyright INESC-MN/Jose Luis Martins
+! 5 point interpolation of the tables (table_interp_5). 8 December 2026. JLM+claude
 
 
   implicit none
@@ -86,6 +86,8 @@ subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
   real(REAL64)    ::  avec(3,3),bvec(3,3)
   real(REAL64)    ::  vcell, bdot(3,3),fac
   real(REAL64)    ::  qi,qk(3),qcar(3),fi,xni,xi,vq0
+  real(REAL64)    ::  f5(-2:2)                                           !  values of the table around the nearest point
+  real(REAL64)    ::  dfdum, d2fdum
 
   real(REAL64)    ::  rylm(0:LMAX,-LMAX:LMAX)                 !   r**l sqrt(4 pi / 2l+1) "Y_lm(l,m)+-Y_lm(l,-m)"
   real(REAL64)    ::  drylmdqc(3,0:LMAX,-LMAX:LMAX)           !   unused
@@ -107,7 +109,7 @@ subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
 
   integer         ::  ind
   integer         ::  k, kk, l, m
-  integer         ::  i, ni
+  integer         ::  i, ni, j5
 
 
 ! paranoid check, stops complaint about unused ng...
@@ -231,11 +233,12 @@ subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
         if(ni < 0) ni = 0
 
         vq0 = ZERO
-        if(ni < nqnl(k)-1) then
+        if(ni < nqnl(k)-2) then
           xi  = xni - UM*ni
-          vq0 = vkb(ni,l,0,k) * (UM+xi) * (UM-xi)                         &
-               + (UM/2) * (vkb(ni+1,l,0,k)*(UM+xi)                        &
-                          -vkb(ni-1,l,0,k)*(UM-xi)) * xi
+          do j5 = -2,2
+            f5(j5) = vkb(abs(ni+j5),l,0,k)
+          enddo
+          call table_interp_5(f5, xi, vq0, dfdum, d2fdum)
           vq0 = fac * vq0
         endif
 

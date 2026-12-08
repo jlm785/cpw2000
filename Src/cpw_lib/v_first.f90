@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         October 1994, 6 October 2026.
+!>  \date         October 1994, 8 December 2026.
 !>  \copyright    GNU Public License v2
 
   subroutine v_first(ns, ek, sfact, ealpha, ealraw,                      &
@@ -34,6 +34,7 @@
 ! Modified documentation, January 2020. JLM
 ! Modified, indentation, dens(1)=0. JLM
 ! tnc and dtauc, core tau for the generalized Kohn-Sham meta-GGA forces and stress. 6 October 2026. JLM+claude
+! 5 point interpolation of the tables (table_interp_5), q**2 vloc extrapolated to q = 0. 8 December 2026. JLM+claude
 
   implicit none
 
@@ -84,7 +85,10 @@
   integer                ::  n, nql
   real(REAL64)           ::  vcell, bdot(3,3)
   real(REAL64)           ::  gmax, glmax, delql
-  real(REAL64)           ::  qj, xn, q2vn, q2vp, q2vm
+  real(REAL64)           ::  qj, xn
+  real(REAL64)           ::  f5(-2:2)                                    !  values of the table around the nearest point
+  real(REAL64)           ::  q2v0                                        !  q**2 vloc extrapolated to q = 0
+  real(REAL64)           ::  fdum, dfdum, d2fdum
   real(REAL64)           ::  vqj, dvqj, dcj, ddcj, dvj, dtj, ddtj
 
 ! constants
@@ -95,7 +99,7 @@
 
 ! counters
 
-  integer       ::  i, j, nt
+  integer       ::  i, j, nt, j5
 
 
 ! scaling
@@ -132,29 +136,33 @@
     endif
 
 !   compute ionic local potential
+!   q**2 vloc at q = 0 from 1, 4, 9 times vloc(1), vloc(2), vloc(3) (even in q)
+
+    q2v0 = (15*vloc(1,nt) - 24*vloc(2,nt) + 9*vloc(3,nt)) / 10
 
     do j = 2,ns
 
       vql(nt,j) = ZERO
 
-!     quadratic interpolation of q**2 * potential
+!     5 point interpolation of q**2 * potential
 
       qj = sqrt(2*ek(j))
       xn = qj / delql
       n  =  int(xn + UM/2)
 
-      if (n < nql) then
+      if (n < nql-1) then
 
         if (n < 0) n = 0
         xn = xn - n*UM
-        q2vn = (n*n)*vloc(n,nt)
-        q2vp = ((n+1)*(n+1))*vloc(n+1,nt)
-        q2vm = ((n-1)*(n-1))*vloc(n-1,nt)
-        vqj  = q2vn * (UM-xn) * (UM+xn)                                  &
-             + (UM/2) * (q2vp*(UM+xn) - q2vm*(UM-xn)) * xn
+        do j5 = -2,2
+          if(n+j5 == 0) then
+            f5(j5) = q2v0
+          else
+            f5(j5) = ((n+j5)*(n+j5))*vloc(abs(n+j5),nt)
+          endif
+        enddo
+        call table_interp_5(f5, xn, vqj, dvqj, d2fdum)
         vqj  = delql*delql * vqj / (2* vcell * ek(j))
-        dvqj = -2 * q2vn * xn                                            &
-             + q2vp * ((UM/2)+xn) - q2vm * ((UM/2)-xn)
         dvqj = (delql*dvqj/(2*vcell*qj) - vqj) / (2*ek(j))
 
         vion(j) = vion(j) + vqj*sfact(nt,j)
@@ -177,20 +185,18 @@
       xn = qj/delql
       n = int(xn + UM/2)
 
-      if (n < nql) then
+      if (n < nql-1) then
 
         if(n < 0) n = 0
         xn = xn - n*UM
-        dcj = dcor(n,nt) * (UM+xn) * (UM-xn)                             &
-            + (UM/2) * (dcor(n+1,nt)*(UM+xn)                             &
-                       -dcor(n-1,nt)*(UM-xn)) * xn
+        do j5 = -2,2
+          f5(j5) = dcor(abs(n+j5),nt)
+        enddo
+        call table_interp_5(f5, xn, dcj, ddcj, d2fdum)
         dnc(nt,j) = dcj
         denc(j) = denc(j) + dcj*sfact(nt,j)
 
         if (j /= 1) then
-          ddcj = -2*dcor(n,nt) * xn                                      &
-               + dcor(n+1,nt)*((UM/2)+xn)                                &
-               - dcor(n-1,nt)*((UM/2)-xn)
           ddcj = ddcj/(2*delql*qj)
           ddc(j) = ddc(j) + ddcj*sfact(nt,j)
         endif
@@ -199,7 +205,13 @@
 
     enddo
 
-    ddcj = (dcor(1,nt)-dcor(0,nt))  / (delql*delql)
+!   at G = 0 the limit of the derivative, half the second derivative
+
+    do j5 = -2,2
+      f5(j5) = dcor(abs(j5),nt)
+    enddo
+    call table_interp_5(f5, ZERO, fdum, dfdum, ddcj)
+    ddcj = ddcj / (2*delql*delql)
     ddcj = ddcj * real(sfact(nt,1),REAL64)
     ddc(1) = ddc(1) + cmplx(ddcj,ZERO,REAL64)
 
@@ -212,13 +224,14 @@
       xn = sqrt(2*ek(j))/delql
       n = int(xn + UM/2)
 
-      if (n < nql) then
+      if (n < nql-1) then
 
         if(n < 0) n = 0
         xn = xn - n*UM
-        dvj = dval(n,nt) * (UM+xn) * (UM-xn)                             &
-            + (UM/2) * (dval(n+1,nt)*(UM+xn)                             &
-            - dval(n-1,nt)*(UM-xn)) * xn
+        do j5 = -2,2
+          f5(j5) = dval(abs(n+j5),nt)
+        enddo
+        call table_interp_5(f5, xn, dvj, dfdum, d2fdum)
 
 !       sum up the charge density
 
@@ -240,13 +253,14 @@
       xn = qj/delql
       n = int(xn + UM/2)
 
-      if (n < nql) then
+      if (n < nql-1) then
 
         if(n < 0) n = 0
         xn = xn - n*UM
-        dtj = tauc_q(n,nt) * (UM+xn) * (UM-xn)                           &
-            + (UM/2) * (tauc_q(n+1,nt)*(UM+xn)                           &
-            - tauc_q(n-1,nt)*(UM-xn)) * xn
+        do j5 = -2,2
+          f5(j5) = tauc_q(abs(n+j5),nt)
+        enddo
+        call table_interp_5(f5, xn, dtj, ddtj, d2fdum)
 
 !       sum up the kinetic energy density
 
@@ -254,9 +268,6 @@
         tauc_g(j) = tauc_g(j) + dtj*sfact(nt,j)
 
         if (j /= 1) then
-          ddtj = -2*tauc_q(n,nt) * xn                                    &
-               + tauc_q(n+1,nt)*((UM/2)+xn)                              &
-               - tauc_q(n-1,nt)*((UM/2)-xn)
           ddtj = ddtj/(2*delql*qj)
           dtauc(j) = dtauc(j) + ddtj*sfact(nt,j)
         endif
@@ -265,7 +276,13 @@
 
     enddo
 
-    ddtj = (tauc_q(1,nt)-tauc_q(0,nt))  / (delql*delql)
+!   at G = 0 the limit of the derivative, half the second derivative
+
+    do j5 = -2,2
+      f5(j5) = tauc_q(abs(j5),nt)
+    enddo
+    call table_interp_5(f5, ZERO, fdum, dfdum, ddtj)
+    ddtj = ddtj / (2*delql*delql)
     ddtj = ddtj * real(sfact(nt,1),REAL64)
     dtauc(1) = dtauc(1) + cmplx(ddtj,ZERO,REAL64)
 

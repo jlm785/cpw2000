@@ -18,8 +18,8 @@
 !>  Adapted from a package by L.C. Balbas and J.M. Soler, Dec'96. Version 0.5.
 !>
 !>  \author       L.C. Balbas, J.M. Soler, J.L. Martins and J.M. Pacheco
-!>  \version      5.12
-!>  \date         23 february 1999, 12 November 2025.
+!>  \version      5.13
+!>  \date         23 february 1999, 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_gga( author, rho, grho,                                    &
@@ -29,6 +29,7 @@ subroutine xc_gga( author, rho, grho,                                    &
 ! Written/adapted 23 february 1999. jlm
 ! Modified, documentation, December 2019. JLM
 ! Modified, indentation, separated PBE from main code. 12 November 2025. JLM
+! author compared with == (in capitals, no leading blanks), not chrsameinfo at each point. 8 December 2026. JLM+claude
 
   implicit none
 
@@ -36,7 +37,7 @@ subroutine xc_gga( author, rho, grho,                                    &
 
 ! input
 
-  character(len = *), intent(in)     ::  author                          !<  type of xc wanted (ca=pz , pw92 , vwn, wi)
+  character(len = *), intent(in)     ::  author                          !<  type of xc wanted (PBE), in capitals, no leading blanks
   real(REAL64), intent(in)           ::  rho                             !<  electron density (1/bohr^3)
   real(REAL64), intent(in)           ::  grho                            !<  gradient of the electron density (1/bohr^4)
 
@@ -48,10 +49,6 @@ subroutine xc_gga( author, rho, grho,                                    &
   real(REAL64), intent(out)          ::  decdr                           !<  derivative with respect to rho of rho*epsc (hartree/bohr^3)
   real(REAL64), intent(out)          ::  dexdgr                          !<  derivative with respect to grho of rho*epsx (hartree/bohr^2)
   real(REAL64), intent(out)          ::  decdgr                          !<  derivative with respect to grho of rho*epsc (hartree/bohr^2)
-
-! functions
-
-  logical                            ::  chrsameinfo                     !  strings are the same irrespective of case or blanks
 
 ! parameters
 
@@ -71,7 +68,7 @@ subroutine xc_gga( author, rho, grho,                                    &
   else
 
 
-    if ( chrsameinfo(author, 'PBE' ) ) then
+    if ( author == 'PBE' ) then
 
 !     Perdew, Burke and Ernzerhof, Phys. Rev. Lett. 77, 3865 (1996)
 !     Phys. Rev. Lett. 78, 1396 (1997)

@@ -759,11 +759,10 @@ This are the parameters whose values you would mention in a paper to allow repro
 
   The meta-GGAs that use the kinetic energy density of the wave-functions
   (r2SCAN, TASK, LAK, not TBL nor the deorbitalized versions)
-  also need the partial core kinetic energy density, that is only in the
-  pseudopotential files of 2026 and later.  With an older file (and an atom
-  with core electrons) a warning is written: such runs are only good for
-  comparison tests, the accuracy of the calculated properties is extremely
-  doubtful (in diamond the pressure changes by 7 to 40 GPa).
+  also need the partial core kinetic energy density, if the atom has core
+  electrons.  It is only in the pseudopotential files of 2026 and later.
+  With a file without it a warning is written, as the pressure is very
+  sensitive to its absence.
 
 \item{\bf Xc.TBL.C} (real)
 

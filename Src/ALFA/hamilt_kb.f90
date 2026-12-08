@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      4.94
-!>  \date         8 February 1990, 26 September 2015
+!>  \date         8 February 1990, 26 September 2015, 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine hamilt_kb(mtxd, hdiag, isort, qmod,                           &
@@ -34,6 +34,7 @@ subroutine hamilt_kb(mtxd, hdiag, isort, qmod,                           &
 ! modified, vkb normalization, 26 September 2015. JLM
 ! Modified, documentation, January 2020. JLM
 ! Modified, indentation, 12 March 2024. JLM
+! 5 point interpolation of the tables (table_interp_5). 8 December 2026. JLM+claude
 
 
   implicit none
@@ -87,6 +88,8 @@ subroutine hamilt_kb(mtxd, hdiag, isort, qmod,                           &
   real(REAL64)      ::  vqi(0:3)
   real(REAL64)      ::  vqj(0:3)
   real(REAL64)      ::  xi, xni, xj, xnj
+  real(REAL64)    ::  f5(-2:2)                                           !  values of the table around the nearest point
+  real(REAL64)    ::  dfdum, d2fdum
   complex(REAL64)   ::  hh
   real(REAL64)      ::  vcell, bdot(3,3), fac
 
@@ -98,7 +101,7 @@ subroutine hamilt_kb(mtxd, hdiag, isort, qmod,                           &
 ! counters
 
   integer   ::  i, j
-  integer   ::  l, nt
+  integer   ::  l, nt, j5
   integer   ::  im, iadd, jadd, kadd
   integer   ::  ni, nj
   integer   ::  imx, jmx, kmx
@@ -176,12 +179,13 @@ subroutine hamilt_kb(mtxd, hdiag, isort, qmod,                           &
               if(ni < 0) ni = 0
               do l = 0,3
                 vqi(l) = ZERO
-                if (ni < nqnl(nt)-1) then
+                if (ni < nqnl(nt)-2) then
                   xi  = xni - UM*ni
                   if(nkb(l,0,nt) /= 0) then
-                    vqi(l) = vkb(ni,l,0,nt) * (UM+xi) * (UM-xi)          &
-                          + (vkb(ni+1,l,0,nt)*(UM+xi)                    &
-                          -  vkb(ni-1,l,0,nt)*(UM-xi)) * xi / 2
+                    do j5 = -2,2
+                      f5(j5) = vkb(abs(ni+j5),l,0,nt)
+                    enddo
+                    call table_interp_5(f5, xi, vqi(l), dfdum, d2fdum)
                     vqi(l) = fac * vqi(l) * qi**l
                   endif
                 endif
@@ -192,12 +196,13 @@ subroutine hamilt_kb(mtxd, hdiag, isort, qmod,                           &
               if(nj < 0) nj = 0
               do l = 0,3
                 vqj(l) = ZERO
-                if (nj < nqnl(nt)-1) then
+                if (nj < nqnl(nt)-2) then
                   xj  = xnj - UM*nj
                   if(nkb(l,0,nt) /= 0) then
-                    vqj(l) = vkb(nj,l,0,nt) * (UM+xj) * (UM-xj)          &
-                          + (vkb(nj+1,l,0,nt)*(UM+xj)                    &
-                          -  vkb(nj-1,l,0,nt)*(UM-xj)) * xj / 2
+                    do j5 = -2,2
+                      f5(j5) = vkb(abs(nj+j5),l,0,nt)
+                    enddo
+                    call table_interp_5(f5, xj, vqj(l), dfdum, d2fdum)
                     vqj(l) = fac * vqj(l) * qj**l
                   endif
                 endif

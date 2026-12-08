@@ -16,8 +16,8 @@
 !>  non-local Kleinman and Bylander type of pseudopotential
 !>
 !>  \author       Jose Luis Martins
-!>  \version      5.0.5
-!>  \date         May 12 1990, 9 November 2026.
+!>  \version      5.13
+!>  \date         May 12 1990, 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine for_str_nl_kb(fnlkb, strnlkb,                                 &
@@ -36,6 +36,7 @@ subroutine for_str_nl_kb(fnlkb, strnlkb,                                 &
 ! Corrected lmx bug. 12 April 2022. JLM
 ! Renamed occp to occ_x_wgk. 28 September 2026. JLM+claude
 ! vq, dvq zero beyond the interpolation table (were left from the previous l or G). 9 November 2026. JLM+claude
+! 5 point interpolation of the tables (table_interp_5). 8 December 2026. JLM+claude
 
 
   implicit none
@@ -91,6 +92,8 @@ subroutine for_str_nl_kb(fnlkb, strnlkb,                                 &
   real(REAL64)         ::  qk(3),qcar(3),qi,qinv
   real(REAL64)         ::  dqi(6),dqcar(6,3)
   real(REAL64)         ::  fi,xni,xi
+  real(REAL64)    ::  f5(-2:2)                                           !  values of the table around the nearest point
+  real(REAL64)    ::  d2fdum
   complex(REAL64)      ::  st, cfac
   real(REAL64)         ::  fac, vfac
   real(REAL64)         ::  vq,dvq
@@ -126,7 +129,7 @@ subroutine for_str_nl_kb(fnlkb, strnlkb,                                 &
 
 ! counters
 
-  integer       ::  i, j, k, l, m, kk, kl, n
+  integer       ::  i, j, k, l, m, kk, kl, n, j5
 
 
 ! initialize fnlkb and strnlkb
@@ -301,14 +304,12 @@ subroutine for_str_nl_kb(fnlkb, strnlkb,                                 &
             dvintdxi = ZERO
             vq = ZERO
             dvq = ZERO
-            if(ni < nqnl(k)-1) then
+            if(ni < nqnl(k)-2) then
               xi  = xni - ni*UM
-              vint = vkb(ni,l,0,k) * (UM+xi) * (UM-xi)                   &
-                 + (UM/2) * (vkb(ni+1,l,0,k)*(UM+xi)                     &
-                           -vkb(ni-1,l,0,k)*(UM-xi)) * xi
-              dvintdxi = -2 * xi *vkb(ni,l,0,k) +                        &
-                       (xi + UM/2) * vkb(ni+1,l,0,k) +                   &
-                       (xi - UM/2) * vkb(ni-1,l,0,k)
+              do j5 = -2,2
+                f5(j5) = vkb(abs(ni+j5),l,0,k)
+              enddo
+              call table_interp_5(f5, xi, vint, dvintdxi, d2fdum)
 
                 vq = vfac * vint * qitol(l)
                 dvq = vfac * dvintdxi * qitol(l) / delqnl(k) +           &

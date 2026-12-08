@@ -18,7 +18,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         19 June 2012, 16 July 2014.
+!>  \date         19 June 2012, 16 July 2014, 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
@@ -33,6 +33,7 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
 ! modified, dimensions vkb, March 31, 2014. jlm
 ! modified lmax bug, 16 July 2014. jlm
 ! Indentation. 28 September 2026. JLM+claude
+! 5 point interpolation of the tables (table_interp_5). 8 December 2026. JLM+claude
 
 
   implicit none
@@ -79,6 +80,8 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
   real(REAL64)    ::  vcell, bdot(3,3),fac
   integer         ::  n2mj
   real(REAL64)    ::  qi,qk(3),qcar(3),fi,xni,xi,vq(-1:1)
+  real(REAL64)    ::  f5(-2:2)                                           !  values of the table around the nearest point
+  real(REAL64)    ::  dfdum, d2fdum
 
   real(REAL64)    ::  rylm(0:3,-3:3)                      !  r**l sqrt(4 pi / 2l+1) "Y_lm(l,m)+-Y_lm(l,-m)"
   real(REAL64)    ::  drylmdqc(3,0:3,-3:3)                !  unused
@@ -99,7 +102,7 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
 
 ! counters
 
-  integer         ::  ind,i,k,l,m,kk,ni,ind_nl
+  integer         ::  ind,i,k,l,m,kk,ni,ind_nl,j5
 
 
 ! paranoid check, stops complaint about unused ng...
@@ -211,11 +214,12 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
 
         do m=-1,1
           vq(m) = ZERO
-          if(ni < nqnl(k)-1) then
+          if(ni < nqnl(k)-2) then
             xi  = xni - UM*ni
-            vq(m) = vkb(ni,l,m,k) * (UM+xi) * (UM-xi)                    &
-               + (UM/2) * (vkb(ni+1,l,m,k)*(UM+xi)                       &
-                          -vkb(ni-1,l,m,k)*(UM-xi)) * xi
+            do j5 = -2,2
+              f5(j5) = vkb(abs(ni+j5),l,m,k)
+            enddo
+            call table_interp_5(f5, xi, vq(m), dfdum, d2fdum)
             vq(m) = fac * vq(m)
           endif
         enddo

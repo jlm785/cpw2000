@@ -17,7 +17,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         22 November 2025, 13 October 2026.
+!>  \date         22 November 2025, 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_author_info(author, lxcgrad, lxclap, lxctau,               &
@@ -25,12 +25,13 @@ subroutine xc_author_info(author, lxcgrad, lxclap, lxctau,               &
 
 ! Written 22 November 2025. JLM
 ! meta-GGA flags from xc_author_tau. 6 October 2026. JLM+claude
+! author compared with == (in capitals, no leading blanks), not chrsameinfo. 8 December 2026. JLM+claude
 
   implicit none
 
 ! input
 
-  character(len=4), intent(in)       ::  author                          !<  type of xc wanted (ca=pz , pw92 , pbe,...)
+  character(len=4), intent(in)       ::  author                          !<  type of xc wanted (CA, PBE, R2SC,...), in capitals, no leading blanks
 
 !output
 
@@ -45,9 +46,6 @@ subroutine xc_author_info(author, lxcgrad, lxclap, lxctau,               &
   character(len=4)                   ::  xcbase                          !  functional used in xc_mgga
   character(len=4)                   ::  tausrc                          !  source of tau
 
-! functions
-
-  logical                            ::  chrsameinfo                     !  strings are the same irrespective of case or blanks
 
   lxcgrad = .FALSE.
   lxclap = .FALSE.
@@ -55,19 +53,19 @@ subroutine xc_author_info(author, lxcgrad, lxclap, lxctau,               &
   lxctb09 = .FALSE.
   lxccalc = .TRUE.
 
-  if(chrsameinfo(author, 'PBE')) then
+  if(author == 'PBE') then
        lxcgrad = .TRUE.
   endif
 
-  if(chrsameinfo(author, 'TBL') .or. chrsameinfo(author, 'TB09') .or.    &
-     chrsameinfo(author, 'BR') ) then
+  if(author == 'TBL' .or. author == 'TB09' .or.    &
+     author == 'BR' ) then
        lxcgrad = .TRUE.
        lxclap = .TRUE.
        lxctau = .TRUE.
        lxccalc = .FALSE.
   endif
 
-  if(chrsameinfo(author, 'TBL') .or. chrsameinfo(author, 'TB09') ) then
+  if(author == 'TBL' .or. author == 'TB09' ) then
        lxctb09 = .TRUE.
   endif
 
@@ -90,12 +88,13 @@ subroutine xc_author_family(author, lxclda, lxcgga, lxcmgga, lxcmggavxc)
 
 ! Written 22 November 2025. JLM
 ! meta-GGA flag from xc_author_tau. 6 October 2026. JLM+claude
+! author compared with == (in capitals, no leading blanks), not chrsameinfo. 8 December 2026. JLM+claude
 
   implicit none
 
 ! input
 
-  character(len=4), intent(in)       ::  author                          !<  type of xc wanted (ca=pz , pw92 , pbe,...)
+  character(len=4), intent(in)       ::  author                          !<  type of xc wanted (CA, PBE, R2SC,...), in capitals, no leading blanks
 
 !output
 
@@ -109,9 +108,6 @@ subroutine xc_author_family(author, lxclda, lxcgga, lxcmgga, lxcmggavxc)
   character(len=4)                   ::  xcbase                          !  functional used in xc_mgga
   character(len=4)                   ::  tausrc                          !  source of tau
 
-! functions
-
-  logical                            ::  chrsameinfo                     !  strings are the same irrespective of case or blanks
 
 
 ! set to false.  Only one can be true...
@@ -121,13 +117,13 @@ subroutine xc_author_family(author, lxclda, lxcgga, lxcmgga, lxcmggavxc)
   lxcmgga = .FALSE.
   lxcmggavxc = .FALSE.
 
-  if( chrsameinfo(author, 'PZ' ) .or. chrsameinfo(author, 'CA' ) .or.    &
-      chrsameinfo(author, 'PW92' ) .or. chrsameinfo(author, 'VWN' ) .or. &
-      chrsameinfo(author, 'WI' ) ) then
+  if( author == 'PZ' .or. author == 'CA' .or.    &
+      author == 'PW92' .or. author == 'VWN' .or. &
+      author == 'WI' ) then
         lxclda = .TRUE.
   endif
 
-  if(chrsameinfo(author, 'PBE' )) then
+  if(author == 'PBE') then
        lxcgga = .TRUE.
   endif
 
@@ -137,8 +133,8 @@ subroutine xc_author_family(author, lxclda, lxcgga, lxcmgga, lxcmggavxc)
        lxcmgga = .TRUE.
   endif
 
-  if(chrsameinfo(author, 'TBL') .or. chrsameinfo(author, 'TB09') .or.    &
-      chrsameinfo(author, 'BR') ) then
+  if(author == 'TBL' .or. author == 'TB09' .or.    &
+      author == 'BR' ) then
        lxcmggavxc = .TRUE.
   endif
 
@@ -155,86 +151,84 @@ subroutine xc_author_print(author)
 
 ! Written 25 November 2025. JLM
 ! LATF, LATW. 13 October 2026. JLM+claude
+! author compared with == (in capitals, no leading blanks), not chrsameinfo. 8 December 2026. JLM+claude
 
   implicit none
 
 ! input
 
-  character(len=4), intent(in)       ::  author                          !<  type of xc wanted (ca=pz , pw92 , pbe,...)
+  character(len=4), intent(in)       ::  author                          !<  type of xc wanted (CA, PBE, R2SC,...), in capitals, no leading blanks
 
-! functions
 
-  logical                            ::  chrsameinfo                     !  strings are the same irrespective of case or blanks
-
-  if( chrsameinfo(author, 'CA' ) .or. chrsameinfo(author, 'PZ' ) ) then
+  if( author == 'CA' .or. author == 'PZ' ) then
     write(6,*)
     write(6,'("  The potential was calculated in the local ",            &
       &   "density aproximation using Ceperley and Alder correlation")')
     write(6,'("  (as parametrized by Perdew and Zunger)")')
-  elseif( chrsameinfo(author, 'PW92' ) ) then
+  elseif( author == 'PW92' ) then
     write(6,*)
     write(6,'("  The potential was calculated in the local ",            &
       &   "density aproximation using Ceperley and Alder correlation")')
     write(6,'("  (as parametrized by Perdew and Wang (1992) )")')
-  elseif( chrsameinfo(author, 'VWN' ) ) then
+  elseif( author == 'VWN' ) then
     write(6,*)
     write(6,'("  The potential was calculated in the local ",            &
       &   "density aproximation using Ceperley and Alder correlation")')
     write(6,'("  (as parametrized by  Vosko, Wilk and Nusair)")')
-  elseif( chrsameinfo(author, 'WI' ) ) then
+  elseif( author == 'WI' ) then
     write(6,*)
     write(6,'("  The potential was calculated in the local ",            &
       &   "density aproximation using Wigner correlation")')
-  elseif( chrsameinfo(author, 'PBE' ) ) then
+  elseif( author == 'PBE' ) then
     write(6,*)
     write(6,'("  The potential was calculated in the generalized",       &
       &   " gradient aproximation as parametrized by Perdew, Burke ",    &
       &   "and Ernzerhof")')
-  elseif( chrsameinfo(author, 'TBL' ) .or. chrsameinfo(author, 'TB09' ) ) then
+  elseif( author == 'TBL' .or. author == 'TB09' ) then
     write(6,*)
     write(6,'("  The potential was calculated in the modified",          &
       &   " Becke-Johnson meta-GGA aproximation of Tran-Blaha ")')
-  elseif( chrsameinfo(author, 'BR' ) ) then
+  elseif( author == 'BR' ) then
     write(6,*)
     write(6,'("  The potential was calculated in the meta-GGA",          &
       &   " of Becke and Roussel ")')
-  elseif( chrsameinfo(author, 'TBL' ) .or. chrsameinfo(author, 'TB09' ) ) then
+  elseif( author == 'TBL' .or. author == 'TB09' ) then
     write(6,*)
     write(6,'("  The potential was calculated in the modified",          &
       &   " Becke-Johnson meta-GGA aproximation of Tran-Blaha ")')
-  elseif( chrsameinfo(author, 'LAK' ) ) then
+  elseif( author == 'LAK' ) then
     write(6,*)
     write(6,'("  The potential was calculated in the meta-GGA",          &
       &   " of Lebeda, Aschebrock and Kummel:  LAK")')
-  elseif( chrsameinfo(author, 'TASK' ) ) then
+  elseif( author == 'TASK' ) then
     write(6,*)
     write(6,'("  The potential was calculated in the meta-GGA",          &
       &   " of Aschebrock and Kummel:   TASK")')
-  elseif( chrsameinfo(author, 'R2SC' ) ) then
+  elseif( author == 'R2SC' ) then
     write(6,*)
     write(6,'("  The potential was calculated in the meta-GGA",          &
       &   " r2SCAN of Furness et al.:   R2SC")')
-  elseif( chrsameinfo(author, 'R2TF' ) ) then
+  elseif( author == 'R2TF' ) then
     write(6,*)
     write(6,'("  The potential was calculated with the meta-GGA",        &
       &   " r2SCAN with the Thomas-Fermi tau:   R2TF")')
-  elseif( chrsameinfo(author, 'R2TW' ) ) then
+  elseif( author == 'R2TW' ) then
     write(6,*)
     write(6,'("  The potential was calculated with the meta-GGA",        &
       &   " r2SCAN with the Thomas-Fermi-von Weizsacker tau:   R2TW")')
-  elseif( chrsameinfo(author, 'TATF' ) ) then
+  elseif( author == 'TATF' ) then
     write(6,*)
     write(6,'("  The potential was calculated with the meta-GGA",        &
       &   " TASK with the Thomas-Fermi tau:   TATF")')
-  elseif( chrsameinfo(author, 'TATW' ) ) then
+  elseif( author == 'TATW' ) then
     write(6,*)
     write(6,'("  The potential was calculated with the meta-GGA",        &
       &   " TASK with the Thomas-Fermi-von Weizsacker tau:   TATW")')
-  elseif( chrsameinfo(author, 'LATF' ) ) then
+  elseif( author == 'LATF' ) then
     write(6,*)
     write(6,'("  The potential was calculated with the meta-GGA",        &
       &   " LAK with the Thomas-Fermi tau:   LATF")')
-  elseif( chrsameinfo(author, 'LATW' ) ) then
+  elseif( author == 'LATW' ) then
     write(6,*)
     write(6,'("  The potential was calculated with the meta-GGA",        &
       &   " LAK with the Thomas-Fermi-von Weizsacker tau:   LATW")')
@@ -261,58 +255,56 @@ end subroutine xc_author_print
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         6 October 2026. 13 October 2026.
+!>  \date         6 October 2026. 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_author_tau(author, xcbase, tausrc)
 
 ! Written 6 October 2026. JLM+claude
 ! LATF, LATW. 13 October 2026. JLM+claude
+! author compared with == (in capitals, no leading blanks), not chrsameinfo. 8 December 2026. JLM+claude
 
   implicit none
 
 ! input
 
-  character(len=4), intent(in)       ::  author                          !<  type of xc wanted (ca=pz , pw92 , pbe,...)
+  character(len=4), intent(in)       ::  author                          !<  type of xc wanted (CA, PBE, R2SC,...), in capitals, no leading blanks
 
 ! output
 
   character(len=4), intent(out)      ::  xcbase                          !<  meta-GGA functional used in xc_mgga
   character(len=4), intent(out)      ::  tausrc                          !<  source of tau: 'PSI ', 'TF  ', 'TFVW', or 'NONE'
 
-! functions
-
-  logical                            ::  chrsameinfo                     !  strings are the same irrespective of case or blanks
 
 
   xcbase = author
   tausrc = 'NONE'
 
-  if(chrsameinfo(author, 'LAK')) then
+  if(author == 'LAK') then
     xcbase = 'LAK '
     tausrc = 'PSI '
-  elseif(chrsameinfo(author, 'TASK')) then
+  elseif(author == 'TASK') then
     xcbase = 'TASK'
     tausrc = 'PSI '
-  elseif(chrsameinfo(author, 'R2SC')) then
+  elseif(author == 'R2SC') then
     xcbase = 'R2SC'
     tausrc = 'PSI '
-  elseif(chrsameinfo(author, 'R2TF')) then
+  elseif(author == 'R2TF') then
     xcbase = 'R2SC'
     tausrc = 'TF  '
-  elseif(chrsameinfo(author, 'R2TW')) then
+  elseif(author == 'R2TW') then
     xcbase = 'R2SC'
     tausrc = 'TFVW'
-  elseif(chrsameinfo(author, 'TATF')) then
+  elseif(author == 'TATF') then
     xcbase = 'TASK'
     tausrc = 'TF  '
-  elseif(chrsameinfo(author, 'TATW')) then
+  elseif(author == 'TATW') then
     xcbase = 'TASK'
     tausrc = 'TFVW'
-  elseif(chrsameinfo(author, 'LATF')) then
+  elseif(author == 'LATF') then
     xcbase = 'LAK '
     tausrc = 'TF  '
-  elseif(chrsameinfo(author, 'LATW')) then
+  elseif(author == 'LATW') then
     xcbase = 'LAK '
     tausrc = 'TFVW'
   endif

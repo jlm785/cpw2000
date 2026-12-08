@@ -20,7 +20,7 @@
 !>
 !>  \author       Carlos Loia Reis, José Luís Martins
 !>  \version      5.13
-!>  \date         29 September 2022. 4 December 2026.
+!>  \date         29 September 2022. 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 
@@ -30,6 +30,7 @@ subroutine xc_lda( author, rho, epsx, epsc, vx, vc )
 !  Split from Carlos Loia Reis previous code.
 !  chrsameinfo, rho < EPS as in Src, PW92 is LDA_C_PW_MOD (13). 10 November 2026. JLM+claude
 !  CA=PZ is LDA_C_PZ_MOD (10), continuous at rs = 1, as in Src. 4 December 2026. JLM+claude
+!  author compared with == (in capitals, no leading blanks, as in Src), not chrsameinfo. 8 December 2026. JLM+claude
 
   use xc_f03_lib_m
 
@@ -58,10 +59,6 @@ subroutine xc_lda( author, rho, epsx, epsc, vx, vc )
   real(REAL64)               ::  etmp(1)
   real(REAL64)               ::  vtmp(1)
 
-! functions
-
-  logical                            ::  chrsameinfo                     !  strings are the same irrespective of case or blanks
-
 ! parameters
 
   real(REAL64), parameter  :: ZERO = 0.0_REAL64
@@ -77,25 +74,25 @@ subroutine xc_lda( author, rho, epsx, epsc, vx, vc )
 
   else
 
-    if ( chrsameinfo(author, 'CA' ) .or.  chrsameinfo(author, 'PZ' ) ) then
+    if ( author == 'CA' .or. author == 'PZ' ) then
 
 !     P e r d e w    a n d     Z u n g e r
 
       func_id = 10                                                       !  LDA_C_PZ_MOD
 
-    elseif ( chrsameinfo(author, 'VWN' ) ) then
+    elseif ( author == 'VWN' ) then
 
 !     V o s k o     W i l k     and     N u s a i r
 
       func_id = 7                                                        !  LDA_C_VWN
 
-    elseif ( chrsameinfo(author, 'WI' ) ) then
+    elseif ( author == 'WI' ) then
 
 !     W i g n e r
 
       func_id = 2                                                        !  LDA_C_WIGNER
 
-    elseif ( chrsameinfo(author, 'PW92' ) ) then
+    elseif ( author == 'PW92' ) then
 
 !     P e r d e w     &     W a n g     1 9 9 2,   same constants as xc_lda_c_pw92 in Src
 

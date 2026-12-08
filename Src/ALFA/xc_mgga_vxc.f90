@@ -15,14 +15,15 @@
 !>  mgga exchange and LDA/mgga correlation.  Only potential (e.g. Tran-Blaha)
 !>
 !>  \author       Carlos Loia Reis
-!>  \version      5.12
-!>  \date         September 2015, 21 November 2025.
+!>  \version      5.13
+!>  \date         September 2015, 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_mgga_vxc(author_x, author_c, rho, grho, lap_rho, tau,      &
                      epsx, epsc, vx, vc, ctb09 )
 
 !
+! author compared with == (in capitals, no leading blanks), not chrsameinfo at each point. 8 December 2026. JLM+claude
 
   implicit none
 
@@ -30,8 +31,8 @@ subroutine xc_mgga_vxc(author_x, author_c, rho, grho, lap_rho, tau,      &
 
 ! input
 
-  character(len = *), intent(in)     ::  author_x                        !<  type of exchange wanted.
-  character(len = *), intent(in)     ::  author_c                        !<  type of correlation wanted.
+  character(len = *), intent(in)     ::  author_x                        !<  type of exchange wanted (TBL, TB09, BR), in capitals, no leading blanks
+  character(len = *), intent(in)     ::  author_c                        !<  type of correlation wanted (LDA, see xc_lda), in capitals, no leading blanks
   real(REAL64), intent(in)           ::  rho                             !<  electron density (1/bohr^3)
   real(REAL64), intent(in)           ::  grho                            !<  gradient of charge density
   real(REAL64), intent(in)           ::  lap_rho                         !<  Laplacian of charge density
@@ -44,10 +45,6 @@ subroutine xc_mgga_vxc(author_x, author_c, rho, grho, lap_rho, tau,      &
   real(REAL64), intent(out)          ::  epsc                            !<  ZERO correlation energy density (hartree/bohr^3)
   real(REAL64), intent(out)          ::  vx                              !<  Tran-Blaha exchange potential (hartree/bohr^3)
   real(REAL64), intent(out)          ::  vc                              !<  LDA correlation potential (hartree/bohr^3)
-
-! functions
-
-  logical                            ::  chrsameinfo                     !  strings are the same irrespective of case or blanks
 
 ! parameters
 
@@ -66,12 +63,12 @@ subroutine xc_mgga_vxc(author_x, author_c, rho, grho, lap_rho, tau,      &
 
   else
 
-    if ( chrsameinfo(author_x, 'TBL' ) .or. chrsameinfo(author_x, 'TB09' ) ) then
+    if ( author_x == 'TBL' .or. author_x == 'TB09' ) then
 
       call xc_lda(author_c, rho, epsx, epsc, vx, vc )
       call xc_mgga_x_tb09(rho, grho, lap_rho, tau, ctb09, vx)
 
-    elseif ( chrsameinfo(author_x, 'BR' )  ) then
+    elseif ( author_x == 'BR' ) then
 
       call xc_lda(author_c, rho, epsx, epsc, vx, vc )
       call xc_mgga_x_br89(rho/2, grho*grho/4, lap_rho/2, tau/2, vx)

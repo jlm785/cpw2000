@@ -53,6 +53,7 @@ subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
 !   default esmear set later if emax <= 0. 27 November 2026. JLM+claude WARNING NEW API
 ! MD.CG.UseFixedkplusG is true by default for VCSLBF and EPILBF. 4 December 2026. JLM+claude
 ! lxcmesh removed, MeshCutoff <= 0 or absent from the pseudopotentials. 8 December 2026. JLM+claude WARNING NEW API
+! author without leading blanks (adjustl) and in capitals, as the xc routines compare it with ==. 8 December 2026. JLM+claude
 
 
   use esdf
@@ -258,6 +259,7 @@ subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
 !    call getarg(2,author)
     call get_command_argument(2,author)
   endif
+  author = adjustl(author)
   call chrcap(author,4)
 
 

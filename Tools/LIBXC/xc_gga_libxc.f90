@@ -11,10 +11,10 @@
 ! https://github.com/jlm785/cpw2000                          !
 !------------------------------------------------------------!
 
-!>     Computes the exchange correlation energy and potential
-!>     in the generalized gradient approximation (GGA).
-!>     non-spin-polarized
-!>     Lengths in Bohr, energies in Hartrees.
+!>  Computes the exchange correlation energy and potential
+!>  in the generalized gradient approximation (GGA).
+!>  non-spin-polarized
+!>  Lengths in Bohr, energies in Hartrees.
 !>
 !>  Version that interfaces with libxc
 !>  needs module from libxcf03.f90
@@ -24,7 +24,7 @@
 !>
 !>  \author       Carlos Loia Reis, José Luís Martins
 !>  \version      5.13
-!>  \date         29 September 2022. 10 November 2026.
+!>  \date         29 September 2022. 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_gga( author, rho, grho,                                    &
@@ -35,6 +35,7 @@ subroutine xc_gga( author, rho, grho,                                    &
 !  Split from Carlos Loia Reis previous code.
 ! Jorge Pacheco, Jose Luis Martins
 !  chrsameinfo, rho < EPS and grho < 0 as in Src. 10 November 2026. JLM+claude
+!  author compared with == (in capitals, no leading blanks, as in Src), not chrsameinfo. 8 December 2026. JLM+claude
 
   use xc_f03_lib_m
 
@@ -72,10 +73,6 @@ subroutine xc_gga( author, rho, grho,                                    &
   real(REAL64)               ::  vtmp(1)
   real(REAL64)               ::  dedsigtmp(1)
 
-! functions
-
-  logical                            ::  chrsameinfo                     !  strings are the same irrespective of case or blanks
-
 ! parameters
 
   real(REAL64), parameter  :: ZERO = 0.0_REAL64
@@ -93,7 +90,7 @@ subroutine xc_gga( author, rho, grho,                                    &
 
   else
 
-    if ( chrsameinfo(author, 'PBE' ) ) then
+    if ( author == 'PBE' ) then
 
 !     Perdew, Burke and Ernzerhof, Phys. Rev. Lett. 77, 3865 (1996)
 

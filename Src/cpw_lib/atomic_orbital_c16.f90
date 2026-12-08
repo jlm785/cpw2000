@@ -16,7 +16,7 @@
 !>
 !>  \author       José Luís Martins, Carlos Loia Reis
 !>  \version      5.13
-!>  \date         January 2008, 30 May 2019, 23 October 2026.
+!>  \date         January 2008, 30 May 2019, 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atomic_orbital_c16(rkpt, mtxd, isort,                         &
@@ -39,6 +39,7 @@ subroutine atomic_orbital_c16(rkpt, mtxd, isort,                         &
 ! Indentation. 28 September 2026. JLM+claude
 ! Several atomic basis sets, n_bsets, jbset, mxdset. 16 October 2026. JLM+claude
 ! Inversion symmetric combinations and icmplx removed. 23 October 2026. JLM+claude
+! 5 point interpolation of the tables (table_interp_5). 8 December 2026. JLM+claude
 
 
   implicit none
@@ -93,6 +94,8 @@ subroutine atomic_orbital_c16(rkpt, mtxd, isort,                         &
   real(REAL64)    ::  avec(3,3),bvec(3,3)
   real(REAL64)    ::  vcell, bdot(3,3),volfac
   real(REAL64)    ::  qi,qk(3),qcar(3),fi,xni,xi,vq0
+  real(REAL64)    ::  f5(-2:2)                                           !  values of the table around the nearest point
+  real(REAL64)    ::  dfdum, d2fdum
 
   real(REAL64)    ::  rylm(0:3,-3:3)                      !   r**l sqrt(4 pi / 2l+1) "Y_lm(l,m)+-Y_lm(l,-m)"
   real(REAL64)    ::  drylmdqc(3,0:3,-3:3)                !   unused
@@ -114,7 +117,7 @@ subroutine atomic_orbital_c16(rkpt, mtxd, isort,                         &
 
 ! counters
 
-  integer         ::  ind,i,j,k,l,m,kk,ni
+  integer         ::  ind,i,j,k,l,m,kk,ni,j5
 
 
 ! paranoid check, stops complaint about unused ng...
@@ -207,11 +210,12 @@ subroutine atomic_orbital_c16(rkpt, mtxd, isort,                         &
         if(ni < 0) ni = 0
 
         vq0 = ZERO
-        if(ni < nqwf(k)-1) then
+        if(ni < nqwf(k)-2) then
           xi  = xni - UM*ni
-          vq0 = wvfao(ni,j,ib(k),k) * (UM+xi) * (UM-xi)                  &
-               + (UM/2) * (wvfao(ni+1,j,ib(k),k)*(UM+xi)                 &
-                          -wvfao(ni-1,j,ib(k),k)*(UM-xi)) * xi
+          do j5 = -2,2
+            f5(j5) = wvfao(abs(ni+j5),j,ib(k),k)
+          enddo
+          call table_interp_5(f5, xi, vq0, dfdum, d2fdum)
           vq0 = volfac * vq0
         endif
 

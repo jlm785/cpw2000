@@ -18,20 +18,10 @@
 !>  Version that interfaces with libxc
 !>  needs module from libxcf03.f90
 !>
-!>  The Becke-Roussel hole potential is obtained from the
-!>  Tran-Blaha potential with c = 2/3,  v_BR = (3/2) v_TB09(c=2/3).
-!>
-!>  By default libxc enforces sigma <= 8 rho tau (Fermi hole curvature),
-!>  which changes the results where tau < tau_W (alpha < 0).  This
-!>  happens in numerical noise, and systematically for the deorbitalized
-!>  functionals with the Thomas-Fermi tau (R2TF, LATF, TATF), where
-!>  alpha = 1 - 5 s^2 / 3.  The native subroutines do not enforce it.
-!>  With LFHC = .FALSE. the results are the same as the native ones,
-!>  except where tau <= 0 (libxc uses its tau threshold).
 !>
 !>  \author       Carlos Loia Reis, José Luís Martins
 !>  \version      5.13
-!>  \date         30 September 2022. 10 November 2026.
+!>  \date         30 September 2022. 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_mgga_vxc(author_x, author_c, rho, grho, lap_rho, tau,      &
@@ -41,6 +31,19 @@ subroutine xc_mgga_vxc(author_x, author_c, rho, grho, lap_rho, tau,      &
 !  Split from Carlos Loia Reis previous code.
 !  Was xc_mgga, interface of xc_mgga_vxc in Src (tau instead of twotau),
 !  both libxc parameters of TB09, BR. 10 November 2026. JLM+claude
+!  author compared with == (in capitals, no leading blanks, as in Src), not chrsameinfo. 8 December 2026. JLM+claude
+
+
+! The Becke-Roussel hole potential is obtained from the
+! Tran-Blaha potential with c = 2/3,  v_BR = (3/2) v_TB09(c=2/3).
+!
+! By default libxc enforces sigma <= 8 rho tau (Fermi hole curvature),
+! which changes the results where tau < tau_W (alpha < 0).  This
+! happens in numerical noise, and systematically for the deorbitalized
+! functionals with the Thomas-Fermi tau (R2TF, LATF, TATF), where
+! alpha = 1 - 5 s^2 / 3.  The native subroutines do not enforce it.
+! With LFHC = .FALSE. the results are the same as the native ones,
+! except where tau <= 0 (libxc uses its tau threshold).
 
   use xc_f03_lib_m
 
@@ -83,10 +86,6 @@ subroutine xc_mgga_vxc(author_x, author_c, rho, grho, lap_rho, tau,      &
   real(REAL64)               ::  vtautmp(1)
   real(REAL64)               ::  vlaptmp(1)
 
-! functions
-
-  logical                            ::  chrsameinfo                     !  strings are the same irrespective of case or blanks
-
 ! parameters
 
   real(REAL64), parameter  :: ZERO = 0.0_REAL64, UM = 1.0_REAL64
@@ -105,12 +104,12 @@ subroutine xc_mgga_vxc(author_x, author_c, rho, grho, lap_rho, tau,      &
 
   else
 
-    if ( chrsameinfo(author_x, 'TBL' ) .or. chrsameinfo(author_x, 'TB09' ) ) then
+    if ( author_x == 'TBL' .or. author_x == 'TB09' ) then
 
       cpar = ctb09
       fac = UM
 
-    elseif ( chrsameinfo(author_x, 'BR' )  ) then
+    elseif ( author_x == 'BR' ) then
 
       cpar = (2*UM) / (3*UM)
       fac = (3*UM) / (2*UM)
