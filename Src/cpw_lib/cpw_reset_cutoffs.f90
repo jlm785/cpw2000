@@ -18,17 +18,20 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         27 November 2026, 4 December 2026.
+!>  \date         27 November 2026, 4 December 2026. 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
-    ntype, nameat, iecut, nqnl, delqnl,                                  &
-    emax, esmear, ecutxcmesh, lxcmesh,                                   &
-    mxdtyp)
+    ntype, nameat, iecut, nqnl, delqnl, tauc_q,                          &
+    emax, esmear, ecutxcmesh,                                            &
+    mxdtyp, mxdlqp)
 
 ! Written 27 November 2026. claude+JLM
 ! MeshCutoff <= 0: 6*emax instead of 4*emax if the functional is not LDA. 4 December 2026. JLM+claude
 ! EOSEPI only uses the energy, ecb instead of ecp. 4 December 2026. JLM+claude
+! No ect=: nfac*emax, no stop, warning only if the file has core tau (tauc_q). 7 December 2026. JLM+claude WARNING NEW API
+! lxcmesh removed, origin of MeshCutoff printed for each file, warning if
+!   MeshCutoff of cpw.in is smaller than an ect=. 8 December 2026. JLM+claude WARNING NEW API
 
 ! The pseudopotential files (generator atom 6.2.0 and later) suggest
 ! ecb (bands) and ecp (pressure) for the plane-wave cutoff, and
@@ -45,10 +48,22 @@ subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
 ! LDA, 6*emax for the other functionals, that need a finer mesh if there is
 ! a partial core charge, and for meta-GGA with core kinetic energy density,
 ! the largest ect if larger.  It is limited by the extent of the tables in the files.
-! Stops if a file has no suggestion and it is needed (meta-GGA).
+! A file without ect= adds nothing to 4*emax or 6*emax.  If it has no core
+! kinetic energy density (formats before 2026) that is enough: diamond with the
+! C files with the core tau set to zero, 6*emax is within 0.04 GPa of the
+! converged mesh for r2SCAN, TASK and LAK without core charge and for r2SCAN
+! with core charge (WORK/meshcutoff_default/notau, 7 December 2026).  If it has
+! a core kinetic energy density a warning is written, the mesh may be too small.
+! It only stops if something is really wrong (no plane-wave cutoff, or a
+! smearing of the cutoff larger than the cutoff).
 !
-! MeshCutoff absent (lxcmesh false): nothing is done, the xc mesh is the
-! mesh of H|psi> chosen by DualApproximation.
+! MeshCutoff absent: the default of read_esdf_options is -1, the same as
+! MeshCutoff <= 0 (8 December 2026, before the xc mesh was the mesh of
+! H|psi> chosen by DualApproximation).  The output lists where the value
+! comes from: nfac x PWEnergyCutoff and the ect= of each file (meta-GGA).
+!
+! MeshCutoff > 0 in cpw.in: that value is used, with a warning if it is
+! smaller than the ect= of a file (meta-GGA).
 
   implicit none
 
@@ -57,6 +72,7 @@ subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
 ! input
 
   integer, intent(in)                ::  mxdtyp                          !<  array dimension of types of atoms
+  integer, intent(in)                ::  mxdlqp                          !<  array dimension for local potential
 
   integer, intent(in)                ::  io6                             !<  default output tape
   character(len=6), intent(in)       ::  flgold                          !<  type of calculation (of the restarted run if RSTRT)
@@ -67,8 +83,8 @@ subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
   integer, intent(in)                ::  iecut(3,mxdtyp)                 !<  suggested cutoffs (Hartree) for atom k: bands, pressure (plane-waves), partial core tau (mesh), -1 if absent
   integer, intent(in)                ::  nqnl(mxdtyp)                    !<  number of points for pseudo interpolation for atom k
   real(REAL64), intent(in)           ::  delqnl(mxdtyp)                  !<  step used in the interpolation for atom k
+  real(REAL64), intent(in)           ::  tauc_q(-1:mxdlqp,mxdtyp)        !<  partial core kinetic energy density  (hartree/bohr^3)
 
-  logical, intent(in)                ::  lxcmesh                         !<  MeshCutoff is present in the input
 
 ! input and output
 
@@ -83,6 +99,7 @@ subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
   integer       ::  nfac                                                 !  minimum mesh cutoff / emax
   integer       ::  jc                                                   !  1 ecb, 2 ecp
   real(REAL64)  ::  elim                                                 !  largest q^2/2 in the tables of all files
+  logical       ::  ltauc                                                !  the file has a partial core kinetic energy density
 
 ! parameters
 
@@ -91,7 +108,7 @@ subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
 
 ! counters
 
-  integer    ::  nt
+  integer    ::  nt, j
 
 
   call xc_author_family(author, lxclda, lxcgga, lxcmgga, lxcmggavxc)
@@ -159,61 +176,99 @@ subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
 
 ! cutoff of the mesh for exchange and correlation
 
-  if(lxcmesh) then
+  elim = (nqnl(1)*delqnl(1))**2 / 2
+  do nt = 2,ntype
+    elim = min(elim, (nqnl(nt)*delqnl(nt))**2 / 2)
+  enddo
 
-    elim = (nqnl(1)*delqnl(1))**2 / 2
-    do nt = 2,ntype
-      elim = min(elim, (nqnl(nt)*delqnl(nt))**2 / 2)
-    enddo
+  if(ecutxcmesh <= ZERO) then
 
-    if(ecutxcmesh <= ZERO) then
+!   from the pseudopotential files, the contribution of each file is listed
 
-      nfac = 6
-      if(lxclda) nfac = 4
+    nfac = 6
+    if(lxclda) nfac = 4
 
-      ecutxcmesh = nfac*emax
+    ecutxcmesh = nfac*emax
 
-      if(lxcmgga) then
-        do nt = 1,ntype
-          if(iecut(3,nt) < 0) then
-            write(io6,*)
-            write(io6,'("   STOPPED in cpw_reset_cutoffs:  MeshCutoff <= 0",  &
-               &      " but the pseudopotential file of ",a2," has no ",a4)') &
+    write(io6,*)
+    write(io6,'("   MeshCutoff <= 0 or absent, from the pseudopotentials:")')
+    write(io6,'(8x,i2," x PWEnergyCutoff",14x,f10.2," hartree")') nfac, nfac*emax
+
+    if(lxcmgga) then
+      do nt = 1,ntype
+        if(iecut(3,nt) >= 0) then
+
+          write(io6,'(8x,a2,2x,a4,25x,f10.2," hartree")') nameat(nt),      &
+                    ECNAME(3), iecut(3,nt)*UM
+          ecutxcmesh = max(ecutxcmesh, iecut(3,nt)*UM)
+
+        else
+
+          ltauc = .FALSE.
+          do j = 0,nqnl(nt)
+            if(tauc_q(j,nt) /= ZERO) ltauc = .TRUE.
+          enddo
+
+          if(ltauc) then
+            write(io6,'(8x,a2,"  no ",a4," but with core tau")')             &
                       nameat(nt), ECNAME(3)
             write(io6,*)
-
-            stop
-
+            write(io6,'("   WARNING in cpw_reset_cutoffs:  the pseudopotential",  &
+               &      " file of ",a2," has a partial core kinetic energy",        &
+               &      " density but no ",a4)') nameat(nt), ECNAME(3)
+            write(io6,'("   the mesh for exchange and correlation may be too",   &
+               &      " small, check with larger values of MeshCutoff")')
+            write(io6,*)
+          else
+            write(io6,'(8x,a2,"  no ",a4," (no core tau, not needed for",    &
+               &      " the mesh)")') nameat(nt), ECNAME(3)
           endif
-          ecutxcmesh = max(ecutxcmesh, iecut(3,nt)*UM)
-        enddo
 
-        if(ecutxcmesh > elim .and. ecutxcmesh > nfac*emax) then
-          write(io6,*)
-          write(io6,'("   WARNING in cpw_reset_cutoffs:  the suggested ",   &
-             &        "MeshCutoff ",f10.2," is reduced to the extent of ",  &
-             &        "the tables ",f10.2," hartree")') ecutxcmesh, elim
-          write(io6,*)
-          ecutxcmesh = max(elim, nfac*emax)
         endif
-      endif
+      enddo
 
-      write(io6,*)
-      write(io6,'("   Cutoff of the mesh for exchange and correlation ", &
-         &        f10.2," hartree")') ecutxcmesh
-      write(io6,*)
-
-    else
-
-      if(ecutxcmesh > elim) then
+      if(ecutxcmesh > elim .and. ecutxcmesh > nfac*emax) then
         write(io6,*)
-        write(io6,'("   WARNING in cpw_reset_cutoffs:  MeshCutoff ",f10.2,  &
-           &        " is beyond the extent of the tables ",f10.2,           &
-           &        " hartree")') ecutxcmesh, elim
+        write(io6,'("   WARNING in cpw_reset_cutoffs:  the suggested ",       &
+           &        "MeshCutoff ",f10.2," is reduced to the extent of ",      &
+           &        "the tables ",f10.2," hartree")') ecutxcmesh, elim
         write(io6,*)
+        ecutxcmesh = max(elim, nfac*emax)
       endif
-
     endif
+
+    write(io6,*)
+    write(io6,'("   Cutoff of the mesh for exchange and correlation ",       &
+       &        f10.2," hartree (from the pseudopotentials)")') ecutxcmesh
+    write(io6,*)
+
+  else
+
+!   value of cpw.in, compared with the suggestions
+
+    write(io6,*)
+    write(io6,'("   Cutoff of the mesh for exchange and correlation ",       &
+       &        f10.2," hartree (MeshCutoff in cpw.in)")') ecutxcmesh
+
+    if(lxcmgga) then
+      do nt = 1,ntype
+        if(iecut(3,nt)*UM > ecutxcmesh) then
+          write(io6,*)
+          write(io6,'("   WARNING in cpw_reset_cutoffs:  MeshCutoff of ",    &
+             &        "cpw.in is smaller than the suggestion ",a4,f10.2,      &
+             &        " hartree of ",a2)') ECNAME(3), iecut(3,nt)*UM,         &
+                      nameat(nt)
+        endif
+      enddo
+    endif
+
+    if(ecutxcmesh > elim) then
+      write(io6,*)
+      write(io6,'("   WARNING in cpw_reset_cutoffs:  MeshCutoff ",f10.2,      &
+         &        " is beyond the extent of the tables ",f10.2,               &
+         &        " hartree")') ecutxcmesh, elim
+    endif
+    write(io6,*)
 
   endif
 

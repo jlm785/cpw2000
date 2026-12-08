@@ -757,6 +757,14 @@ This are the parameters whose values you would mention in a paper to allow repro
 
   \end{itemize}
 
+  The meta-GGAs that use the kinetic energy density of the wave-functions
+  (r2SCAN, TASK, LAK, not TBL nor the deorbitalized versions)
+  also need the partial core kinetic energy density, that is only in the
+  pseudopotential files of 2026 and later.  With an older file (and an atom
+  with core electrons) a warning is written: such runs are only good for
+  comparison tests, the accuracy of the calculated properties is extremely
+  doubtful (in diamond the pressure changes by 7 to 40 GPa).
+
 \item{\bf Xc.TBL.C} (real)
 
   Sets Tran-Blaha constant if a positive value.  If it is negative,
@@ -812,9 +820,9 @@ This are the parameters whose values you would mention in a paper to allow repro
    For molecular dynamics it is very safe.  For geometry optimization with small
    energy cutoffs may not be accurate enough.
 
-   If \textbf{MeshCutoff} is present, the dual approximation is only used
-   for the mesh where $H|\psi\rangle$ is calculated, and the mesh for
-   exchange and correlation is set by \textbf{MeshCutoff}.
+   The dual approximation is only used for the mesh where $H|\psi\rangle$ is
+   calculated, the mesh for exchange and correlation is set by
+   \textbf{MeshCutoff} (also when it is absent, see below).
 
 \item{\bf MeshCutoff} (energy)
 
@@ -826,13 +834,19 @@ This are the parameters whose values you would mention in a paper to allow repro
    wave-functions and $H|\psi\rangle$ only use $G^2/2 \le 4 E_{cut}$,
    with the mesh chosen by \textbf{DualApproximation}.
 
-  \textit{Default value:}  absent.  The mesh is the one of
-  \textbf{DualApproximation}, as in previous versions.
+  \textit{Default value:}  -1, taken from the pseudopotential files as described
+  below.  (Until December 2026 an absent \textbf{MeshCutoff} left exchange and
+  correlation on the mesh of \textbf{DualApproximation}; for meta-GGA with a
+  partial core kinetic energy density that can give errors of several GPa in the
+  pressure.)
 
    A value $\le 0$ takes it from the pseudopotential files:
    $4 E_{cut}$ for LDA and $6 E_{cut}$ for the other functionals, or for meta-GGA the largest suggestion for the partial
-   core kinetic energy density (\texttt{ect=}) if larger.  The run stops if a
-   file has no suggestion (meta-GGA).  4 \textbf{PWEnergyCutoff} is the
+   core kinetic energy density (\texttt{ect=}) if larger.  A file without
+   \texttt{ect=} adds nothing; if it has a partial core kinetic energy density
+   a warning is written, as the mesh may be too small (meta-GGA).  The output
+   lists the contribution of each file.  A value $> 0$ is used as given, with a
+   warning (meta-GGA) if it is smaller than the \texttt{ect=} of a file.  4 \textbf{PWEnergyCutoff} is the
    mesh without the dual approximation.
 
 \item{\bf ElectronicTemperature} (temperature)

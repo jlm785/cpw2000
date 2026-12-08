@@ -16,11 +16,11 @@
 !>
 !>  \author       Jose Luis Martins and Carlos Loia Reis
 !>  \version      5.11
-!>  \date         17 June 2017. 27 November 2026.
+!>  \date         17 June 2017. 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine read_esdf_options(flgcal, ipr,                                &
-    flgscf, flgdal, ecutxcmesh, lxcmesh, flgmix, teleck,                 &
+    flgscf, flgdal, ecutxcmesh, flgmix, teleck,                          &
     itmax, icdiagmax, epscv, epscvao, epspsi, symkip, symtol)
 
 ! Written June 17, 2017, from previous code. jlm
@@ -28,6 +28,7 @@ subroutine read_esdf_options(flgcal, ipr,                                &
 ! Modified, symkip for EPILBF, October 13, 2019. JLM
 ! Modified, icdiagmax, indentation. 14 May 2025. JLM
 ! MeshCutoff (ecutxcmesh, lxcmesh). 27 November 2026. JLM+claude WARNING NEW API
+! MeshCutoff default -1 (from the pseudopotentials), lxcmesh removed. 8 December 2026. JLM+claude WARNING NEW API
 
 
   use esdf
@@ -48,7 +49,6 @@ subroutine read_esdf_options(flgcal, ipr,                                &
   character(len=6), intent(out)      ::  flgscf                          !<  type of self consistent field and diagonalization
   character(len=4), intent(out)      ::  flgdal                          !<  whether the dual approximation is used
   real(REAL64), intent(out)          ::  ecutxcmesh                      !<  MeshCutoff, largest G^2/2 (Hartree) on the xc mesh, <= 0 to be taken from the pseudopotentials
-  logical, intent(out)               ::  lxcmesh                         !<  MeshCutoff is present in the input
   character(len=6), intent(out)      ::  flgmix                          !<  choice of potential mixing
 
   real(REAL64), intent(out)          ::  teleck                          !<  electronic temperature (in Kelvin)
@@ -64,7 +64,7 @@ subroutine read_esdf_options(flgcal, ipr,                                &
 
 ! parameters
 
-  real(REAL64), parameter ::  ZERO = 0.0_REAL64
+  real(REAL64), parameter ::  ZERO = 0.0_REAL64, UM = 1.0_REAL64
 
 
 ! type of self-consistent field calculation
@@ -101,15 +101,17 @@ subroutine read_esdf_options(flgcal, ipr,                                &
   endif
 
 ! The mesh for exchange and correlation, MeshCutoff with the same meaning
-! as in SIESTA (largest G^2/2 on the mesh).  If it is present it sets that
-! mesh, and DualApproximation only chooses the mesh for H|psi>.
+! as in SIESTA (largest G^2/2 on the mesh).  It sets that mesh, and
+! DualApproximation only chooses the mesh for H|psi>.
 ! A value <= 0 means that it is taken from the pseudopotential files
-! (cpw_reset_cutoffs).  If it is absent the xc mesh is the mesh of H|psi>
-! chosen by DualApproximation, as before.
+! (cpw_reset_cutoffs).  The default is -1, so an absent MeshCutoff is also
+! taken from the pseudopotential files.  Until 8 December 2026 an absent
+! MeshCutoff (lxcmesh false) left the xc on the mesh of H|psi> chosen by
+! DualApproximation, which for meta-GGA with partial core kinetic energy
+! density gave errors of several GPa in the pressure.
 
-  ecutxcmesh = ZERO
-  lxcmesh = esdf_defined('MeshCutoff')
-  if(lxcmesh) ecutxcmesh = esdf_physical('MeshCutoff', ecutxcmesh, 'hartree')
+  ecutxcmesh = -UM
+  ecutxcmesh = esdf_physical('MeshCutoff', ecutxcmesh, 'hartree')
 
 
 ! chooses between the type of mixing. which is best may depend

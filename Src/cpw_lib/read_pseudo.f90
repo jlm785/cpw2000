@@ -21,7 +21,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         1980s, 27 November 2026.
+!>  \date         1980s, 7 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine read_pseudo(ipr, author,                                      &
@@ -52,6 +52,7 @@ subroutine read_pseudo(ipr, author,                                      &
 ! norbat(NB,nt) > mxdlao. 18 October 2026. JLM
 ! Stops if the unit for the pseudopotential is already in use. 11 November 2026. JLM+claude
 ! iecut, suggested cutoffs ecb=, ecp=, ect= in the title. 27 November 2026. JLM+claude WARNING NEW API
+! Warning for meta-GGA with tau from psi and a file without core tau. 7 December 2026. JLM+claude
 
 
   implicit none
@@ -129,6 +130,11 @@ subroutine read_pseudo(ipr, author,                                      &
   character(len=512)       :: line                                       !  avoid backspace
 
   logical                  :: l2026                                      !  extended pseudo format from 2026
+  character(len=4)         :: author4                                    !  author with 4 characters for xc_author_tau
+  character(len=4)         :: xcbase                                     !  meta-GGA functional used in xc_mgga
+  character(len=4)         :: tausrc                                     !  source of tau: 'PSI ', 'TF  ', 'TFVW', or 'NONE'
+  logical                  :: ltauc                                      !  the file has a partial core kinetic energy density
+  integer                  :: iz                                         !  atomic number
 
   integer                  :: iec                                        !  suggested cutoff
 
@@ -149,6 +155,9 @@ subroutine read_pseudo(ipr, author,                                      &
   latorb = .TRUE.
 
   icorr = author(1:2)
+
+  author4 = author
+  call xc_author_tau(author4, xcbase, tausrc)
 
 ! start loop over atomic types
 
@@ -575,6 +584,29 @@ subroutine read_pseudo(ipr, author,                                      &
     endif
 
     close (unit=it)
+
+!   A meta-GGA with the kinetic energy density calculated from the wave-functions also
+!   needs the core kinetic energy density, if the atom has core electrons.
+!   The deorbitalized meta-GGAs take tau from the density.
+!   Pressure is very sensitive to this absence.
+
+    if(tausrc == 'PSI ') then
+      ltauc = .FALSE.
+      do j = 0,nql
+        if(tauc_q(j,nt) /= ZERO) ltauc = .TRUE.
+      enddo
+      call p_tbl_charge(nameat(nt), iz)
+      if(.not. ltauc .and. iz*UM > zv(nt) + UM/2) then
+        write(6,*)
+        write(6,'("  *** WARNING in read_pseudo:  no core tau with ",          &
+          &       "meta-GGA for ",a2)') nameat(nt)
+        write(6,'("      the pseudopotential file has no partial core ",       &
+          &       "kinetic energy density.  Only use for comparison tests,")')
+        write(6,'("      the accuracy of the calculated properties is ",       &
+          &       "extremely doubtful.")')
+        write(6,*)
+      endif
+    endif
 
 !   converts to hartree
 

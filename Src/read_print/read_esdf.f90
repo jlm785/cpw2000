@@ -15,13 +15,13 @@
 !>
 !>  \author       Jose Luis Martins and Carlos Loia Reis
 !>  \version      5.13
-!>  \date         5 August 2002. 4 December 2026.
+!>  \date         5 August 2002. 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
     flgpsd, flgscf, flgdal, flgmix,                                      &
     adot, ntype, natom, nameat, rat, atmass, alatt,                      &
-    emax, esmear, ecutxcmesh, lxcmesh, nbandin, mpgrid, mpshift,         &
+    emax, esmear, ecutxcmesh, nbandin, mpgrid, mpshift,                  &
     meta_cpw2000,                                                        &
     symkip, symtol,                                                      &
     author, tblaha, iprglob, itmax, icdiagmax, epscv, epscvao, epspsi,   &
@@ -52,6 +52,7 @@ subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
 ! flgold, MeshCutoff (ecutxcmesh, lxcmesh), PWEnergyCutoff <= 0 (from the pseudopotentials),
 !   default esmear set later if emax <= 0. 27 November 2026. JLM+claude WARNING NEW API
 ! MD.CG.UseFixedkplusG is true by default for VCSLBF and EPILBF. 4 December 2026. JLM+claude
+! lxcmesh removed, MeshCutoff <= 0 or absent from the pseudopotentials. 8 December 2026. JLM+claude WARNING NEW API
 
 
   use esdf
@@ -94,7 +95,6 @@ subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
   real(REAL64), intent(out)          ::  emax                            !<  kinetic energy cutoff of plane wave expansion (Hartree).
   real(REAL64), intent(out)          ::  esmear                          !<  smearing of the kinetic energy cutoff (Hartree), no smearing if zero, < 0 default to be set when emax is known (emax <= 0)
   real(REAL64), intent(out)          ::  ecutxcmesh                      !<  MeshCutoff, largest G^2/2 (Hartree) on the xc mesh, <= 0 to be taken from the pseudopotentials
-  logical, intent(out)               ::  lxcmesh                         !<  MeshCutoff is present in the input
 
   integer, intent(out)               ::  mpgrid(3,3)                     !<  supercell of the Monkhorst-Pack mesh,  A_i = sum_j mpgrid(i,j) a_j  (line i of kgrid_Monkhorst_Pack)
   real(REAL64), intent(out)          ::  mpshift(3)                      !<  shift of the mesh in units of the reciprocal vectors of the supercell (usually 0.5)
@@ -409,7 +409,7 @@ subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
   endif
 
   call read_esdf_options(flgcal, ipr,                                    &
-      flgscf, flgdal, ecutxcmesh, lxcmesh, flgmix, teleck,               &
+      flgscf, flgdal, ecutxcmesh, flgmix, teleck,                        &
       itmax, icdiagmax, epscv, epscvao, epspsi, symkip, symtol)
 
   call read_esdf_filenames(ipr, ntype,                                   &

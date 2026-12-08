@@ -35,6 +35,7 @@ program cpw2000
 !   calculation with new ones. 4 December 2026. JLM+claude
 ! lbfgs is restarted when the meshes are fixed or released. 4 December 2026. JLM+claude
 ! cpw_reset_nbandin with pseudo_%ztot. 7 December 2026. JLM+claude
+! cpw_reset_cutoffs with pseudo_%tauc_q, without pwexp_%lxcmesh. 8 December 2026. JLM+claude
 
   use cpw_variables
 
@@ -188,9 +189,9 @@ program cpw2000
 
   call cpw_reset_cutoffs(6, flags_%flgold, xc_%author,                   &
      crys_%ntype, crys_%nameat, pseudo_%iecut,                           &
-     pseudo_%nqnl, pseudo_%delqnl,                                       &
-     pwexp_%emax, pwexp_%esmear, pwexp_%ecutxcmesh, pwexp_%lxcmesh,      &
-     dims_%mxdtyp)
+     pseudo_%nqnl, pseudo_%delqnl, pseudo_%tauc_q,                       &
+     pwexp_%emax, pwexp_%esmear, pwexp_%ecutxcmesh,                      &
+     dims_%mxdtyp, dims_%mxdlqp)
 
 
 

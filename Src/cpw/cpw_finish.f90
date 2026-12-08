@@ -66,7 +66,7 @@ subroutine cpw_finish(fname, iotape, meta_pwdat, meta_cpw2000,           &
   character(len=13)      ::  callcode
 
 ! the potential is only needed for H|psi>, so only the first ns_wf stars
-! are written (all stars without MeshCutoff, pwexp_%ecutxcmesh = 0)
+! are written
 
   call pw_rho_v_out(fname, iotape, xc_%author, xc_%tblaha,               &
      flags_%flgscf, flags_%flgdal,                                       &

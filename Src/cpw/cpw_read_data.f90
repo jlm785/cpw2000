@@ -35,6 +35,7 @@ subroutine cpw_read_data(fcpwin, vdriv,                                  &
 ! atorb_%jbset, choice of atomic basis set, read_esdf_atorb_choice. 18 October 2026. JLM+claude
 ! Old PW.DAT format removed (fpwdat, iopw), jbset from read_esdf. 18 October 2026. JLM+claude WARNING NEW API
 ! General Monkhorst-Pack mesh, kgrid_box. 19 November 2026. JLM+claude
+! pwexp_%lxcmesh removed. 8 December 2026. JLM+claude
 
   use cpw_variables
 
@@ -113,7 +114,7 @@ subroutine cpw_read_data(fcpwin, vdriv,                                  &
           flags_%flgdal, flags_%flgmix,                                  &
       crys_%adot, crys_%ntype, crys_%natom, crys_%nameat, crys_%rat,     &
           crys_%atmass, crys_%alatt,                                     &
-      pwexp_%emax, pwexp_%esmear, pwexp_%ecutxcmesh, pwexp_%lxcmesh,     &
+      pwexp_%emax, pwexp_%esmear, pwexp_%ecutxcmesh,                     &
       pwexp_%nbandin,                                                    &
       kpoint_%mpgrid, kpoint_%mpshift,                                   &
       meta_cpw2000,                                                      &

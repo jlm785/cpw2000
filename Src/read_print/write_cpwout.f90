@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         June 2017, 4 December 2026.
+!>  \date         June 2017, 7 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine write_cpwout(io, filename, meta_pwdat, flgcal, callcode,      &
@@ -39,6 +39,7 @@ subroutine write_cpwout(io, filename, meta_pwdat, flgcal, callcode,      &
 ! Rede.Date and Rede.Time not written if blank. 21 November 2026. JLM+claude
 ! MeshCutoff in the options (commented). 27 November 2026. JLM+claude
 ! MD.CG.UseFixedkplusG commented if not VCSLBF or EPILBF (default depends on the type of run). 4 December 2026. JLM+claude
+! MeshCutoff comment, absent is the same as <= 0. 7 December 2026. JLM+claude
 
 
   implicit none
@@ -328,7 +329,7 @@ subroutine write_cpwout(io, filename, meta_pwdat, flgcal, callcode,      &
 
   write(io,'("DualApproximation             .true.        #  .true. , .false.")')
   write(io,'("#MeshCutoff                   0.0 hartree     #",            &
-     &    " xc mesh, <= 0 from pseudopotentials, absent DualApproximation")')
+     &    " xc mesh, <= 0 or absent from pseudopotentials")')
   write(io,*)
 
   if(ltbl) then

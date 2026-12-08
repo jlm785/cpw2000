@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         Before February 2020. 27 November 2026.
+!>  \date         Before February 2020. 27 November 2026. 8 December 2026.
 !>  \copyright    GNU Public License v2
 
   subroutine cpw_gspace(iprglob, kmscr, kmeshxc,                         &
@@ -30,11 +30,12 @@
 ! psding_ (pseudopotential quantities in G-space for the crystal). 14 October 2026. JLM+claude WARNING NEW API (replaces pseudo_)
 ! MeshCutoff: sphere max(4*emax, ecutxcmesh), recip_%ng_wf, ns_wf, kmax_wf, kmscr for H|psi>
 !   from kmax_wf, kmeshxc for exchange and correlation. 27 November 2026. JLM+claude WARNING NEW API
+! pwexp_%lxcmesh removed, always with the MeshCutoff mesh. 8 December 2026. JLM+claude
 
-! Without MeshCutoff the sphere is G^2/2 <= 4*emax, ng_wf = ng, ns_wf = ns,
-! and the same mesh (kmscr, dual approximation or not) is used for H|psi>
-! and for exchange and correlation (kmeshxc = kmscr).
-! With MeshCutoff the stars go up to G^2/2 <= max(4*emax, ecutxcmesh), so that
+! ecutxcmesh (MeshCutoff) was set in cpw_reset_cutoffs if it was <= 0 or
+! absent.  Until 8 December 2026 without MeshCutoff the sphere was
+! G^2/2 <= 4*emax and kmeshxc = kmscr.
+! The stars go up to G^2/2 <= max(4*emax, ecutxcmesh), so that
 ! the core charge and core kinetic energy density are sampled on the
 ! finer mesh kmeshxc, while the density of the wave-functions and H|psi>
 ! only use the first ns_wf stars and the mesh kmscr.
@@ -65,8 +66,7 @@
   real(REAL64)          ::  esph                                         !  the sphere of G-vectors is G^2/2 <= 4*esph
 
 
-  esph = pwexp_%emax
-  if(pwexp_%lxcmesh) esph = max(pwexp_%emax, pwexp_%ecutxcmesh/4)
+  esph = max(pwexp_%emax, pwexp_%ecutxcmesh/4)
 
   call size_g_space(esph, crys_%adot,                                    &
       spaceg_%ntrans, spaceg_%mtrx,                                      &
@@ -215,31 +215,19 @@
 
 ! sphere of the density of the wave-functions
 
-  if(pwexp_%lxcmesh) then
-    call g_space_wf(pwexp_%emax,                                         &
-        recip_%ng, recip_%kgv, recip_%ns, recip_%inds, recip_%ek,        &
-        recip_%mstar,                                                    &
-        recip_%ng_wf, recip_%ns_wf, recip_%kmax_wf,                      &
-        dims_%mxdgve, dims_%mxdnst)
-  else
-    recip_%ng_wf = recip_%ng
-    recip_%ns_wf = recip_%ns
-    recip_%kmax_wf(1) = recip_%kmax(1)
-    recip_%kmax_wf(2) = recip_%kmax(2)
-    recip_%kmax_wf(3) = recip_%kmax(3)
-  endif
+  call g_space_wf(pwexp_%emax,                                           &
+      recip_%ng, recip_%kgv, recip_%ns, recip_%inds, recip_%ek,          &
+      recip_%mstar,                                                      &
+      recip_%ng_wf, recip_%ns_wf, recip_%kmax_wf,                        &
+      dims_%mxdgve, dims_%mxdnst)
 
 ! mesh for H|psi> (dual space method) and for exchange and correlation
 
   call size_kmscr(recip_%kmax_wf, flags_%flgdal, 2, 0, kmscr)
 
-  if(pwexp_%lxcmesh) then
-    call size_kmeshxc(pwexp_%ecutxcmesh, crys_%adot, recip_%kmax_wf, 2, kmeshxc)
-  else
-    kmeshxc(:) = kmscr(:)
-  endif
+  call size_kmeshxc(pwexp_%ecutxcmesh, crys_%adot, recip_%kmax_wf, 2, kmeshxc)
 
-  if(pwexp_%lxcmesh .and. iprglob > 0) then
+  if(iprglob > 0) then
     write(6,*)
     write(6,'("   MeshCutoff ",f10.2," hartree, plane-wave cutoff ",     &
        &      f10.2," hartree")') pwexp_%ecutxcmesh, pwexp_%emax

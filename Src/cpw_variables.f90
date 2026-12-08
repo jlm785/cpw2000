@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins and many others
 !>  \version      5.13
-!>  \date         November   2019, 27 November 2026.
+!>  \date         November   2019, 27 November 2026. 8 December 2026.
 !>  \copyright    GNU Public License v2
 
 module cpw_variables
@@ -31,6 +31,7 @@ module cpw_variables
 ! kpoint_%mpgrid, kpoint_%mpshift, kpoint_%kmat, general Monkhorst-Pack mesh. 19 November 2026. JLM+claude
 ! pwexp_%emesh, pwexp_%lmesh (MeshCutoff), recip_%ng_wf, ns_wf, kmax_wf, flags_%flgold,
 !   pseudo_%iecut (suggested cutoffs). 27 November 2026. JLM+claude
+! pwexp_%lxcmesh removed. 8 December 2026. JLM+claude
 
 
   implicit none
@@ -110,8 +111,7 @@ module cpw_variables
 
     real(REAL64)                       ::  emax                          !<  kinetic energy cutoff of plane wave expansion (Hartree).
     real(REAL64)                       ::  esmear                        !<  smearing of the kinetic energy cutoff (Hartree), no smearing if zero
-    logical                            ::  lxcmesh                       !<  MeshCutoff was given, the mesh for exchange and correlation is set by emesh
-    real(REAL64)                       ::  ecutxcmesh                    !<  largest G^2/2 (Hartree) on the mesh for exchange and correlation (MeshCutoff), if lmesh
+    real(REAL64)                       ::  ecutxcmesh                    !<  largest G^2/2 (Hartree) on the mesh for exchange and correlation (MeshCutoff), <= 0 in cpw.in: set from the pseudopotentials
     real(REAL64)                       ::  teleck                        !<  Temperature of electrons (kelvin)
 
     integer                            ::  nbandin                       !<  target for number of bands
