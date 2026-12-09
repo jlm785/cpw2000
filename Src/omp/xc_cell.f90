@@ -19,7 +19,7 @@
 !>
 !>  \author       Carlos Loia Reis, José Luís Martins
 !>  \version      5.13
-!>  \date         23 February 1999, 8 December 2026.
+!>  \date         23 February 1999, 9 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
@@ -41,15 +41,17 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
 ! renamed d_taumsh_dgij to dtau_dbdot. 1 October 2026. JLM+claude
 ! Documentation, one argument per declaration. 3 October 2026. JLM+claude
 ! Generalized Kohn-Sham: vtau output, tau from the wave-functions without
-! the Thomas-Fermi-von Weizsacker correction, or deorbitalized tau
-! (source of tau from xc_author_tau). 6 October 2026. JLM+claude
+!   the Thomas-Fermi-von Weizsacker correction, or deorbitalized tau
+!   (source of tau from xc_author_tau). 6 October 2026. JLM+claude
 ! dtau_dadot (d tau / d adot at fixed volume) instead of dtau_dbdot. 13 October 2026. JLM+claude   WARNING NEW API
 ! mxdnn = 8 (was 3), 17 points for the gradient of the density, real weights
-! (the integers overflow for mxdnn > 6). 4 December 2026. JLM+claude
+!   (the integers overflow for mxdnn > 6). 4 December 2026. JLM+claude
 ! 'PZ' (not 'pz') for xc_lda and xc_mgga_vxc, tausrc tests in the mesh loop as logicals. 8 December 2026. JLM+claude
 ! BR: xc_mgga_vxc called with author (was always 'TB09', with an undefined constant for BR). 8 December 2026. JLM+claude
 ! moved to Src/omp (compiled with openmp); xc_cell_deriv thread safe with scalars drhodm1, drhodm2, drhodm3
 ! instead of an array allocated at each point. 8 December 2026. JLM+claude
+! OpenMP, loops over the i3 planes; the i3 part of the gradient term in vxc3, added by xc_cell_gather;
+!   exc, rhovxc, strgga, tb09_integral summed by planes (independent of the number of threads). 9 December 2026. JLM+claude
 
 ! WARNING choice of correlation for Tran-Blaha is hard coded as Perdew-Zunger
 ! WARNING correction for slab for Tran-Blaha are hard coded.
@@ -129,6 +131,14 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
   logical             ::  ltaupsi                         !  tausrc == 'PSI '
   logical             ::  ltautf                          !  tausrc == 'TF  '
 
+  real(REAL64), allocatable  ::  vxc3(:,:,:)              !  i3 part of the gradient term, added to vxc after the parallel loop
+  real(REAL64), allocatable  ::  excpl(:)                 !  exc of each i3 plane
+  real(REAL64), allocatable  ::  rhovxcpl(:)              !  rhovxc of each i3 plane
+  real(REAL64), allocatable  ::  strpl(:,:,:)             !  strgga of each i3 plane
+  real(REAL64), allocatable  ::  tb09pl(:)                !  tb09_integral of each i3 plane
+  real(REAL64)               ::  excp, rhovxcp, tbp       !  sums in one plane (thread private)
+  real(REAL64)               ::  strp(3,3)                !  sum in one plane (thread private)
+
 ! parameters
 
   real(REAL64), parameter  :: PI = 3.14159265358979323846_REAL64
@@ -195,6 +205,11 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
 
   endif
 
+  allocate(excpl(n3), rhovxcpl(n3), strpl(3,3,n3))
+  excpl(:) = ZERO
+  rhovxcpl(:) = ZERO
+  strpl(:,:,:) = ZERO
+
   call adot_to_bdot(adot,vcell,bdot)
 
   do j = 1,3
@@ -246,21 +261,34 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
 
     else
 
-      tb09_integral = ZERO
+      allocate(tb09pl(n3))
 
+!$omp parallel do default(none) schedule(dynamic)                        &
+!$omp&  shared(rhomsh, id1, id2, n1, n2, n3, nn, dgdm, adotm1, tb09pl)   &
+!$omp&  private(i1, i2, rho, grho, drhocon, tbp)
       do i3=1,n3
-      do i2=1,n2
-      do i1=1,n1
+        tbp = ZERO
+        do i2=1,n2
+        do i1=1,n1
 
-        call xc_cell_deriv(rhomsh, i1,i2,i3, id1,id2, n1,n2,n3,          &
-            nn, dgdm, adotm1, rho, grho, drhocon,                        &
-            mxdnn)
+          call xc_cell_deriv(rhomsh, i1,i2,i3, id1,id2, n1,n2,n3,        &
+              nn, dgdm, adotm1, rho, grho, drhocon,                      &
+              mxdnn)
 
-        tb09_integral = tb09_integral + (grho/rho)
+          tbp = tbp + (grho/rho)
 
+        enddo
+        enddo
+        tb09pl(i3) = tbp
       enddo
+!$omp end parallel do
+
+      tb09_integral = ZERO
+      do i3 = 1,n3
+        tb09_integral = tb09_integral + tb09pl(i3)
       enddo
-      enddo
+
+      deallocate(tb09pl)
 
       tb09_integral = tb09_integral / (n1*n2*n3)
       tb09_const_c = TB09_ALPHA + TB09_BETA*sqrt(tb09_integral)
@@ -278,80 +306,50 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
 
   if(lxclda) then
 
+!$omp parallel do default(none) schedule(dynamic)                       &
+!$omp&  shared(author, rhomsh, vxc, n1, n2, n3, excpl, rhovxcpl)        &
+!$omp&  private(i1, i2, rho, epsx, epsc, vx, vc, excp, rhovxcp)
     do i3 = 1,n3
-    do i2 = 1,n2
-    do i1 = 1,n1
-      rho = rhomsh(i1,i2,i3)
+      excp = ZERO
+      rhovxcp = ZERO
+      do i2 = 1,n2
+      do i1 = 1,n1
+        rho = rhomsh(i1,i2,i3)
 
-      call xc_lda( author, rho, epsx, epsc, vx, vc )
+        call xc_lda( author, rho, epsx, epsc, vx, vc )
 
-      exc = exc + rho * (epsx + epsc)
-      vxc(i1,i2,i3) = vx + vc
-      rhovxc = rhovxc + rho*(vx + vc)
+        excp = excp + rho * (epsx + epsc)
+        vxc(i1,i2,i3) = vx + vc
+        rhovxcp = rhovxcp + rho*(vx + vc)
 
+      enddo
+      enddo
+      excpl(i3) = excp
+      rhovxcpl(i3) = rhovxcp
     enddo
-    enddo
-    enddo
+!$omp end parallel do
 
   elseif(lxcgga) then
 
 !   gga exchange and correlation
 
+!   the i3 part of the gradient term goes to the planes i3-nn,...,i3+nn of vxc,
+!   which belong to other threads, so it is stored in vxc3 and added after the loop
+
+    allocate(vxc3(n1,n2,n3))
+
+!$omp parallel do default(none) schedule(dynamic)                        &
+!$omp&  shared(author, rhomsh, vxc, vxc3, id1, id2, n1, n2, n3, nn,      &
+!$omp&         dgdm, adotm1, excpl, strpl)                               &
+!$omp&  private(i1, i2, i, j, in, ip, rho, grho, drhocon, epsx, epsc,    &
+!$omp&          dexdr, decdr, dexdgr, decdgr, coef, excp, strp)
     do i3 = 1,n3
-    do i2 = 1,n2
-    do i1 = 1,n1
-
-      call xc_cell_deriv(rhomsh, i1,i2,i3, id1,id2, n1,n2,n3,            &
-          nn, dgdm, adotm1, rho, grho, drhocon,                          &
-          mxdnn)
-
-      call xc_gga( author, rho, grho,                                    &
-                   epsx, epsc, dexdr, decdr, dexdgr, decdgr )
-
-      exc = exc + rho * (epsx + epsc)
-      vxc(i1,i2,i3) = vxc(i1,i2,i3) + dexdr + decdr
-      coef = (dexdgr + decdgr) * grho
-
-      do i=1,3
-      do j=1,3
-        strgga(j,i) = strgga(j,i) + coef*drhocon(i)*drhocon(j)
+      excp = ZERO
+      do i = 1,3
+      do j = 1,3
+        strp(j,i) = ZERO
       enddo
       enddo
-
-      do in = -nn,nn
-        ip = i1 + in
-        ip = mod(ip+n1-1,n1) + 1
-        vxc(ip,i2,i3) = vxc(ip,i2,i3) + n1*(dexdgr + decdgr)*drhocon(1)*dgdm(in)
-      enddo
-      do in = -nn,nn
-        ip = i2 + in
-        ip = mod(ip+n2-1,n2) + 1
-        vxc(i1,ip,i3) = vxc(i1,ip,i3) + n2*(dexdgr + decdgr)*drhocon(2)*dgdm(in)
-      enddo
-      do in = -nn,nn
-        ip = i3 + in
-        ip = mod(ip+n3-1,n3) + 1
-        vxc(i1,i2,ip) = vxc(i1,i2,ip) + n3*(dexdgr + decdgr)*drhocon(3)*dgdm(in)
-      enddo
-    enddo
-    enddo
-    enddo
-
-    do i3=1,n3
-    do i2=1,n2
-    do i1=1,n1
-      rhovxc = rhovxc + rhomsh(i1,i2,i3)*vxc(i1,i2,i3)
-    enddo
-    enddo
-    enddo
-
-  elseif(lxcmgga) then
-
-    if(lkincalc .or. tausrc /= 'PSI ') then
-
-!     meta-gga exchange and correlation with both potential and energy
-
-      do i3 = 1,n3
       do i2 = 1,n2
       do i1 = 1,n1
 
@@ -359,111 +357,193 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
             nn, dgdm, adotm1, rho, grho, drhocon,                        &
             mxdnn)
 
-!       tau from the wave-functions (generalized Kohn-Sham) or from
-!       an approximate expression in terms of the density (deorbitalized)
+        call xc_gga( author, rho, grho,                                  &
+                     epsx, epsc, dexdr, decdr, dexdgr, decdgr )
 
-        if(ltaupsi) then
-          tau = taumsh(i1,i2,i3)
-          d_tau_dr = ZERO
-          d_tau_dgr = ZERO
-        else
-          call xc_tau(rho, grho, tauunif, tausingle,                     &
-                    d_tauunif_dr, d_tausingle_dr, d_tausingle_dgr)
-          if(ltautf) then
-            tau = tauunif
-            d_tau_dr = d_tauunif_dr
-            d_tau_dgr = ZERO
-          else
-            tautfvw = tauunif + tausingle
-            tau = tautfvw
-            d_tau_dr = d_tauunif_dr + d_tausingle_dr
-            d_tau_dgr = d_tausingle_dgr
-          endif
-        endif
-        rholap = ZERO
-
-        call xc_mgga( xcbase, rho, grho, tau,                            &
-                     epsx, epsc, dexdr, decdr, dexdgr, decdgr,           &
-                     dexdtau, decdtau  )
-
-        exc = exc + rho * (epsx + epsc)
-
-        d_exc_dtau = dexdtau + decdtau
-
-        if(ltaupsi) vtau(i1,i2,i3) = d_exc_dtau
-
-        d_exc_dgr = dexdgr + decdgr
-
-        vxc(i1,i2,i3) = vxc(i1,i2,i3) + dexdr + decdr + d_exc_dtau*d_tau_dr
+        excp = excp + rho * (epsx + epsc)
+        vxc(i1,i2,i3) = vxc(i1,i2,i3) + dexdr + decdr
+        coef = (dexdgr + decdgr) * grho
 
         do i=1,3
         do j=1,3
-          strgga(j,i) = strgga(j,i) + drhocon(j)*drhocon(i) * d_exc_dgr * grho
-          strgga(j,i) = strgga(j,i) + drhocon(j)*drhocon(i) * d_exc_dtau * d_tau_dgr * grho
-
-!         contribution of tau from the wave-functions.  It scales as 1/volume
-!         and at fixed volume depends on the metric through dtau_dadot,
-!         so that -2 d E / d adot has  d_exc_dtau * ( taumsh adotm1 - 2 dtau_dadot ).
-!         taumsh includes the core tau, the volume term of the core is here,
-!         the shape term is in for_str_local_stress.
-
-          if(ltaupsi) then
-            strgga(j,i) = strgga(j,i) + d_exc_dtau * (                   &
-                     taumsh(i1,i2,i3) * adotm1(j,i) -                    &
-                     2*dtau_dadot(j,i,i1,i2,i3) )
-          endif
+          strp(j,i) = strp(j,i) + coef*drhocon(i)*drhocon(j)
         enddo
         enddo
-
-
-        d_exc_dgr = d_exc_dgr + d_exc_dtau*d_tau_dgr
 
         do in = -nn,nn
           ip = i1 + in
           ip = mod(ip+n1-1,n1) + 1
-          vxc(ip,i2,i3) = vxc(ip,i2,i3) + n1*d_exc_dgr*drhocon(1)*dgdm(in)
+          vxc(ip,i2,i3) = vxc(ip,i2,i3) + n1*(dexdgr + decdgr)*drhocon(1)*dgdm(in)
         enddo
         do in = -nn,nn
           ip = i2 + in
           ip = mod(ip+n2-1,n2) + 1
-          vxc(i1,ip,i3) = vxc(i1,ip,i3) + n2*d_exc_dgr*drhocon(2)*dgdm(in)
+          vxc(i1,ip,i3) = vxc(i1,ip,i3) + n2*(dexdgr + decdgr)*drhocon(2)*dgdm(in)
         enddo
-        do in = -nn,nn
-          ip = i3 + in
-          ip = mod(ip+n3-1,n3) + 1
-          vxc(i1,i2,ip) = vxc(i1,i2,ip) + n3*d_exc_dgr*drhocon(3)*dgdm(in)
+        vxc3(i1,i2,i3) = n3*(dexdgr + decdgr)*drhocon(3)
+      enddo
+      enddo
+      excpl(i3) = excp
+      do i = 1,3
+      do j = 1,3
+        strpl(j,i,i3) = strp(j,i)
+      enddo
+      enddo
+    enddo
+!$omp end parallel do
+
+    call xc_cell_gather(vxc3, rhomsh, id1,id2, n1,n2,n3,                 &
+        nn, dgdm, vxc, rhovxcpl,                                         &
+        mxdnn)
+
+    deallocate(vxc3)
+
+  elseif(lxcmgga) then
+
+    if(lkincalc .or. tausrc /= 'PSI ') then
+
+!     meta-gga exchange and correlation with both potential and energy
+!     the i3 part of the gradient term is added after the loop, as for gga
+
+      allocate(vxc3(n1,n2,n3))
+
+!$omp parallel do default(none) schedule(dynamic)                        &
+!$omp&  shared(xcbase, rhomsh, taumsh, dtau_dadot, vxc, vtau, vxc3,      &
+!$omp&         id1, id2, n1, n2, n3, nn, dgdm, adotm1, ltaupsi, ltautf,  &
+!$omp&         excpl, strpl)                                             &
+!$omp&  private(i1, i2, i, j, in, ip, rho, grho, drhocon, tau, rholap,   &
+!$omp&          d_tau_dr, d_tau_dgr, tauunif, tausingle, d_tauunif_dr,   &
+!$omp&          d_tausingle_dr, d_tausingle_dgr, tautfvw,                &
+!$omp&          epsx, epsc, dexdr, decdr, dexdgr, decdgr,                &
+!$omp&          dexdtau, decdtau, d_exc_dtau, d_exc_dgr, excp, strp)
+      do i3 = 1,n3
+        excp = ZERO
+        do i = 1,3
+        do j = 1,3
+          strp(j,i) = ZERO
         enddo
+        enddo
+        do i2 = 1,n2
+        do i1 = 1,n1
 
-      enddo
-      enddo
-      enddo
+          call xc_cell_deriv(rhomsh, i1,i2,i3, id1,id2, n1,n2,n3,        &
+              nn, dgdm, adotm1, rho, grho, drhocon,                      &
+              mxdnn)
 
-      do i3=1,n3
-      do i2=1,n2
-      do i1=1,n1
-        rhovxc = rhovxc + rhomsh(i1,i2,i3)*vxc(i1,i2,i3)
+!         tau from the wave-functions (generalized Kohn-Sham) or from
+!         an approximate expression in terms of the density (deorbitalized)
+
+          if(ltaupsi) then
+            tau = taumsh(i1,i2,i3)
+            d_tau_dr = ZERO
+            d_tau_dgr = ZERO
+          else
+            call xc_tau(rho, grho, tauunif, tausingle,                   &
+                      d_tauunif_dr, d_tausingle_dr, d_tausingle_dgr)
+            if(ltautf) then
+              tau = tauunif
+              d_tau_dr = d_tauunif_dr
+              d_tau_dgr = ZERO
+            else
+              tautfvw = tauunif + tausingle
+              tau = tautfvw
+              d_tau_dr = d_tauunif_dr + d_tausingle_dr
+              d_tau_dgr = d_tausingle_dgr
+            endif
+          endif
+          rholap = ZERO
+
+          call xc_mgga( xcbase, rho, grho, tau,                          &
+                       epsx, epsc, dexdr, decdr, dexdgr, decdgr,         &
+                       dexdtau, decdtau  )
+
+          excp = excp + rho * (epsx + epsc)
+
+          d_exc_dtau = dexdtau + decdtau
+
+          if(ltaupsi) vtau(i1,i2,i3) = d_exc_dtau
+
+          d_exc_dgr = dexdgr + decdgr
+
+          vxc(i1,i2,i3) = vxc(i1,i2,i3) + dexdr + decdr + d_exc_dtau*d_tau_dr
+
+          do i=1,3
+          do j=1,3
+            strp(j,i) = strp(j,i) + drhocon(j)*drhocon(i) * d_exc_dgr * grho
+            strp(j,i) = strp(j,i) + drhocon(j)*drhocon(i) * d_exc_dtau * d_tau_dgr * grho
+
+!           contribution of tau from the wave-functions.  It scales as 1/volume
+!           and at fixed volume depends on the metric through dtau_dadot,
+!           so that -2 d E / d adot has  d_exc_dtau * ( taumsh adotm1 - 2 dtau_dadot ).
+!           taumsh includes the core tau, the volume term of the core is here,
+!           the shape term is in for_str_local_stress.
+
+            if(ltaupsi) then
+              strp(j,i) = strp(j,i) + d_exc_dtau * (                     &
+                       taumsh(i1,i2,i3) * adotm1(j,i) -                  &
+                       2*dtau_dadot(j,i,i1,i2,i3) )
+            endif
+          enddo
+          enddo
+
+
+          d_exc_dgr = d_exc_dgr + d_exc_dtau*d_tau_dgr
+
+          do in = -nn,nn
+            ip = i1 + in
+            ip = mod(ip+n1-1,n1) + 1
+            vxc(ip,i2,i3) = vxc(ip,i2,i3) + n1*d_exc_dgr*drhocon(1)*dgdm(in)
+          enddo
+          do in = -nn,nn
+            ip = i2 + in
+            ip = mod(ip+n2-1,n2) + 1
+            vxc(i1,ip,i3) = vxc(i1,ip,i3) + n2*d_exc_dgr*drhocon(2)*dgdm(in)
+          enddo
+          vxc3(i1,i2,i3) = n3*d_exc_dgr*drhocon(3)
+
+        enddo
+        enddo
+        excpl(i3) = excp
+        do i = 1,3
+        do j = 1,3
+          strpl(j,i,i3) = strp(j,i)
+        enddo
+        enddo
       enddo
-      enddo
-      enddo
+!$omp end parallel do
+
+      call xc_cell_gather(vxc3, rhomsh, id1,id2, n1,n2,n3,               &
+          nn, dgdm, vxc, rhovxcpl,                                       &
+          mxdnn)
+
+      deallocate(vxc3)
 
     else
 
 !     kinetic energy has not been calculated, default to LDA
 
+!$omp parallel do default(none) schedule(dynamic)                       &
+!$omp&  shared(rhomsh, vxc, n1, n2, n3, excpl, rhovxcpl)                &
+!$omp&  private(i1, i2, rho, epsx, epsc, vx, vc, excp, rhovxcp)
       do i3 = 1,n3
-      do i2 = 1,n2
-      do i1 = 1,n1
-        rho = rhomsh(i1,i2,i3)
+        excp = ZERO
+        rhovxcp = ZERO
+        do i2 = 1,n2
+        do i1 = 1,n1
+          rho = rhomsh(i1,i2,i3)
 
-        call xc_lda( 'PW92', rho, epsx, epsc, vx, vc )
+          call xc_lda( 'PW92', rho, epsx, epsc, vx, vc )
 
-        exc = exc + rho * (epsx + epsc)
-        vxc(i1,i2,i3) = vx + vc
-        rhovxc = rhovxc + rho*(vx + vc)
+          excp = excp + rho * (epsx + epsc)
+          vxc(i1,i2,i3) = vx + vc
+          rhovxcp = rhovxcp + rho*(vx + vc)
 
+        enddo
+        enddo
+        excpl(i3) = excp
+        rhovxcpl(i3) = rhovxcp
       enddo
-      enddo
-      enddo
+!$omp end parallel do
 
     endif
 
@@ -474,6 +554,11 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
 
     if(lkincalc) then
 
+!$omp parallel do default(none) schedule(dynamic)                        &
+!$omp&  shared(author, rhomsh, taumsh, rholapmsh, vxc, id1, id2,         &
+!$omp&         n1, n2, n3, nn, dgdm, adotm1, rhomax, tb09_const_c)       &
+!$omp&  private(i1, i2, rho, grho, drhocon, tau, rholap, epsx, epsc,     &
+!$omp&          vx, vc, epsx_lda, epsc_lda, vx_lda, vc_lda, cprop)
       do i3=1,n3
       do i2=1,n2
       do i1=1,n1
@@ -518,25 +603,34 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
       enddo
       enddo
       enddo
+!$omp end parallel do
 
     else
 
 !     kinetic energy has not been calculated, default to LDA
 
+!$omp parallel do default(none) schedule(dynamic)                       &
+!$omp&  shared(rhomsh, vxc, n1, n2, n3, excpl, rhovxcpl)                &
+!$omp&  private(i1, i2, rho, epsx, epsc, vx, vc, excp, rhovxcp)
       do i3 = 1,n3
-      do i2 = 1,n2
-      do i1 = 1,n1
-        rho = rhomsh(i1,i2,i3)
+        excp = ZERO
+        rhovxcp = ZERO
+        do i2 = 1,n2
+        do i1 = 1,n1
+          rho = rhomsh(i1,i2,i3)
 
-        call xc_lda( 'CA', rho, epsx, epsc, vx, vc )
+          call xc_lda( 'CA', rho, epsx, epsc, vx, vc )
 
-        exc = exc + rho * (epsx + epsc)
-        vxc(i1,i2,i3) = vx + vc
-        rhovxc = rhovxc + rho*(vx + vc)
+          excp = excp + rho * (epsx + epsc)
+          vxc(i1,i2,i3) = vx + vc
+          rhovxcp = rhovxcp + rho*(vx + vc)
 
+        enddo
+        enddo
+        excpl(i3) = excp
+        rhovxcpl(i3) = rhovxcp
       enddo
-      enddo
-      enddo
+!$omp end parallel do
 
     endif
 
@@ -548,6 +642,20 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
     stop
 
   endif
+
+! sums of the planes, in order (the result does not depend on the number of threads)
+
+  do i3 = 1,n3
+    exc = exc + excpl(i3)
+    rhovxc = rhovxc + rhovxcpl(i3)
+    do i = 1,3
+    do j = 1,3
+      strgga(j,i) = strgga(j,i) + strpl(j,i,i3)
+    enddo
+    enddo
+  enddo
+
+  deallocate(excpl, rhovxcpl, strpl)
 
 ! scales by volume factor
 
@@ -670,3 +778,93 @@ subroutine xc_cell_deriv(rhomsh, i1,i2,i3, id1,id2, n1,n2,n3,            &
   return
 
 end subroutine xc_cell_deriv
+
+
+
+!>  Adds to vxc the i3 part of the gradient term of xc_cell, which a point
+!>  of plane i3 gives to the planes i3-nn,...,i3+nn, and computes rho*vxc
+!>  of each plane.  Parallel over the target planes.
+!>
+!>  \author       claude
+!>  \version      5.13
+!>  \date         9 December 2026.
+!>  \copyright    GNU Public License v2
+
+subroutine xc_cell_gather(vxc3, rhomsh, id1,id2, n1,n2,n3,               &
+       nn, dgdm, vxc, rhovxcpl,                                          &
+       mxdnn)
+
+! Written 9 December 2026. claude
+
+  implicit none
+
+  integer, parameter          :: REAL64 = selected_real_kind(12)
+
+! input
+
+  integer, intent(in)                ::  mxdnn                           !<  Lagrange interpolation uses at most 2*mxdnn+1 points
+
+  integer, intent(in)                ::  id1                             !<  first dimension of the fft array
+  integer, intent(in)                ::  id2                             !<  second dimension of the fft array
+  integer, intent(in)                ::  n1                              !<  fft dimension in direction 1
+  integer, intent(in)                ::  n2                              !<  fft dimension in direction 2
+  integer, intent(in)                ::  n3                              !<  fft dimension in direction 3
+
+  real(REAL64), intent(in)           ::  vxc3(n1,n2,n3)                  !<  i3 part of the gradient term, to be multiplied by dgdm
+  real(REAL64), intent(in)           ::  rhomsh(id1,id2,n3)              !<  charge density (1/bohr^3)
+
+  integer, intent(in)                ::  nn                              !<  Lagrange interpolation uses 2*nn+1 points
+  real(REAL64), intent(in)           ::  dgdm(-mxdnn:mxdnn)              !<  Lagrange interpolation coefficients
+
+! input and output
+
+  real(REAL64), intent(inout)        ::  vxc(id1,id2,n3)                 !<  exchange-correlation potential vxc (Hartree)
+
+! output
+
+  real(REAL64), intent(out)          ::  rhovxcpl(n3)                    !<  sum of rho*vxc in each i3 plane
+
+! local variables
+
+  real(REAL64)      ::  rhovxcp
+  integer           ::  ip
+
+! counters
+
+  integer           ::  i1, i2, i3, in
+
+! parameters
+
+  real(REAL64), parameter  :: ZERO = 0.0_REAL64
+
+!$omp parallel do default(none) schedule(static)                        &
+!$omp&  shared(vxc3, rhomsh, n1, n2, n3, nn, dgdm, vxc, rhovxcpl)        &
+!$omp&  private(i1, i2, in, ip, rhovxcp)
+  do i3 = 1,n3
+
+!   the point of plane ip = i3 - in contributes vxc3*dgdm(in) to plane i3
+
+    do in = -nn,nn
+      ip = i3 - in
+      ip = mod(ip+n3-1,n3) + 1
+      do i2 = 1,n2
+      do i1 = 1,n1
+        vxc(i1,i2,i3) = vxc(i1,i2,i3) + vxc3(i1,i2,ip)*dgdm(in)
+      enddo
+      enddo
+    enddo
+
+    rhovxcp = ZERO
+    do i2 = 1,n2
+    do i1 = 1,n1
+      rhovxcp = rhovxcp + rhomsh(i1,i2,i3)*vxc(i1,i2,i3)
+    enddo
+    enddo
+    rhovxcpl(i3) = rhovxcp
+
+  enddo
+!$omp end parallel do
+
+  return
+
+end subroutine xc_cell_gather
