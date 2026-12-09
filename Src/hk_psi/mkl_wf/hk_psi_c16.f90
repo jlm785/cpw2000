@@ -17,12 +17,11 @@
 !>  fast Fourier transforms. Complex version
 !>
 !>  This is the mkl version with Goedecker's trick (1D transforms
-!>  only where the wave-function is not zero or is needed).
+!>  only where the wave-function is not zero or is needed), z first.
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         February 2, 1990, 13 February 2021, 6 December 2026.
-!>                7 December 2026.
+!>  \date         February 2, 1990. 9 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
@@ -41,20 +40,25 @@ subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
 ! Replaced qmod with ekpg.  13 February 2021. JLM         WARNING  API modification
 ! Goedecker's trick with MKL 1D transforms, z transforms and potential together. 6 December 2026. JLM+claude
 ! Padded planes in chd (stride id*n2 + NPAD). 7 December 2026. JLM+claude
+! z-first order (Goedecker's applypot, abinit fftrisc). 9 December 2026. JLM+claude
 
 ! The wave-function coefficients are in the box |k1| <= kd1, |k2| <= kd2,
-! |k3| <= kd3 of the n1 x n2 x n3 mesh (same logic as fft/_cfft/cfft_wf_c16).
-! Reciprocal to real space: x transforms only on the 2*kd2+1 lines of
-! the 2*kd3+1 planes with coefficients, y transforms on those planes,
-! z transforms on all lines.  Real to reciprocal space is the reverse,
-! only the box is kept.  The x and y transforms of a plane are done by
-! the same thread, and so are the z transforms of a row (fixed k2), the
-! product with the potential and the z transforms back, so the data
-! stays in cache.  One parallel region for all bands, MKL is called
-! inside it (one descriptor shared by the threads, DFTI_THREAD_LIMIT = 1).
-! The planes of chd are padded (stride ipl = id*n2 + NPAD) to avoid cache
-! conflicts in the z transforms when id*n2 is a multiple of a large power
-! of 2 (e.g. 32x32 mesh).  vscr keeps the layout of the calling program.
+! |k3| <= kd3 of the n1 x n2 x n3 mesh.  z-first order of Goedecker's
+! applypot (as abinit fftrisc):
+!   a) the columns (fixed k1, k2) with coefficients, in lots of at most
+!      lot consecutive k1 of the same k2 (hk_psi_zf_lots): coefficients
+!      into the private work array zw(lot,n3), z transforms, stored in
+!      the compact array w(j1,j2,k3) (box 2*kd1+1 x 2*kd2+1 x n3, only
+!      the chords with coefficients are used);
+!   b) for each plane k3, the chords of w into the private plane pf
+!      (id x n2), x transforms of the 2*kd2+1 lines of the box, y
+!      transforms, product with the potential, y and x transforms back,
+!      chords back into w;
+!   c) for each lot, w into zw, z transforms back, into hpsi.
+! The full mesh is never stored: w is about a quarter of it and pf (one
+! plane) stays in cache.  One parallel region for all bands, MKL is
+! called inside it (one descriptor shared by the threads,
+! DFTI_THREAD_LIMIT = 1).  vscr keeps the layout of the calling program.
 
   use mkl_dfti
 
@@ -96,12 +100,16 @@ subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
 
 ! local allocatable arrays
 
-  integer,allocatable          ::  ipoint(:)
-  complex(REAL64),allocatable  ::  chd(:)
+  complex(REAL64),allocatable  ::  w(:)                                  !  compact array (j1,j2,k3), z transforms of the columns
+  complex(REAL64),allocatable  ::  zw(:)                                 !  work array (lot,n3) of the z transforms of a lot, private
+  complex(REAL64),allocatable  ::  pf(:)                                 !  work plane (id,n2), private
 
-  integer,allocatable          ::  kplane(:)                             !  third index of the planes with coefficients
-  integer,allocatable          ::  iperm(:)                              !  coefficients ordered by plane
-  integer,allocatable          ::  istart(:)                             !  coefficients of plane kk start at iperm(istart(kk))
+  integer,allocatable          ::  j1lo(:), j1hi(:)                      !  chord (range of j1 with coefficients) of row j2 of the box
+  integer,allocatable          ::  lotj1(:), lotj2(:)                    !  first j1 and row j2 of lot il
+  integer,allocatable          ::  lotnl(:)                              !  number of columns of lot il
+  integer,allocatable          ::  lstart(:)                             !  coefficients of lot il start at lperm(lstart(il))
+  integer,allocatable          ::  lperm(:)                              !  coefficients ordered by lot
+  integer,allocatable          ::  lpos(:)                               !  position of coefficient lperm(m) in zw
 
 ! local variables
 
@@ -110,13 +118,17 @@ subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
 
   integer         ::  kd1, kd2, kd3
   integer         ::  n1, n2, n3, id
-  integer         ::  ntot,it
-  integer         ::  nk3                                                !  number of planes with coefficients
-  integer         ::  ip, jp                                             !  offsets in chd
-  integer         ::  kv                                                 !  offset in vscr
-  integer         ::  ipl                                                !  stride between planes of chd (id*n2 + NPAD)
-
+  integer         ::  ntot, it
   integer         ::  nsfft(3)
+  integer         ::  m1, m2, mpl                                        !  box sizes, plane of w
+  integer         ::  lot                                                !  columns of a lot
+  integer         ::  nlot, mxdlot                                       !  number of lots, dimension
+  integer         ::  nthr                                               !  number of threads
+  integer         ::  nl                                                 !  columns of the current lot
+  integer         ::  jw                                                 !  offset of a lot in w
+  integer         ::  kw                                                 !  offset of a plane in w
+  integer         ::  kv                                                 !  offset of a plane in the potentials
+
   integer         ::  status, istat
   integer         ::  strides_in(2)
   real(REAL64)    ::  fac
@@ -124,26 +136,28 @@ subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
   type(dfti_descriptor), pointer :: planx1                               !  x transforms of the lines k2 = 0, kd2 of a plane
   type(dfti_descriptor), pointer :: planx2                               !  x transforms of the lines k2 = n2-kd2, n2-1 of a plane
   type(dfti_descriptor), pointer :: plany                                !  y transforms of a plane
-  type(dfti_descriptor), pointer :: planz                                !  z transforms of a row (fixed k2)
+  type(dfti_descriptor), pointer :: planz                                !  z transforms of a lot (lot lines, stride lot)
 
 ! constants
 
   real(REAL64), parameter :: ZERO = 0.0_REAL64, UM = 1.0_REAL64
-  complex(REAL64), parameter  :: C_ZERO = cmplx(ZERO,ZERO,REAL64)
-  integer, parameter      ::  ITHLIM = 27                                !  DFTI_THREAD_LIMIT of oneMKL, missing in the mkl_dfti.f90 copy
+  complex(REAL64), parameter :: C_ZERO = cmplx(ZERO,ZERO,REAL64)
 
 ! Hard coded value, may depend on hardware!!!!
 
-  integer, parameter      ::  NPAD = 8                                   !  padding of the planes of chd
+  integer, parameter      ::  LOTMX = 8                                  !  largest number of columns of a lot
 
 ! counters
 
-  integer   ::   i, j, k, m, n, kk, k1, k2, k3
+  integer   ::   i, k, l, m, n, il, j1, j2, i1, i2, k1, k2, k3
+
+! external
+
+!$ integer, external   ::  omp_get_max_threads
 
 
 ! find n for fast fourier transform
 ! ni is the number of points used in direction i.
-
 
   call size_fft(kmscr, nsfft, mxdfft, mxdwrk)
 
@@ -170,29 +184,19 @@ subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
     write(6,*)
   endif
 
-  ipl = id*n2 + NPAD
-
-  allocate(chd(ipl*n3))
-
-! fills array ipoint
-
-  allocate(ipoint(mtxd))
+! size of the box of coefficients
 
   kd1 = 0
   kd2 = 0
   kd3 = 0
-  do i=1,mtxd
+  do i = 1,mtxd
     it = isort(i)
     k1 = kgv(1,it)
     if (iabs(k1) > kd1) kd1 = iabs(k1)
-    if (k1 < 0) k1 = n1 + k1
     k2 = kgv(2,it)
     if (iabs(k2) > kd2) kd2 = iabs(k2)
-    if (k2 < 0) k2 = n2 + k2
     k3 = kgv(3,it)
     if (iabs(k3) > kd3) kd3 = iabs(k3)
-    if (k3 < 0) k3 = n3 + k3
-    ipoint(i) = k3*ipl + k2*id + k1 + 1
   enddo
 
 ! no wraparound for eigenvectors
@@ -209,16 +213,29 @@ subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
 
   endif
 
-! planes with coefficients
+! lots of columns
 
-  nk3 = 2*kd3 + 1
+  nthr = 1
+!$ nthr = omp_get_max_threads()
 
-  allocate(kplane(nk3))
-  allocate(istart(nk3+1))
-  allocate(iperm(mtxd))
+  m1 = 2*kd1 + 1
+  m2 = 2*kd2 + 1
+  mpl = m1*m2
+  mxdlot = mpl
 
-  call hk_psi_wf_planes(mtxd, ipoint, ipl, n3, kd3,                      &
-      kplane, iperm, istart)
+  allocate(j1lo(m2), j1hi(m2))
+  allocate(lotj1(mxdlot), lotj2(mxdlot), lotnl(mxdlot))
+  allocate(lstart(mxdlot+1))
+  allocate(lperm(mtxd), lpos(mtxd))
+
+
+  lot = LOTMX
+  call hk_psi_zf_lots(mtxd, isort, kgv, n3, kd1, kd2, nthr, lot,         &
+      nlot, j1lo, j1hi, lotj1, lotj2, lotnl, lstart, lperm, lpos,        &
+      mxddim, mxdgve, mxdlot)
+
+  allocate(w(mpl*n3))
+
 
 ! prepare FFT
 
@@ -233,7 +250,7 @@ subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
   Status = DftiSetValue(planx1, DFTI_NUMBER_OF_TRANSFORMS, kd2+1)
   Status = DftiSetValue(planx1, DFTI_INPUT_STRIDES, strides_in)
   Status = DftiSetValue(planx1, DFTI_INPUT_DISTANCE, id)
-  Status = DftiSetValue(planx1, ITHLIM, 1)
+  Status = DftiSetValue(planx1, DFTI_THREAD_LIMIT, 1)
   Status = DftiCommitDescriptor(planx1)
   istat = istat + abs(Status)
 
@@ -242,7 +259,7 @@ subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
     Status = DftiSetValue(planx2, DFTI_NUMBER_OF_TRANSFORMS, kd2)
     Status = DftiSetValue(planx2, DFTI_INPUT_STRIDES, strides_in)
     Status = DftiSetValue(planx2, DFTI_INPUT_DISTANCE, id)
-    Status = DftiSetValue(planx2, ITHLIM, 1)
+    Status = DftiSetValue(planx2, DFTI_THREAD_LIMIT, 1)
     Status = DftiCommitDescriptor(planx2)
     istat = istat + abs(Status)
   endif
@@ -253,24 +270,24 @@ subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
   Status = DftiSetValue(plany, DFTI_NUMBER_OF_TRANSFORMS, n1)
   Status = DftiSetValue(plany, DFTI_INPUT_STRIDES, strides_in)
   Status = DftiSetValue(plany, DFTI_INPUT_DISTANCE, 1)
-  Status = DftiSetValue(plany, ITHLIM, 1)
+  Status = DftiSetValue(plany, DFTI_THREAD_LIMIT, 1)
   Status = DftiCommitDescriptor(plany)
   istat = istat + abs(Status)
 
-  strides_in(2) = ipl
+  strides_in(2) = lot
 
   Status = DftiCreateDescriptor(planz, DFTI_DOUBLE, DFTI_COMPLEX, 1, n3)
-  Status = DftiSetValue(planz, DFTI_NUMBER_OF_TRANSFORMS, n1)
+  Status = DftiSetValue(planz, DFTI_NUMBER_OF_TRANSFORMS, lot)
   Status = DftiSetValue(planz, DFTI_INPUT_STRIDES, strides_in)
   Status = DftiSetValue(planz, DFTI_INPUT_DISTANCE, 1)
   Status = DftiSetValue(planz, DFTI_FORWARD_SCALE, fac)
-  Status = DftiSetValue(planz, ITHLIM, 1)
+  Status = DftiSetValue(planz, DFTI_THREAD_LIMIT, 1)
   Status = DftiCommitDescriptor(planz)
   istat = istat + abs(Status)
 
   if(istat /= 0) then
     write(6,*)
-    write(6,'("   STOPPED in hk_psi_c16:   error in the MKL FFT ",      &
+    write(6,'("   STOPPED in hk_psi_c16:   error in the MKL FFT ",          &
            &  "descriptors ",i8)') istat
 
     stop
@@ -279,62 +296,102 @@ subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
 
 ! local potential and kinetic energy
 
-!$omp parallel default(shared) private(n, kk, ip, jp, kv, i, j, k, m, status)
+!$omp parallel default(shared)                                           &
+!$omp& private(n, il, nl, jw, kw, kv, i, k, l, m, j1, j2, i1, i2,         &
+!$omp&         status, zw, pf)
 
-  do n=1,neig
+  allocate(zw(lot*n3))
+  allocate(pf(id*n2))
 
-!   zeroes the planes with coefficients, fills them, x and y transforms to real space
+  do n = 1,neig
 
-!$omp do schedule(static)
-    do kk = 1,nk3
-      ip = kplane(kk)*ipl
-      do i = ip+1,ip+id*n2
-        chd(i) = C_ZERO
+!   a) z transforms of the columns, lot by lot, into w
+
+!$omp do schedule(dynamic)
+    do il = 1,nlot
+      nl = lotnl(il)
+      jw = lotj1(il) - 1 + (lotj2(il)-1)*m1
+      do i = 1,lot*n3
+        zw(i) = C_ZERO
       enddo
-      do m = istart(kk),istart(kk+1)-1
-        chd(ipoint(iperm(m))) = psi(iperm(m),n)
+      do m = lstart(il),lstart(il+1)-1
+        zw(lpos(m)) = psi(lperm(m),n)
       enddo
-      status = dfti_compute_backward_z(planx1, chd(ip+1))
-      if(kd2 > 0) status = dfti_compute_backward_z(planx2, chd(ip+(n2-kd2)*id+1))
-      status = dfti_compute_backward_z(plany, chd(ip+1))
-    enddo
-!$omp end do
-
-!   for each row zeroes the empty planes, z transform to real space,
-!   product with the potential, z transform to reciprocal space
-
-!$omp do schedule(static)
-    do j = 1,n2
-      jp = (j-1)*id
-      do k = kd3+2,n3-kd3
-        ip = jp + (k-1)*ipl
-        do i = ip+1,ip+n1
-          chd(i) = C_ZERO
-        enddo
-      enddo
-      status = dfti_compute_backward_z(planz, chd(jp+1))
+      status = dfti_compute_backward_z(planz, zw)
       do k = 1,n3
-        ip = jp + (k-1)*ipl
-        kv = jp + (k-1)*id*n2
-        do i = 1,n1
-          chd(ip+i) = vscr(kv+i)*chd(ip+i)
+        kw = jw + (k-1)*mpl
+        do l = 1,nl
+          w(kw+l) = zw(l + (k-1)*lot)
         enddo
       enddo
-      status = dfti_compute_forward_z(planz, chd(jp+1))
     enddo
 !$omp end do
 
-!   y and x transforms to reciprocal space, fills hpsi, kinetic energy
+!   b) for each plane, x and y transforms to real space, product with
+!   the potential, y and x transforms to reciprocal space
 
 !$omp do schedule(static)
-    do kk = 1,nk3
-      ip = kplane(kk)*ipl
-      status = dfti_compute_forward_z(plany, chd(ip+1))
-      status = dfti_compute_forward_z(planx1, chd(ip+1))
-      if(kd2 > 0) status = dfti_compute_forward_z(planx2, chd(ip+(n2-kd2)*id+1))
-      do m = istart(kk),istart(kk+1)-1
-        i = iperm(m)
-        hpsi(i,n) = chd(ipoint(i)) + ekpg(i)*psi(i,n)
+    do k = 1,n3
+      kw = (k-1)*mpl
+      do i = 1,id*n2
+        pf(i) = C_ZERO
+      enddo
+      do j2 = 1,m2
+        i2 = j2 - kd2 - 1
+        if(i2 < 0) i2 = i2 + n2
+        do j1 = j1lo(j2),j1hi(j2)
+          i1 = j1 - kd1 - 1
+          if(i1 < 0) i1 = i1 + n1
+          pf(i2*id + i1 + 1) = w(kw + (j2-1)*m1 + j1)
+        enddo
+      enddo
+      status = dfti_compute_backward_z(planx1, pf(1))
+      if(kd2 > 0) status = dfti_compute_backward_z(planx2, pf((n2-kd2)*id+1))
+      status = dfti_compute_backward_z(plany, pf(1))
+      kv = (k-1)*id*n2
+
+
+      do i = 1,id*n2
+        pf(i) = vscr(kv+i)*pf(i)
+      enddo
+
+
+      status = dfti_compute_forward_z(plany, pf(1))
+      status = dfti_compute_forward_z(planx1, pf(1))
+      if(kd2 > 0) status = dfti_compute_forward_z(planx2, pf((n2-kd2)*id+1))
+      do j2 = 1,m2
+        i2 = j2 - kd2 - 1
+        if(i2 < 0) i2 = i2 + n2
+        do j1 = j1lo(j2),j1hi(j2)
+          i1 = j1 - kd1 - 1
+          if(i1 < 0) i1 = i1 + n1
+          w(kw + (j2-1)*m1 + j1) = pf(i2*id + i1 + 1)
+        enddo
+      enddo
+    enddo
+!$omp end do
+
+!   c) z transforms back, lot by lot, into hpsi
+
+!$omp do schedule(dynamic)
+    do il = 1,nlot
+      nl = lotnl(il)
+      jw = lotj1(il) - 1 + (lotj2(il)-1)*m1
+      if(nl < lot) then
+        do i = 1,lot*n3
+          zw(i) = C_ZERO
+        enddo
+      endif
+      do k = 1,n3
+        kw = jw + (k-1)*mpl
+        do l = 1,nl
+          zw(l + (k-1)*lot) = w(kw+l)
+        enddo
+      enddo
+      status = dfti_compute_forward_z(planz, zw)
+      do m = lstart(il),lstart(il+1)-1
+        i = lperm(m)
+        hpsi(i,n) = zw(lpos(m)) + ekpg(i)*psi(i,n)
       enddo
     enddo
 !$omp end do
@@ -342,6 +399,9 @@ subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
 !   end of loop over eigenvectors
 
   enddo
+
+  deallocate(zw)
+  deallocate(pf)
 
 !$omp end parallel
 
@@ -356,11 +416,11 @@ subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
       mxddim, mxdbnd, mxdanl)
 
 
-  deallocate(chd)
-  deallocate(ipoint)
-  deallocate(kplane)
-  deallocate(istart)
-  deallocate(iperm)
+  deallocate(w)
+  deallocate(j1lo, j1hi)
+  deallocate(lotj1, lotj2, lotnl)
+  deallocate(lstart)
+  deallocate(lperm, lpos)
 
   return
 

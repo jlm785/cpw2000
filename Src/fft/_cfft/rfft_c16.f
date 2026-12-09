@@ -50,6 +50,7 @@ C
 C      WRITTEN JULY 18, 2002. JLM
 C      MODIFIED MARCH 31 2004. JLM
 C      MODIFIED 23 FEBRUARY 2006. JLM
+C      FAC PRIVATE IN THE FIRST PARALLEL REGION. 9 DECEMBER 2026. JLM+claude
 C      COPYRIGHT INESC-MN/JOSE LUIS MARTINS
 C
 C      VERSION 4.44
@@ -114,7 +115,7 @@ C
 
 !$omp parallel do schedule(static,4) default(private)
 !$omp& shared(chd,trigs,ifax,istride,iword,n1,n2,n3,mode,jskip,
-!$omp&        plan2,plan3,fac)
+!$omp&        plan2,plan3)
          DO J=1,N2/2
            DO K=1,N3
            DO I=1,N1
