@@ -11,30 +11,28 @@
 ! https://github.com/jlm785/cpw2000                          !
 !------------------------------------------------------------!
 
-!>  Iterative diagonalization of the spin-hamiltonian.
-!>  starting from the non-spin wave-functions.
-!>  First it does 1st order perturbation theory,
-!>  then does jacobi-ritz iteration
+!>  Improves guess wave-functions bringing it closer to
+!>  an eigen-state.  Robustness from Ritz, speed from jacobi.
 !>
-!>  NOT USED at present (kept for later use).  It is not yet adapted to
-!>  the generalized Kohn-Sham meta-GGA: lgks, vtaumsh, rkpt, adot should
-!>  be passed to diag_jacobi_ritz_c16, as in diag_improve_psi_spin.
+!>  NOT USED at present (kept for later use).
 !>
 !>  \author       José Luís Martins
-!>  \version      5.09
-!>  \date         18 December 2023.
+!>  \version      5.13
+!>  \date         18 December 2023. 9 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine diag_improve_psi(rkpt, mtxd, neig, njac, nritz, tol,          &
     ei, psi, hpsi,                                                       &
     ng, kgv,                                                             &
     ekpg, isort, hdiag, vscr, kmscr,                                     &
+    lgks, vtau,                                                          &
     nqnl, delqnl, vkb, nkb,                                              &
     ntype, natom, rat, adot,                                             &
     mxdtyp, mxdatm, mxdlqp, mxddim, mxdbnd, mxdgve, mxdscr)
 
 
 ! Written 18 December 2023 from early out_mass_berry code.  JLM
+! Generalized Kohn-Sham meta-GGA, lgks, vtau. 9 December 2026. JLM+claude
 
 
   implicit none
@@ -68,6 +66,8 @@ subroutine diag_improve_psi(rkpt, mtxd, neig, njac, nritz, tol,          &
   integer, intent(in)                ::  isort(mxddim)                   !<  g-vector associated with row/column i of hamiltonian
 
   real(REAL64), intent(in)           ::  vscr(mxdscr)                    !<  screened potential in the fft real space mesh
+  logical, intent(in)                ::  lgks                            !<  generalized Kohn-Sham meta-GGA (vtau term)
+  real(REAL64), intent(in)           ::  vtau(mxdscr)                    !<  d (rho eps_xc) / d tau in the fft real space mesh, only used if lgks
   integer, intent(in)                ::  kmscr(7)                        !<  max value of kgv(i,n) used for the potential fft mesh
 
   integer, intent(in)                ::  nqnl(mxdtyp)                    !<  number of points for pseudo interpolation for atom k
@@ -127,6 +127,7 @@ subroutine diag_improve_psi(rkpt, mtxd, neig, njac, nritz, tol,          &
       njac, nritz, tol,                                                &
       ng, kgv,                                                         &
       ekpg, isort, hdiag, vscr, kmscr,                                 &
+      lgks, vtau, rkpt, adot,                                          &
       anlga, xnlkb, nanl, lnewanl,                                     &
       mxddim, mxdbnd, mxdanl, mxdgve, mxdscr)
 

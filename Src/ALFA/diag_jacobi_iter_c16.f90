@@ -14,19 +14,18 @@
 !> Performs a succession of Jacobi relaxations
 !>
 !>  NOT USED at present (only called by diag_jacobi_ritz_c16, kept for
-!>  later use).  It is not yet adapted to the generalized Kohn-Sham
-!>  meta-GGA: hk_psi_c16 should be replaced by hk_psi_driver_c16 with
-!>  lgks, rkpt, adot, vtaumsh, as in diag_jacobi_iter_spin_c16.
+!>  later use).
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         May 3 2019. 3 October 2026.
+!>  \date         May 3 2019. 9 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine diag_jacobi_iter_c16(mtxd, neig, psi, hpsi, njac,             &
       dpsi, hdpsi,                                                       &
       ng, kgv,                                                           &
       ekpg, isort, hdiag, vscr, kmscr,                                   &
+      lgks, vtau, rkpt, adot,                                            &
       anlga, xnlkb, nanl, lnewanl,                                       &
       mxddim, mxdbnd, mxdanl, mxdgve, mxdscr)
 
@@ -34,6 +33,8 @@ subroutine diag_jacobi_iter_c16(mtxd, neig, psi, hpsi, njac,             &
 ! Adapted for 5.0X, 10 December 2023. JLM
 ! Prefix diag_, 17 March 2024. JLM
 ! Removed debug statementsthat crept in. 3 October 2026. JLM
+! Generalized Kohn-Sham meta-GGA, hk_psi_c16 replaced by hk_psi_driver_c16. 9 December 2026. JLM+claude
+! rq_jac_c16 renamed diag_rq_jac_c16 (prefix of 17 March 2024). 9 December 2026. JLM+claude
 
 
   implicit none
@@ -57,6 +58,10 @@ subroutine diag_jacobi_iter_c16(mtxd, neig, psi, hpsi, njac,             &
   real(REAL64), intent(in)           ::  hdiag(mxddim)                   !<  hamiltonian diagonal
 
   real(REAL64), intent(in)           ::  vscr(mxdscr)                    !<  screened potential in the fft real space mesh
+  logical, intent(in)                ::  lgks                            !<  generalized Kohn-Sham meta-GGA (vtau term)
+  real(REAL64), intent(in)           ::  vtau(mxdscr)                    !<  d (rho eps_xc) / d tau in the fft real space mesh, only used if lgks
+  real(REAL64), intent(in)           ::  rkpt(3)                         !<  k-point in reciprocal lattice coordinates
+  real(REAL64), intent(in)           ::  adot(3,3)                       !<  metric in real space
   integer, intent(in)                ::  kmscr(7)                        !<  max value of kgv(i,n) used for the potential fft mesh
 
   integer, intent(in)                ::  ng                              !<  total number of g-vectors with length less than gmax
@@ -109,10 +114,9 @@ subroutine diag_jacobi_iter_c16(mtxd, neig, psi, hpsi, njac,             &
 
 ! apply H to initial eigenvectors
 
-!   generalized Kohn-Sham: use hk_psi_driver_c16 (see header)
-  call hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                        &
-      ng, kgv,                                                           &
-      ekpg, isort, vscr, kmscr,                                          &
+  call hk_psi_driver_c16(lgks, mtxd, neig, psi, hpsi, lnewanl,           &
+      ng, kgv, rkpt, adot,                                               &
+      ekpg, isort, vscr, vtau, kmscr,                                    &
       anlga, xnlkb, nanl,                                                &
       mxddim, mxdbnd, mxdanl, mxdgve, mxdscr)
 
@@ -137,13 +141,12 @@ subroutine diag_jacobi_iter_c16(mtxd, neig, psi, hpsi, njac,             &
                            dpsi(1, n), 1, xerror(1, n), 1)
     enddo
 
-    call rq_jac_c16(xerror, eg, hdiag, mtxd, neig,                       &
+    call diag_rq_jac_c16(xerror, eg, hdiag, mtxd, neig,                  &
     mxddim, mxdbnd)
 
-!   generalized Kohn-Sham: use hk_psi_driver_c16 (see header)
-    call hk_psi_c16(mtxd, neig, xerror, hxerror, lnewanl,                &
-        ng, kgv,                                                         &
-        ekpg, isort, vscr, kmscr,                                        &
+    call hk_psi_driver_c16(lgks, mtxd, neig, xerror, hxerror, lnewanl,   &
+        ng, kgv, rkpt, adot,                                             &
+        ekpg, isort, vscr, vtau, kmscr,                                  &
         anlga, xnlkb, nanl,                                              &
         mxddim, mxdbnd, mxdanl, mxdgve, mxdscr)
 

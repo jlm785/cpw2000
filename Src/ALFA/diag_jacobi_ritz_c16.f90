@@ -15,13 +15,11 @@
 !>  diagonalizes hamiltonian in the initial+improved subspace.
 !>
 !>  NOT USED at present (only called by diag_improve_psi, kept for later
-!>  use).  It is not yet adapted to the generalized Kohn-Sham meta-GGA:
-!>  lgks, vtaumsh, rkpt, adot should be passed to diag_jacobi_iter_c16,
-!>  as in diag_jacobi_ritz_spin_c16.
+!>  use).
 !>
 !>  \author       Jose Luis Martins
-!>  \version      5.09
-!>  \date         April 2019. 10 December 2023.
+!>  \version      5.13
+!>  \date         April 2019. 9 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine diag_jacobi_ritz_c16(mtxd, neig, eg,                          &
@@ -29,11 +27,13 @@ subroutine diag_jacobi_ritz_c16(mtxd, neig, eg,                          &
      njac, nritz, epsdeg,                                                &
      ng, kgv,                                                            &
      ekpg, isort, hdiag, vscr, kmscr,                                    &
+     lgks, vtau, rkpt, adot,                                             &
      anlga, xnlkb, nanl, lnewanl,                                        &
      mxddim, mxdbnd, mxdanl, mxdgve, mxdscr)
 
 ! Adapted April-May 2019. JLM
 ! Adapted fo 5.0X, 10 December 2023.
+! Generalized Kohn-Sham meta-GGA, lgks, vtau, rkpt, adot. 9 December 2026. JLM+claude
 
 
   implicit none
@@ -59,6 +59,10 @@ subroutine diag_jacobi_ritz_c16(mtxd, neig, eg,                          &
   real(REAL64), intent(in)           ::  hdiag(mxddim)                   !< hamiltonian diagonal
 
   real(REAL64), intent(in)           ::  vscr(mxdscr)                    !< screened potential in the fft real space mesh
+  logical, intent(in)                ::  lgks                            !<  generalized Kohn-Sham meta-GGA (vtau term)
+  real(REAL64), intent(in)           ::  vtau(mxdscr)                    !<  d (rho eps_xc) / d tau in the fft real space mesh, only used if lgks
+  real(REAL64), intent(in)           ::  rkpt(3)                         !<  k-point in reciprocal lattice coordinates
+  real(REAL64), intent(in)           ::  adot(3,3)                       !<  metric in real space
   integer, intent(in)                ::  kmscr(7)                        !< max value of kgv(i,n) used for the potential fft mesh
 
   integer, intent(in)                ::  ng                              !< total number of g-vectors with length less than gmax
@@ -111,6 +115,7 @@ subroutine diag_jacobi_ritz_c16(mtxd, neig, eg,                          &
         bas(1, mxdbnd+1), hbas(1, mxdbnd+1),                             &
         ng, kgv,                                                         &
         ekpg, isort, hdiag, vscr, kmscr,                                 &
+        lgks, vtau, rkpt, adot,                                          &
         anlga, xnlkb, nanl, lnewanl,                                     &
         mxddim, mxdbnd, mxdanl, mxdgve, mxdscr)
   if(mxdbnd > neig) then

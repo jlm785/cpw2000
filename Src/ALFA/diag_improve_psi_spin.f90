@@ -11,8 +11,8 @@
 ! https://github.com/jlm785/cpw2000                          !
 !------------------------------------------------------------!
 
-!>  Iterative diagonalization of the spin-hamiltonian.
-!>  starting from the non-spin wave-functions.
+!>  Iterative improvement of spin wave functions
+!>  starting from the non-spin wave functions.
 !>  First it does 1st order perturbation theory,
 !>  then does jacobi-ritz iteration
 !>
