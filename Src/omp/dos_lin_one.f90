@@ -14,16 +14,19 @@
 !>  calculates the density of states with a linear interpolation in tetrahedra
 !>  for a single band
 !>  openmp instructions
+!>
+!>  \author       José Luís Martins
+!>  \version      5.13
+!>  \date         19 November2013, 8 December 2026.
+!>  \copyright    GNU Public License v2
 
-subroutine dos_lin_one(nx,egrid,nhist,ehist,dhist,chist,chlow,           &
-                       ezero,ispin,lunif,lper,lidos,vol)
+subroutine dos_lin_one(nx, egrid, nhist, ehist, dhist, chist,            &
+                       ezero, ispin, lunif, lper, lidos, vol)
 
 ! Written November 19, 2013.
 ! Modified, documentation, 19 September 2020. JLM
 ! Modified to do one band at a time, efficient idos, 18 October 2020. JLM
-! copyright  J.L.Martins, INESC-MN.
-
-! version 4.98
+! Removed chlow. 8 December 2026. JLM
 
   implicit none
 
@@ -47,7 +50,6 @@ subroutine dos_lin_one(nx,egrid,nhist,ehist,dhist,chist,chlow,           &
 
   real(REAL64), intent(out)             ::  dhist(nhist)                 !<  histogram dos
   real(REAL64), intent(out)             ::  chist(nhist)                 !<  histogram intergrated dos)
-  real(REAL64), intent(out)             ::  chlow(nhist)                 !<  add to chist for n >= j at the end 
 
 ! local variables
 
@@ -73,7 +75,6 @@ subroutine dos_lin_one(nx,egrid,nhist,ehist,dhist,chist,chlow,           &
 
   dhist(:) = ZERO
   chist(:) = ZERO
-  chlow(:) = ZERO
 
 !$omp   parallel do default(shared) private(i1,i2,i3,ip1,ip2,ip3,j,ec)   & 
 !$omp&  reduction(+:dhist,chist)
@@ -103,7 +104,7 @@ subroutine dos_lin_one(nx,egrid,nhist,ehist,dhist,chist,chlow,           &
     ec(7) = egrid(ip1,ip2,ip3) - ezero
     ec(8) = egrid(i1,ip2,ip3) - ezero
 
-    call dos_cub(vol,ec,nhist,ehist,dhist,chist,chlow,lunif,lidos)
+    call dos_cub(vol, ec, nhist, ehist, dhist, chist, lunif, lidos)
 
   enddo
   enddo
@@ -113,8 +114,8 @@ subroutine dos_lin_one(nx,egrid,nhist,ehist,dhist,chist,chlow,           &
   do j = 1,nhist
     dhist(j) = ispin*dhist(j)
     chist(j) = ispin*chist(j)
-    chlow(j) = ispin*chlow(j)
   enddo
 
   return
+
 end subroutine dos_lin_one

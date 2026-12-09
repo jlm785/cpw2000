@@ -11,18 +11,21 @@
 ! https://github.com/jlm785/cpw2000                          !
 !------------------------------------------------------------!
 
-!>calculates the contribution to the density of states from one tetrahedron
-!>implements tetra_QE.pdf
+!>  calculates the contribution to the density of states from one tetrahedron
+!>  implements tetra_QE.pdf
+!>
+!>  \author       José Luís Martins
+!>  \version      5.13
+!>  \date         9 November1987, 8 December 2026.
+!>  \copyright    GNU Public License v2
 
-subroutine dos_tet(vol,e,nhist,ehist,dhist,lunif)
+subroutine dos_tet(vol, e1,e2,e3,e4, nhist, ehist, dhist, lunif)
 
 ! written November 9 1987. jlm
 ! modified November 17, 2013. jlm
 ! Modified, documentation, 19 September 2020. JLM
 ! Modified, sorting, 19 October 2020. JLM
-! copyright  J.L.Martins, INESC-MN.
-
-! version 4.98 of cpw
+! e1, e2, e3, e4 arguments, sorted in place, instead of e(4) (thread safe dos_cub). 8 December 2026. JLM+claude
 
   implicit none
 
@@ -31,18 +34,21 @@ subroutine dos_tet(vol,e,nhist,ehist,dhist,lunif)
 ! input:
 
   real(REAL64), intent(in)        ::  vol                                !<  weighted volume of tetrahedron in k-space
-  real(REAL64), intent(in)        ::  e(4)                               !<  energy levels at corners of tetrahedron
   integer, intent(in)             ::  nhist                              !<  number of points in histograms
   real(REAL64), intent(in)        ::  ehist(nhist)                       !<  energy levels in histograms
   logical, intent(in)             ::  lunif                              !<  true if grid is uniform
 
 ! input and output
 
+  real(REAL64), intent(inout)     ::  e1                                 !<  energy level at a corner of the tetrahedron, sorted on output (e1 <= e2 <= e3 <= e4)
+  real(REAL64), intent(inout)     ::  e2                                 !<  energy level at a corner of the tetrahedron, sorted on output
+  real(REAL64), intent(inout)     ::  e3                                 !<  energy level at a corner of the tetrahedron, sorted on output
+  real(REAL64), intent(inout)     ::  e4                                 !<  energy level at a corner of the tetrahedron, sorted on output
+
   real(REAL64), intent(inout)     ::  dhist(nhist)                       !<  accumulated density of states
 
 ! local variables
 
-  real(REAL64)    ::  e1, e2, e3, e4
   real(REAL64)    ::  d21, d31, d41, d32, d42, d43
   real(REAL64)    ::  dn1, dn2, dn3, dn4
   real(REAL64)    ::  ei, de
@@ -60,11 +66,6 @@ subroutine dos_tet(vol,e,nhist,ehist,dhist,lunif)
   real(REAL64), parameter :: ZERO = 0.0_REAL64    
 
 ! sort energylevels at corners in increasing order
-
-  e1 = e(1)
-  e2 = e(2)
-  e3 = e(3)
-  e4 = e(4)
 
   if(e1 > e2) then
     t = e1
@@ -198,4 +199,5 @@ subroutine dos_tet(vol,e,nhist,ehist,dhist,lunif)
   enddo                                                             !  loop over histogram points
 
   return
-  end subroutine dos_tet
+
+end subroutine dos_tet

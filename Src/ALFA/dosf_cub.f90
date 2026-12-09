@@ -13,16 +13,16 @@
 
 !>  computes the density of states times a function from one cube with corners ec
 !>
-!>  \author       Jose Luis Martins, Carlos Loia Reis
-!>  \version      4.99
-!>  \date         2020-2021
+!>  \author       Carlos Loia Reis, Jose Luis Martins
+!>  \version      5.13
+!>  \date         2020-2021, 8 December 2026.
 !>  \copyright    GNU Public License v2
 
-subroutine dosf_cub(vol,ec,Fkc, nhist,ehist,dhist,lunif)
+subroutine dosf_cub(vol, ec, Fkc, nhist, ehist, dhist, lunif)
 
 ! Adapted from dos_cub July 2020. CLR
 ! Modified, documentation, 19 September 2020. JLM
-! copyright  J.L.Martins, Carlos Loia Reis, INESC-MN.
+! scalars e1,...,e4, fk1,...,fk4 instead of the allocatable e(4), Fk(4). 8 December 2026. JLM+claude
 
   implicit none
 
@@ -48,144 +48,144 @@ subroutine dosf_cub(vol,ec,Fkc, nhist,ehist,dhist,lunif)
 ! local variables
 
   real(REAL64)                    ::    vol1, vol2
-  real(REAL64), allocatable       ::    e(:), Fk(:)
+  real(REAL64)                    ::    e1, e2, e3, e4                   !  energies at the corners of a tetrahedron
+  real(REAL64)                    ::    fk1, fk2, fk3, fk4               !  function at the corners of a tetrahedron
 
-
-  allocate(e(4), Fk(4))
 
   vol1 = vol/12
   vol2 = vol/6
 
 ! corner tetrahedrons (from corners 1,3,6,8)
 
-  e(1) = ec(1)
-  e(2) = ec(2)
-  e(3) = ec(4)
-  e(4) = ec(5)
+  e1 = ec(1)
+  e2 = ec(2)
+  e3 = ec(4)
+  e4 = ec(5)
 
-  Fk(1) = Fkc(1)
-  Fk(2) = Fkc(2)
-  Fk(3) = Fkc(4)
-  Fk(4) = Fkc(5)
+  fk1 = Fkc(1)
+  fk2 = Fkc(2)
+  fk3 = Fkc(4)
+  fk4 = Fkc(5)
 
-  call dosf_tet(vol1,e,Fk,nhist,ehist,dhist,lunif)
+  call dosf_tet(vol1, e1,e2,e3,e4, fk1,fk2,fk3,fk4, nhist, ehist, dhist, lunif)
 
-  e(1) = ec(3)
-  e(2) = ec(2)
-  e(3) = ec(4)
-  e(4) = ec(7)
+  e1 = ec(3)
+  e2 = ec(2)
+  e3 = ec(4)
+  e4 = ec(7)
 
-  Fk(1) = Fkc(3)
-  Fk(2) = Fkc(2)
-  Fk(3) = Fkc(4)
-  Fk(4) = Fkc(7)
+  fk1 = Fkc(3)
+  fk2 = Fkc(2)
+  fk3 = Fkc(4)
+  fk4 = Fkc(7)
 
-  call dosf_tet(vol1,e,Fk,nhist,ehist,dhist,lunif)
+  call dosf_tet(vol1, e1,e2,e3,e4, fk1,fk2,fk3,fk4, nhist, ehist, dhist, lunif)
 
-  e(1) = ec(6)
-  e(2) = ec(2)
-  e(3) = ec(5)
-  e(4) = ec(7)
+  e1 = ec(6)
+  e2 = ec(2)
+  e3 = ec(5)
+  e4 = ec(7)
 
-  Fk(1) = Fkc(6)
-  Fk(2) = Fkc(2)
-  Fk(3) = Fkc(5)
-  Fk(4) = Fkc(7)
+  fk1 = Fkc(6)
+  fk2 = Fkc(2)
+  fk3 = Fkc(5)
+  fk4 = Fkc(7)
 
-  call dosf_tet(vol1,e,Fk,nhist,ehist,dhist,lunif)
+  call dosf_tet(vol1, e1,e2,e3,e4, fk1,fk2,fk3,fk4, nhist, ehist, dhist, lunif)
 
-  e(1) = ec(8)
-  e(2) = ec(4)
-  e(3) = ec(5)
-  e(4) = ec(7)
+  e1 = ec(8)
+  e2 = ec(4)
+  e3 = ec(5)
+  e4 = ec(7)
 
-  Fk(1) = Fkc(8)
-  Fk(2) = Fkc(4)
-  Fk(3) = Fkc(5)
-  Fk(4) = Fkc(7)
+  fk1 = Fkc(8)
+  fk2 = Fkc(4)
+  fk3 = Fkc(5)
+  fk4 = Fkc(7)
 
-  call dosf_tet(vol1,e,Fk,nhist,ehist,dhist,lunif)
+  call dosf_tet(vol1, e1,e2,e3,e4, fk1,fk2,fk3,fk4, nhist, ehist, dhist, lunif)
 
 ! center tetrahedron
 
-  e(1) = ec(2)
-  e(2) = ec(4)
-  e(3) = ec(5)
-  e(4) = ec(7)
+  e1 = ec(2)
+  e2 = ec(4)
+  e3 = ec(5)
+  e4 = ec(7)
 
-  Fk(1) = Fkc(2)
-  Fk(2) = Fkc(4)
-  Fk(3) = Fkc(5)
-  Fk(4) = Fkc(7)
+  fk1 = Fkc(2)
+  fk2 = Fkc(4)
+  fk3 = Fkc(5)
+  fk4 = Fkc(7)
 
-  call dosf_tet(vol2,e,Fk,nhist,ehist,dhist,lunif)
+  call dosf_tet(vol2, e1,e2,e3,e4, fk1,fk2,fk3,fk4, nhist, ehist, dhist, lunif)
 
 ! do it all again
 
 ! corner tetrahedrons (from corners 2,4,5,7)
 
-  e(1) = ec(2)
-  e(2) = ec(1)
-  e(3) = ec(3)
-  e(4) = ec(6)
+  e1 = ec(2)
+  e2 = ec(1)
+  e3 = ec(3)
+  e4 = ec(6)
 
-  Fk(1) = Fkc(2)
-  Fk(2) = Fkc(1)
-  Fk(3) = Fkc(3)
-  Fk(4) = Fkc(6)
+  fk1 = Fkc(2)
+  fk2 = Fkc(1)
+  fk3 = Fkc(3)
+  fk4 = Fkc(6)
 
-  call dosf_tet(vol1,e,Fk,nhist,ehist,dhist,lunif)
+  call dosf_tet(vol1, e1,e2,e3,e4, fk1,fk2,fk3,fk4, nhist, ehist, dhist, lunif)
 
-  e(1) = ec(4)
-  e(2) = ec(1)
-  e(3) = ec(3)
-  e(4) = ec(8)
+  e1 = ec(4)
+  e2 = ec(1)
+  e3 = ec(3)
+  e4 = ec(8)
 
-  Fk(1) = Fkc(4)
-  Fk(2) = Fkc(1)
-  Fk(3) = Fkc(3)
-  Fk(4) = Fkc(8)
+  fk1 = Fkc(4)
+  fk2 = Fkc(1)
+  fk3 = Fkc(3)
+  fk4 = Fkc(8)
 
-  call dosf_tet(vol1,e,Fk,nhist,ehist,dhist,lunif)
+  call dosf_tet(vol1, e1,e2,e3,e4, fk1,fk2,fk3,fk4, nhist, ehist, dhist, lunif)
 
-  e(1) = ec(5)
-  e(2) = ec(1)
-  e(3) = ec(6)
-  e(4) = ec(8)
+  e1 = ec(5)
+  e2 = ec(1)
+  e3 = ec(6)
+  e4 = ec(8)
 
-  Fk(1) = Fkc(5)
-  Fk(2) = Fkc(1)
-  Fk(3) = Fkc(6)
-  Fk(4) = Fkc(8)
+  fk1 = Fkc(5)
+  fk2 = Fkc(1)
+  fk3 = Fkc(6)
+  fk4 = Fkc(8)
 
-  call dosf_tet(vol1,e,Fk,nhist,ehist,dhist,lunif)
+  call dosf_tet(vol1, e1,e2,e3,e4, fk1,fk2,fk3,fk4, nhist, ehist, dhist, lunif)
 
-  e(1) = ec(7)
-  e(2) = ec(3)
-  e(3) = ec(6)
-  e(4) = ec(8)
+  e1 = ec(7)
+  e2 = ec(3)
+  e3 = ec(6)
+  e4 = ec(8)
 
-  Fk(1) = Fkc(7)
-  Fk(2) = Fkc(3)
-  Fk(3) = Fkc(6)
-  Fk(4) = Fkc(8)
+  fk1 = Fkc(7)
+  fk2 = Fkc(3)
+  fk3 = Fkc(6)
+  fk4 = Fkc(8)
 
-  call dosf_tet(vol1,e,Fk,nhist,ehist,dhist,lunif)
+  call dosf_tet(vol1, e1,e2,e3,e4, fk1,fk2,fk3,fk4, nhist, ehist, dhist, lunif)
 
 ! center tetrahedron
 
-  e(1) = ec(1)
-  e(2) = ec(3)
-  e(3) = ec(6)
-  e(4) = ec(8)
+  e1 = ec(1)
+  e2 = ec(3)
+  e3 = ec(6)
+  e4 = ec(8)
 
-  Fk(1) = Fkc(1)
-  Fk(2) = Fkc(3)
-  Fk(3) = Fkc(6)
-  Fk(4) = Fkc(8)
+  fk1 = Fkc(1)
+  fk2 = Fkc(3)
+  fk3 = Fkc(6)
+  fk4 = Fkc(8)
 
-  call dosf_tet(vol2,e,Fk,nhist,ehist,dhist,lunif)
+  call dosf_tet(vol2, e1,e2,e3,e4, fk1,fk2,fk3,fk4, nhist, ehist, dhist, lunif)
 
 
   return
+
 end subroutine dosf_cub

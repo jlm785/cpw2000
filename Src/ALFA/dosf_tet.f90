@@ -13,41 +13,47 @@
 
 !>  calculates the contribution to the density of states  times a function
 !>  from one tetrahedron
-!>  implements tetra_QE.pdf (from quantm espresso)
+!>  implements tetra_QE.pdf (from quantum espresso)
 !>
-!>  \author       Jose Luis Martins, Carlos Loia Reis
+!>  \author       Carlos Loia Reis, Jose Luis Martins
 !>  \version      5.13
-!>  \date         2020-2021, 10 November 2026.
+!>  \date         July 2020, 8 December 2026.
 !>  \copyright    GNU Public License v2
 
-subroutine dosf_tet(vol,e,Fk,nhist,ehist,dhist,lunif)
+subroutine dosf_tet(vol, e1,e2,e3,e4, fk1,fk2,fk3,fk4, nhist, ehist, dhist, lunif)
 
 ! Adapted from dos_cub July 2020. CLR
 ! Modified, documentation, 19 September 2020. JLM
 ! gI1 = g*I1, etc. (I1 of the notes multiplied by g), avoids 0/0 when ei = e1 = e2. 10 November 2026. JLM+claude
-! copyright  J.L.Martins, Carlos Loia Reis, INESC-MN.
+! arguments e1,...,e4, fk1,...,fk4 sorted in place (no sort, no allocate), thread safe. 8 December 2026. JLM+claude
 
   implicit none
 
   integer, parameter  :: REAL64 = selected_real_kind(12)
 
 ! input:
+
   real(REAL64), intent(in)        ::  vol                           !<  weighted volume of tetrahedron in k-space
-  real(REAL64), intent(in)        ::  e(4)                          !<  energy levels at corners of tetrahedron
-
-  real(REAL64), intent(in)        ::  Fk(4)                         !<  values of the function at corners of tetrahedron
-
   integer, intent(in)             ::  nhist                         !<  number of points in histograms
   real(REAL64), intent(in)        ::  ehist(nhist)                  !<  energy levels in histograms
   logical, intent(in)             ::  lunif                         !<  true if grid is uniform
 
-! indut and output
+! input and output
+
+  real(REAL64), intent(inout)     ::  e1                            !<  energy level at a corner of the tetrahedron, sorted on output (e1 <= e2 <= e3 <= e4)
+  real(REAL64), intent(inout)     ::  e2                            !<  energy level at a corner of the tetrahedron, sorted on output
+  real(REAL64), intent(inout)     ::  e3                            !<  energy level at a corner of the tetrahedron, sorted on output
+  real(REAL64), intent(inout)     ::  e4                            !<  energy level at a corner of the tetrahedron, sorted on output
+  real(REAL64), intent(inout)     ::  fk1                           !<  value of the function at the corner of e1 (sorted with the energies)
+  real(REAL64), intent(inout)     ::  fk2                           !<  value of the function at the corner of e2
+  real(REAL64), intent(inout)     ::  fk3                           !<  value of the function at the corner of e3
+  real(REAL64), intent(inout)     ::  fk4                           !<  value of the function at the corner of e4
 
   real(REAL64), intent(inout)     ::  dhist(nhist)                  !<  accumulated density of states
 
 ! local variables
 
-  real(REAL64)    ::  e1, e2, e3, e4
+  real(REAL64)    ::  t                                             !  for the swaps
   real(REAL64)    ::  d21, d31, d41, d32, d42, d43
   real(REAL64)    ::  dn1, dn2, dn3, dn4
   real(REAL64)    ::  ei
@@ -61,10 +67,8 @@ subroutine dosf_tet(vol,e,Fk,nhist,ehist,dhist,lunif)
   REAL(REAL64)    ::  f31, f32, f34
   REAL(REAL64)    ::  f41, f42, f43
 
-  REAL(REAL64)    ::  fk1,fk2,fk3,fk4, g
+  REAL(REAL64)    ::  g
   REAL(REAL64)    ::  gI1, gI2, gI3, gI4                            !  g*I1, etc. of the notes
-
-  integer, allocatable         ::   ind(:)
 
 ! counters
 
@@ -76,21 +80,52 @@ subroutine dosf_tet(vol,e,Fk,nhist,ehist,dhist,lunif)
   real(REAL64), parameter :: ZERO = 0.0_REAL64
   real(REAL64), parameter :: UM = 1.0_REAL64
 
-! sort energylevels at corners in increasing order
+! sort energylevels at corners in increasing order, with the function values
 
-  allocate(ind(4))
+  if(e1 > e2) then
+    t = e1
+    e1 = e2
+    e2 = t
+    t = fk1
+    fk1 = fk2
+    fk2 = t
+  endif
 
-  call sort(4,e,ind)
+  if(e3 > e4) then
+    t = e3
+    e3 = e4
+    e4 = t
+    t = fk3
+    fk3 = fk4
+    fk4 = t
+  endif
 
-  e1 = e(ind(1))
-  e2 = e(ind(2))
-  e3 = e(ind(3))
-  e4 = e(ind(4))
+  if(e1 > e3) then
+    t = e1
+    e1 = e3
+    e3 = t
+    t = fk1
+    fk1 = fk3
+    fk3 = t
+  endif
 
-  fk1 = Fk(ind(1))
-  fk2 = Fk(ind(2))
-  fk3 = Fk(ind(3))
-  fk4 = Fk(ind(4))
+  if(e2 > e4) then
+    t = e2
+    e2 = e4
+    e4 = t
+    t = fk2
+    fk2 = fk4
+    fk4 = t
+  endif
+
+  if(e2 > e3) then
+    t = e2
+    e2 = e3
+    e3 = t
+    t = fk2
+    fk2 = fk3
+    fk3 = t
+  endif
 
 ! if energies slightly different set them equal
 
@@ -256,4 +291,5 @@ subroutine dosf_tet(vol,e,Fk,nhist,ehist,dhist,lunif)
 
 
   return
-  end subroutine dosf_tet
+
+end subroutine dosf_tet

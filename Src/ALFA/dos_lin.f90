@@ -13,16 +13,20 @@
 
 !>  Calculates the density of states with a linear interpolation in tetrahedra
 !>  openmp instructions
+!>
+!>  \author       José Luís Martins
+!>  \version      5.13
+!>  \date         November 19, 2013, 8 December 2026.
+!>  \copyright    GNU Public License v2
 
-  subroutine dos_lin(nx,egrid,nhist,ehist,dhist,chist,ezero,ispin,  &
-               lunif,lper,lidos,vol,mxdbnd)
+  subroutine dos_lin(nx, egrid, nhist, ehist, dhist, chist,              &
+               ezero, ispin, lunif, lper, lidos, vol,                    &
+               mxdbnd)
 
 ! Written November 19, 2013.
 ! Modified, documentation, 19 September 2020. JLM
 ! Modified to call dos_lin_one, dos_jminmax. 18 October 2020. JLM
-! copyright  J.L.Martins, INESC-MN.
-
-! version 4.98 of cpw
+! Removed chlow. 8 December 2026. JLM
 
   implicit none
 
@@ -52,8 +56,6 @@
 
   real(REAL64), allocatable  ::  dhistloc(:)
   real(REAL64), allocatable  ::  chistloc(:)
-  real(REAL64), allocatable  ::  chlowloc(:)
-  real(REAL64), allocatable  ::  chlow(:)
 
 ! constants
 
@@ -83,35 +85,22 @@
 
   allocate(dhistloc(nhist))
   allocate(chistloc(nhist))
-  allocate(chlowloc(nhist))
-  
-  allocate(chlow(nhist))
-
-  chlow(:) = ZERO
 
   do j = jmin,jmax
 
-    call dos_lin_one(nx,egrid(:,:,:,j),nhist,ehist,dhistloc,chistloc,chlowloc,       &
-               ezero,ispin,lunif,lper,lidos,vol)
+    call dos_lin_one(nx, egrid(:,:,:,j), nhist, ehist, dhistloc, chistloc,     &
+               ezero, ispin, lunif, lper, lidos, vol)
 
     do m = 1,nhist
       dhist(m) = dhist(m) + dhistloc(m)
       chist(m) = chist(m) + chistloc(m)
-      chlow(m) = chlow(m) + chlowloc(m)
     enddo
 
-  enddo
-
-  do m = 1,nhist
-    do j = m,nhist
-      chist(j) = chist(j) + chlow(m)
-    enddo
   enddo
 
   deallocate(dhistloc)
   deallocate(chistloc)
-  deallocate(chlowloc)
-  deallocate(chlow)
 
   return
+
 end subroutine dos_lin

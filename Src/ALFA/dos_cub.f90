@@ -12,16 +12,21 @@
 !------------------------------------------------------------!
 
 !>  computes the density of states from one cube with corners ec
+!>
+!>  \author       José Luís Martins
+!>  \version      5.13
+!>  \date         9 November1987, 8 December 2026.
+!>  \copyright    GNU Public License v2
 
-subroutine dos_cub(vol,ec,nhist,ehist,dhist,chist,chlow,lunif,lidos)
+subroutine dos_cub(vol, ec, nhist, ehist, dhist, chist, lunif, lidos)
 
 ! written november 9 1987. jlm
 ! modified November 17, 2013. jlm
 ! Modified, documentation, 19 September 2020. JLM
 ! Modified efficient idos, 19 October 2020. JLM
-! copyright  J.L.Martins, INESC-MN.
-
-! version 4.98 of cpw
+! e1, e2, e3, e4 instead of e(4), which was in static memory (no openmp in ALFA) and shared by
+!   the threads of the parallel loop in dos_lin_one. 8 December 2026. JLM+claude
+! Removed chlow, 8 December 2026. JLM
 
   implicit none
 
@@ -42,11 +47,11 @@ subroutine dos_cub(vol,ec,nhist,ehist,dhist,chist,chlow,lunif,lidos)
 
   real(REAL64), intent(inout)     ::  dhist(nhist)                       !<  accumulated density of states
   real(REAL64), intent(inout)     ::  chist(nhist)                       !<  accumulated integrated density of states
-  real(REAL64), intent(inout)     ::  chlow(nhist)                       !<  add to chist for n >= j at the end 
 
 ! local variables
 
-  real(REAL64)     ::    vol1, vol2, e(4)
+  real(REAL64)     ::    vol1, vol2
+  real(REAL64)     ::    e1, e2, e3, e4                                 !  corners of a tetrahedron, scalars to be thread safe
 
   vol1 = vol/12
   vol2 = vol/6
@@ -55,133 +60,134 @@ subroutine dos_cub(vol,ec,nhist,ehist,dhist,chist,chlow,lunif,lidos)
 
   if(lidos) then
 
-    e(1) = ec(1)
-    e(2) = ec(2)
-    e(3) = ec(4)
-    e(4) = ec(5)
-    call dos_tet_idos(vol1,e,nhist,ehist,dhist,chist,chlow,lunif)
-    e(1) = ec(3)
-    e(2) = ec(2)
-    e(3) = ec(4)
-    e(4) = ec(7)
-    call dos_tet_idos(vol1,e,nhist,ehist,dhist,chist,chlow,lunif)
-    e(1) = ec(6)
-    e(2) = ec(2)
-    e(3) = ec(5)
-    e(4) = ec(7)
-    call dos_tet_idos(vol1,e,nhist,ehist,dhist,chist,chlow,lunif)
-    e(1) = ec(8)
-    e(2) = ec(4)
-    e(3) = ec(5)
-    e(4) = ec(7)
-    call dos_tet_idos(vol1,e,nhist,ehist,dhist,chist,chlow,lunif)
+    e1 = ec(1)
+    e2 = ec(2)
+    e3 = ec(4)
+    e4 = ec(5)
+    call dos_tet_idos(vol1, e1,e2,e3,e4, nhist, ehist, dhist, chist, lunif)
+    e1 = ec(3)
+    e2 = ec(2)
+    e3 = ec(4)
+    e4 = ec(7)
+    call dos_tet_idos(vol1, e1,e2,e3,e4, nhist, ehist, dhist, chist, lunif)
+    e1 = ec(6)
+    e2 = ec(2)
+    e3 = ec(5)
+    e4 = ec(7)
+    call dos_tet_idos(vol1, e1,e2,e3,e4, nhist, ehist, dhist, chist, lunif)
+    e1 = ec(8)
+    e2 = ec(4)
+    e3 = ec(5)
+    e4 = ec(7)
+    call dos_tet_idos(vol1, e1,e2,e3,e4, nhist, ehist, dhist, chist, lunif)
 
 !   center tetrahedron
 
-    e(1) = ec(2)
-    e(2) = ec(4)
-    e(3) = ec(5)
-    e(4) = ec(7)
-    call dos_tet_idos(vol2,e,nhist,ehist,dhist,chist,chlow,lunif)
+    e1 = ec(2)
+    e2 = ec(4)
+    e3 = ec(5)
+    e4 = ec(7)
+    call dos_tet_idos(vol2, e1,e2,e3,e4, nhist, ehist, dhist, chist, lunif)
 
 !   do it all again
 
 !   corner tetrahedrons (from corners 2,4,5,7)
 
-    e(1) = ec(2)
-    e(2) = ec(1)
-    e(3) = ec(3)
-    e(4) = ec(6)
-    call dos_tet_idos(vol1,e,nhist,ehist,dhist,chist,chlow,lunif)
-    e(1) = ec(4)
-    e(2) = ec(1)
-    e(3) = ec(3)
-    e(4) = ec(8)
-    call dos_tet_idos(vol1,e,nhist,ehist,dhist,chist,chlow,lunif)
-    e(1) = ec(5)
-    e(2) = ec(1)
-    e(3) = ec(6)
-    e(4) = ec(8)
-    call dos_tet_idos(vol1,e,nhist,ehist,dhist,chist,chlow,lunif)
-    e(1) = ec(7)
-    e(2) = ec(3)
-    e(3) = ec(6)
-    e(4) = ec(8)
-    call dos_tet_idos(vol1,e,nhist,ehist,dhist,chist,chlow,lunif)
+    e1 = ec(2)
+    e2 = ec(1)
+    e3 = ec(3)
+    e4 = ec(6)
+    call dos_tet_idos(vol1, e1,e2,e3,e4, nhist, ehist, dhist, chist, lunif)
+    e1 = ec(4)
+    e2 = ec(1)
+    e3 = ec(3)
+    e4 = ec(8)
+    call dos_tet_idos(vol1, e1,e2,e3,e4, nhist, ehist, dhist, chist, lunif)
+    e1 = ec(5)
+    e2 = ec(1)
+    e3 = ec(6)
+    e4 = ec(8)
+    call dos_tet_idos(vol1, e1,e2,e3,e4, nhist, ehist, dhist, chist, lunif)
+    e1 = ec(7)
+    e2 = ec(3)
+    e3 = ec(6)
+    e4 = ec(8)
+    call dos_tet_idos(vol1, e1,e2,e3,e4, nhist, ehist, dhist, chist, lunif)
 
 !   center tetrahedron
 
-    e(1) = ec(1)
-    e(2) = ec(3)
-    e(3) = ec(6)
-    e(4) = ec(8)
-    call dos_tet_idos(vol2,e,nhist,ehist,dhist,chist,chlow,lunif)
+    e1 = ec(1)
+    e2 = ec(3)
+    e3 = ec(6)
+    e4 = ec(8)
+    call dos_tet_idos(vol2, e1,e2,e3,e4, nhist, ehist, dhist, chist, lunif)
 
   else
 
-    e(1) = ec(1)
-    e(2) = ec(2)
-    e(3) = ec(4)
-    e(4) = ec(5)
-    call dos_tet(vol1,e,nhist,ehist,dhist,lunif)
-    e(1) = ec(3)
-    e(2) = ec(2)
-    e(3) = ec(4)
-    e(4) = ec(7)
-    call dos_tet(vol1,e,nhist,ehist,dhist,lunif)
-    e(1) = ec(6)
-    e(2) = ec(2)
-    e(3) = ec(5)
-    e(4) = ec(7)
-    call dos_tet(vol1,e,nhist,ehist,dhist,lunif)
-    e(1) = ec(8)
-    e(2) = ec(4)
-    e(3) = ec(5)
-    e(4) = ec(7)
-    call dos_tet(vol1,e,nhist,ehist,dhist,lunif)
+    e1 = ec(1)
+    e2 = ec(2)
+    e3 = ec(4)
+    e4 = ec(5)
+    call dos_tet(vol1, e1,e2,e3,e4, nhist, ehist, dhist, lunif)
+    e1 = ec(3)
+    e2 = ec(2)
+    e3 = ec(4)
+    e4 = ec(7)
+    call dos_tet(vol1, e1,e2,e3,e4, nhist, ehist, dhist, lunif)
+    e1 = ec(6)
+    e2 = ec(2)
+    e3 = ec(5)
+    e4 = ec(7)
+    call dos_tet(vol1, e1,e2,e3,e4, nhist, ehist, dhist, lunif)
+    e1 = ec(8)
+    e2 = ec(4)
+    e3 = ec(5)
+    e4 = ec(7)
+    call dos_tet(vol1, e1,e2,e3,e4, nhist, ehist, dhist, lunif)
 
 !  center tetrahedron
 
-    e(1) = ec(2)
-    e(2) = ec(4)
-    e(3) = ec(5)
-    e(4) = ec(7)
-    call dos_tet(vol2,e,nhist,ehist,dhist,lunif)
+    e1 = ec(2)
+    e2 = ec(4)
+    e3 = ec(5)
+    e4 = ec(7)
+    call dos_tet(vol2, e1,e2,e3,e4, nhist, ehist, dhist, lunif)
 
 !   do it all again
 
 !   corner tetrahedrons (from corners 2,4,5,7)
 
-    e(1) = ec(2)
-    e(2) = ec(1)
-    e(3) = ec(3)
-    e(4) = ec(6)
-    call dos_tet(vol1,e,nhist,ehist,dhist,lunif)
-    e(1) = ec(4)
-    e(2) = ec(1)
-    e(3) = ec(3)
-    e(4) = ec(8)
-    call dos_tet(vol1,e,nhist,ehist,dhist,lunif)
-    e(1) = ec(5)
-    e(2) = ec(1)
-    e(3) = ec(6)
-    e(4) = ec(8)
-    call dos_tet(vol1,e,nhist,ehist,dhist,lunif)
-    e(1) = ec(7)
-    e(2) = ec(3)
-    e(3) = ec(6)
-    e(4) = ec(8)
-    call dos_tet(vol1,e,nhist,ehist,dhist,lunif)
+    e1 = ec(2)
+    e2 = ec(1)
+    e3 = ec(3)
+    e4 = ec(6)
+    call dos_tet(vol1, e1,e2,e3,e4, nhist, ehist, dhist, lunif)
+    e1 = ec(4)
+    e2 = ec(1)
+    e3 = ec(3)
+    e4 = ec(8)
+    call dos_tet(vol1, e1,e2,e3,e4, nhist, ehist, dhist, lunif)
+    e1 = ec(5)
+    e2 = ec(1)
+    e3 = ec(6)
+    e4 = ec(8)
+    call dos_tet(vol1, e1,e2,e3,e4, nhist, ehist, dhist, lunif)
+    e1 = ec(7)
+    e2 = ec(3)
+    e3 = ec(6)
+    e4 = ec(8)
+    call dos_tet(vol1, e1,e2,e3,e4, nhist, ehist, dhist, lunif)
 
 !   center tetrahedron
 
-    e(1) = ec(1)
-    e(2) = ec(3)
-    e(3) = ec(6)
-    e(4) = ec(8)
-    call dos_tet(vol2,e,nhist,ehist,dhist,lunif)
+    e1 = ec(1)
+    e2 = ec(3)
+    e3 = ec(6)
+    e4 = ec(8)
+    call dos_tet(vol2, e1,e2,e3,e4, nhist, ehist, dhist, lunif)
 
   endif
 
   return
+
 end subroutine dos_cub

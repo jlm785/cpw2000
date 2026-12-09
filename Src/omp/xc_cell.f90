@@ -48,6 +48,8 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
 ! (the integers overflow for mxdnn > 6). 4 December 2026. JLM+claude
 ! 'PZ' (not 'pz') for xc_lda and xc_mgga_vxc, tausrc tests in the mesh loop as logicals. 8 December 2026. JLM+claude
 ! BR: xc_mgga_vxc called with author (was always 'TB09', with an undefined constant for BR). 8 December 2026. JLM+claude
+! moved to Src/omp (compiled with openmp); xc_cell_deriv thread safe with scalars drhodm1, drhodm2, drhodm3
+! instead of an array allocated at each point. 8 December 2026. JLM+claude
 
 ! WARNING choice of correlation for Tran-Blaha is hard coded as Perdew-Zunger
 ! WARNING correction for slab for Tran-Blaha are hard coded.
@@ -604,12 +606,9 @@ subroutine xc_cell_deriv(rhomsh, i1,i2,i3, id1,id2, n1,n2,n3,            &
   real(REAL64), intent(out)          ::  grho                            !<  absolute value of gradient of rho
   real(REAL64), intent(out)          ::  drhocon(3)                      !<  components of gradient of rho (contravariant)
 
-! allocatable arrays
-
-  real(REAL64), allocatable          ::  drhodm(:)                       !  to be thread safe
-
 ! local variables
 
+  real(REAL64)      ::  drhodm1, drhodm2, drhodm3                        !  gradient of rho (covariant), scalars to be thread safe
   integer           ::  ip
 
 ! counters
@@ -623,40 +622,38 @@ subroutine xc_cell_deriv(rhomsh, i1,i2,i3, id1,id2, n1,n2,n3,            &
   real(REAL64), parameter  :: EPS = 1.0E-18_REAL64
 
 
-  allocate(drhodm(3))
-
   rho = rhomsh(i1,i2,i3)
 
 ! calculates gradient of rho
 
-  drhodm(1) = ZERO
+  drhodm1 = ZERO
   do in = -nn,nn
     ip = i1 + in
     ip = mod(ip+n1-1,n1) + 1
-    drhodm(1) = drhodm(1) + dgdm(in)*rhomsh(ip,i2,i3)
+    drhodm1 = drhodm1 + dgdm(in)*rhomsh(ip,i2,i3)
   enddo
-  drhodm(1) = n1*drhodm(1)
+  drhodm1 = n1*drhodm1
 
-  drhodm(2) = ZERO
+  drhodm2 = ZERO
   do in = -nn,nn
     ip = i2 + in
     ip = mod(ip+n2-1,n2) + 1
-    drhodm(2) = drhodm(2) + dgdm(in)*rhomsh(i1,ip,i3)
+    drhodm2 = drhodm2 + dgdm(in)*rhomsh(i1,ip,i3)
   enddo
-  drhodm(2) = n2*drhodm(2)
+  drhodm2 = n2*drhodm2
 
-  drhodm(3) = ZERO
+  drhodm3 = ZERO
   do in = -nn,nn
     ip = i3 + in
     ip = mod(ip+n3-1,n3) + 1
-    drhodm(3) = drhodm(3) + dgdm(in)*rhomsh(i1,i2,ip)
+    drhodm3 = drhodm3 + dgdm(in)*rhomsh(i1,i2,ip)
   enddo
-  drhodm(3) = n3*drhodm(3)
+  drhodm3 = n3*drhodm3
 
-  drhocon(1) = adotm1(1,1)*drhodm(1) + adotm1(1,2)*drhodm(2) + adotm1(1,3)*drhodm(3)
-  drhocon(2) = adotm1(2,1)*drhodm(1) + adotm1(2,2)*drhodm(2) + adotm1(2,3)*drhodm(3)
-  drhocon(3) = adotm1(3,1)*drhodm(1) + adotm1(3,2)*drhodm(2) + adotm1(3,3)*drhodm(3)
-  grho = drhodm(1)*drhocon(1) + drhodm(2)*drhocon(2) + drhodm(3)*drhocon(3)
+  drhocon(1) = adotm1(1,1)*drhodm1 + adotm1(1,2)*drhodm2 + adotm1(1,3)*drhodm3
+  drhocon(2) = adotm1(2,1)*drhodm1 + adotm1(2,2)*drhodm2 + adotm1(2,3)*drhodm3
+  drhocon(3) = adotm1(3,1)*drhodm1 + adotm1(3,2)*drhodm2 + adotm1(3,3)*drhodm3
+  grho = drhodm1*drhocon(1) + drhodm2*drhocon(2) + drhodm3*drhocon(3)
 
   if(grho < EPS) then
     grho = ZERO
@@ -669,8 +666,6 @@ subroutine xc_cell_deriv(rhomsh, i1,i2,i3, id1,id2, n1,n2,n3,            &
     drhocon(2) = drhocon(2) / grho
     drhocon(3) = drhocon(3) / grho
   endif
-
-  deallocate(drhodm)
 
   return
 

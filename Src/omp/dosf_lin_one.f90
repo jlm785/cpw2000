@@ -16,18 +16,17 @@
 !>  uses openmp instructions
 !>
 !>  \author       Jose Luis Martins, Carlos Loia Reis
-!>  \version      4.99
-!>  \date         2020-2021
+!>  \version      5.13
+!>  \date         November 2018. 20 October 2020.
 !>  \copyright    GNU Public License v2
 
-subroutine dosf_lin_one(nx,egrid,fkgrid,nhist,ehist,dhist,ezero,ispin,  &
-               lunif,lper,vol)
+subroutine dosf_lin_one(nx, egrid, fkgrid, nhist, ehist, dhist,          &
+               ezero, ispin, lunif, lper, vol)
 
 ! adapted from dos_lin
 ! Written November 2018.
 ! Modified, documentation, 19 September 2020. JLM
 ! Modified, iband, 20 October 2020. JLM
-! copyright Carlos Loia Reis/ J.L.Martins, INESC-MN.
 
   implicit none
 
@@ -111,7 +110,7 @@ subroutine dosf_lin_one(nx,egrid,fkgrid,nhist,ehist,dhist,ezero,ispin,  &
     Fkc(7) = fkgrid(ip1,ip2,ip3)
     Fkc(8) = fkgrid(i1,ip2,ip3)
 
-    call dosf_cub(vol,ec,Fkc,nhist,ehist,dhist,lunif)
+    call dosf_cub(vol, ec, Fkc, nhist, ehist, dhist, lunif)
 
   enddo
   enddo
@@ -123,4 +122,5 @@ subroutine dosf_lin_one(nx,egrid,fkgrid,nhist,ehist,dhist,ezero,ispin,  &
   enddo
 
   return
+
 end subroutine dosf_lin_one

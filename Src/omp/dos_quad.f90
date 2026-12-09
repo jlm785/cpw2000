@@ -15,16 +15,20 @@
 !>  First it interpolates super-quadraticaly on a finer mesh,
 !>  and then does the linear tetrahedron interpolation on that finer mesh
 !>  uses openmp
+!>
+!>  \author       José Luís Martins
+!>  \version      5.13
+!>  \date         2 December 2013, 8 December 2026.
+!>  \copyright    GNU Public License v2
 
-  subroutine dos_quad(nx,egrid,ninter,nhist,ehist,dhist,chist,      &
-        ezero,ispin,lunif,lper,lidos,mxdbnd)
+  subroutine dos_quad(nx, egrid, ninter, nhist, ehist, dhist, chist,     &
+        ezero, ispin, lunif, lper, lidos,                                &
+        mxdbnd)
 
 ! Written December 2, 2013.
 ! Modified, documentation, 19 September 2020. JLM
 ! Modified, egrid, dos_lin_one, dos_jminmax, 18 October 2020. JLM
-! copyright  J.L.Martins, INESC-MN.
-
-! version 4.98 of cpw
+! Removed chlow, 8 December 2026. JLM
 
   implicit none
 
@@ -32,23 +36,24 @@
 
 ! input:
 
-  integer, intent(in)             ::  mxdbnd                        !<  size of number of bands
-  integer, intent(in)             ::  nx(3)                         !<  number of k-points in each direction in regular grid
-  integer, intent(in)             ::  nhist                         !<  number of points in histogram
+  integer, intent(in)             ::  mxdbnd                             !<  size of number of bands
 
-  real(REAL64), intent(in)  ::  egrid(nx(1),nx(2),nx(3),mxdbnd)     !<  eigenvalues in Hartree in regular grid
-  logical, intent(in)             ::  lunif                         !<  true if grid is uniform
-  logical, intent(in)             ::  lper                          !<  true if grid is periodic
-  logical, intent(in)             ::  lidos                         !<  true if integrated density of states is to be computed.
-  real(REAL64), intent(in)        ::  ehist(nhist)                  !<  histogram energy
-  integer, intent(in)             ::  ninter                        !<  number of interpolated points for big grid (~4)
-  real(REAL64), intent(in)        ::  ezero                         !<  zero of energy
-  integer, intent(in)             ::  ispin                         !<  spin degeneracy (2 for non-spin-polarized, 1 for spin-orbit)
+  integer, intent(in)             ::  nx(3)                              !<  number of k-points in each direction in regular grid
+  integer, intent(in)             ::  nhist                              !<  number of points in histogram
+
+  real(REAL64), intent(in)        ::  egrid(nx(1),nx(2),nx(3),mxdbnd)    !<  eigenvalues in Hartree in regular grid
+  logical, intent(in)             ::  lunif                              !<  true if grid is uniform
+  logical, intent(in)             ::  lper                               !<  true if grid is periodic
+  logical, intent(in)             ::  lidos                              !<  true if integrated density of states is to be computed.
+  real(REAL64), intent(in)        ::  ehist(nhist)                       !<  histogram energy
+  integer, intent(in)             ::  ninter                             !<  number of interpolated points for big grid (~4)
+  real(REAL64), intent(in)        ::  ezero                              !<  zero of energy
+  integer, intent(in)             ::  ispin                              !<  spin degeneracy (2 for non-spin-polarized, 1 for spin-orbit)
 
 ! output
 
-  real(REAL64), intent(out)       ::  dhist(nhist)                  !<  histogram dos
-  real(REAL64), intent(out)       ::  chist(nhist)                  !<  histogram integrated dos
+  real(REAL64), intent(out)       ::  dhist(nhist)                       !<  histogram dos
+  real(REAL64), intent(out)       ::  chist(nhist)                       !<  histogram integrated dos
 
 ! local arrays
 
@@ -56,8 +61,6 @@
 
   real(REAL64), allocatable  ::  dhistloc(:)
   real(REAL64), allocatable  ::  chistloc(:)
-  real(REAL64), allocatable  ::  chlowloc(:)
-  real(REAL64), allocatable  ::  chlow(:)
 
   real(REAL64), allocatable  ::  egridloc(:,:,:)
 
@@ -103,11 +106,6 @@
 
   allocate(dhistloc(nhist))
   allocate(chistloc(nhist))
-  allocate(chlowloc(nhist))
-  
-  allocate(chlow(nhist))
-
-  chlow(:) = ZERO
 
   vol = UM / (nxx(1)*nxx(2)*nxx(3))
 
@@ -134,13 +132,12 @@
     enddo
 !$omp end parallel do
 
-    call dos_lin_one(nxx,egbig,nhist,ehist,dhistloc,chistloc,chlowloc,   &
-               ezero,ispin,lunif,lper,lidos,vol)
+    call dos_lin_one(nxx, egbig, nhist, ehist, dhistloc, chistloc,       &
+               ezero, ispin, lunif, lper, lidos, vol)
 
     do m = 1,nhist
       dhist(m) = dhist(m) + dhistloc(m)
       chist(m) = chist(m) + chistloc(m)
-      chlow(m) = chlow(m) + chlowloc(m)
     enddo
 
   enddo
@@ -156,8 +153,7 @@
 
   deallocate(dhistloc)
   deallocate(chistloc)
-  deallocate(chlowloc)
-  deallocate(chlow)
 
   return
+
 end subroutine dos_quad
