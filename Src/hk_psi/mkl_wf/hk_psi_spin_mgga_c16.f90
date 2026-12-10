@@ -29,7 +29,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         7 October 2026. 9 December 2026.
+!>  \date         7 October 2026. 10 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine hk_psi_spin_mgga_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,    &
@@ -43,6 +43,7 @@ subroutine hk_psi_spin_mgga_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,    &
 ! Padded planes in phi_p, phi_m (stride id*n2 + NPAD). 7 December 2026. JLM+claude
 ! z-first order, the four transforms separately with the Cholesky components
 !   of k+G, spin components separately for nsp = 1, 2. 9 December 2026. JLM+claude
+! Chord copies in two contiguous pieces (ifx AVX2 vectorization bug). 10 December 2026. JLM+claude
 
 ! The wave-function coefficients are in the box |k1| <= kd1, |k2| <= kd2,
 ! |k3| <= kd3 of the n1 x n2 x n3 mesh.  z-first order of Goedecker's
@@ -426,10 +427,14 @@ subroutine hk_psi_spin_mgga_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,    &
             do j2 = 1,m2
               i2 = j2 - kd2 - 1
               if(i2 < 0) i2 = i2 + n2
-              do j1 = j1lo(j2),j1hi(j2)
-                i1 = j1 - kd1 - 1
-                if(i1 < 0) i1 = i1 + n1
-                pf(kp + i2*id + i1 + 1) = w(kw + (j2-1)*m1 + j1)
+!             chord in two contiguous pieces, k1 < 0 at the end of the line of pf
+              i1 = kp + i2*id + n1 - kd1
+              do j1 = j1lo(j2),min(j1hi(j2),kd1)
+                pf(i1 + j1) = w(kw + (j2-1)*m1 + j1)
+              enddo
+              i1 = kp + i2*id - kd1
+              do j1 = max(j1lo(j2),kd1+1),j1hi(j2)
+                pf(i1 + j1) = w(kw + (j2-1)*m1 + j1)
               enddo
             enddo
 
@@ -461,10 +466,13 @@ subroutine hk_psi_spin_mgga_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,    &
             do j2 = 1,m2
               i2 = j2 - kd2 - 1
               if(i2 < 0) i2 = i2 + n2
-              do j1 = j1lo(j2),j1hi(j2)
-                i1 = j1 - kd1 - 1
-                if(i1 < 0) i1 = i1 + n1
-                w(kw + (j2-1)*m1 + j1) = pf(kp + i2*id + i1 + 1)
+              i1 = kp + i2*id + n1 - kd1
+              do j1 = j1lo(j2),min(j1hi(j2),kd1)
+                w(kw + (j2-1)*m1 + j1) = pf(i1 + j1)
+              enddo
+              i1 = kp + i2*id - kd1
+              do j1 = max(j1lo(j2),kd1+1),j1hi(j2)
+                w(kw + (j2-1)*m1 + j1) = pf(i1 + j1)
               enddo
             enddo
           enddo
