@@ -18,7 +18,7 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         9 December 2026.
+!>  \date         9 December 2026. 10 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine hk_psi_zf_lots(mtxd, isort, kgv, n3, kd1, kd2, nthr, lot,     &
@@ -26,6 +26,7 @@ subroutine hk_psi_zf_lots(mtxd, isort, kgv, n3, kd1, kd2, nthr, lot,     &
     mxddim, mxdgve, mxdlot)
 
 ! Written 9 December 2026. claude
+! Passes over the coefficients in parallel (counting sort by thread). 10 December 2026. JLM+claude
 
 ! The box is j1 = k1 + kd1 + 1 = 1, ..., 2*kd1+1 and j2 = k2 + kd2 + 1 =
 ! 1, ..., 2*kd2+1.  The chord of row j2 is the range j1lo(j2), j1hi(j2)
@@ -37,6 +38,9 @@ subroutine hk_psi_zf_lots(mtxd, isort, kgv, n3, kd1, kd2, nthr, lot,     &
 ! of the work array zw(lot,n3) of the z transforms.
 ! On input lot is the largest number of columns of a lot.  It is reduced
 ! when there are not enough columns for 4 lots per thread.
+! The passes over the coefficients are done in parallel.  Each thread
+! takes a contiguous part of 1, ..., mtxd and counts the coefficients of
+! each lot in it, so the positions in lperm keep the serial order.
 
   implicit none
 
@@ -72,28 +76,53 @@ subroutine hk_psi_zf_lots(mtxd, isort, kgv, n3, kd1, kd2, nthr, lot,     &
 ! local allocatable arrays
 
   integer, allocatable               ::  lotof(:,:)                      !  lot of column (j1,j2)
-  integer, allocatable               ::  ifill(:)                        !  next free position in lperm for lot il
+  integer, allocatable               ::  ifill(:,:)                      !  coefficients of lot il in the part of thread it, then next free position in lperm
 
 ! local variables
 
   integer       ::  m1, m2                                               !  box sizes
   integer       ::  ncol                                                 !  number of columns with coefficients
   integer       ::  it, k3
+  integer       ::  nt, ith                                              !  number of threads, thread (1, ..., nt)
+  integer       ::  ilo, ihi                                             !  part of thread ith
+  integer       ::  m, nc
 
 ! counters
 
-  integer       ::  i, il, j, j1, j2
+  integer       ::  i, il, j, j1, j2, jt
+
+!$ integer, external   ::  omp_get_num_threads, omp_get_thread_num
 
 
   m1 = 2*kd1 + 1
   m2 = 2*kd2 + 1
 
-! chords
-
   do j2 = 1,m2
     j1lo(j2) = m1 + 1
     j1hi(j2) = 0
   enddo
+
+  allocate(lotof(m1,m2))
+
+! one thread below about 500 coefficients per thread (starting the
+! threads and the barriers cost a few microseconds)
+
+!$omp parallel if(mtxd > 500*nthr) default(shared)                       &
+!$omp& private(i, il, j, j1, j2, jt, it, k3, ith, ilo, ihi, m, nc)
+
+!$omp single
+  nt = 1
+!$ nt = omp_get_num_threads()
+!$omp end single
+
+  ith = 1
+!$ ith = omp_get_thread_num() + 1
+  ilo = ((ith-1)*mtxd) / nt + 1
+  ihi = (ith*mtxd) / nt
+
+! chords
+
+!$omp do schedule(static) reduction(min:j1lo) reduction(max:j1hi)
   do i = 1,mtxd
     it = isort(i)
     j1 = kgv(1,it) + kd1 + 1
@@ -101,6 +130,9 @@ subroutine hk_psi_zf_lots(mtxd, isort, kgv, n3, kd1, kd2, nthr, lot,     &
     if(j1 < j1lo(j2)) j1lo(j2) = j1
     if(j1 > j1hi(j2)) j1hi(j2) = j1
   enddo
+!$omp end do
+
+!$omp single
 
   ncol = 0
   do j2 = 1,m2
@@ -113,8 +145,6 @@ subroutine hk_psi_zf_lots(mtxd, isort, kgv, n3, kd1, kd2, nthr, lot,     &
   if(ncol < 4*nthr*lot) lot = max(1, ncol/(4*nthr))
 
 ! lots
-
-  allocate(lotof(m1,m2))
 
   nlot = 0
   do j2 = 1,m2
@@ -137,36 +167,54 @@ subroutine hk_psi_zf_lots(mtxd, isort, kgv, n3, kd1, kd2, nthr, lot,     &
     enddo
   enddo
 
-! coefficients ordered by lot
+! columns 16 integers apart, no cache line shared by two threads
 
-  do il = 1,nlot+1
-    lstart(il) = 0
+  allocate(ifill(nlot+16,nt))
+
+!$omp end single
+
+! coefficients of each lot in the part of thread ith
+
+  do il = 1,nlot
+    ifill(il,ith) = 0
   enddo
-  do i = 1,mtxd
+  do i = ilo,ihi
     it = isort(i)
     il = lotof(kgv(1,it)+kd1+1, kgv(2,it)+kd2+1)
-    lstart(il+1) = lstart(il+1) + 1
-  enddo
-  lstart(1) = 1
-  do il = 1,nlot
-    lstart(il+1) = lstart(il+1) + lstart(il)
+    ifill(il,ith) = ifill(il,ith) + 1
   enddo
 
-  allocate(ifill(nlot))
+!$omp barrier
 
+! first position of each lot, and of each part in it
+
+!$omp single
+  m = 1
   do il = 1,nlot
-    ifill(il) = lstart(il)
+    lstart(il) = m
+    do jt = 1,nt
+      nc = ifill(il,jt)
+      ifill(il,jt) = m
+      m = m + nc
+    enddo
   enddo
-  do i = 1,mtxd
+  lstart(nlot+1) = m
+!$omp end single
+
+! coefficients ordered by lot
+
+  do i = ilo,ihi
     it = isort(i)
     j1 = kgv(1,it) + kd1 + 1
     il = lotof(j1, kgv(2,it)+kd2+1)
     k3 = kgv(3,it)
     if(k3 < 0) k3 = k3 + n3
-    lperm(ifill(il)) = i
-    lpos(ifill(il)) = j1 - lotj1(il) + 1 + lot*k3
-    ifill(il) = ifill(il) + 1
+    lperm(ifill(il,ith)) = i
+    lpos(ifill(il,ith)) = j1 - lotj1(il) + 1 + lot*k3
+    ifill(il,ith) = ifill(il,ith) + 1
   enddo
+
+!$omp end parallel
 
   deallocate(lotof)
   deallocate(ifill)

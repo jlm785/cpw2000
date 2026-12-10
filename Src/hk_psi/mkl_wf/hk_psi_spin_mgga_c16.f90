@@ -44,27 +44,32 @@ subroutine hk_psi_spin_mgga_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,    &
 ! z-first order, the four transforms separately with the Cholesky components
 !   of k+G, spin components separately for nsp = 1, 2. 9 December 2026. JLM+claude
 ! Chord copies in two contiguous pieces (ifx AVX2 vectorization bug). 10 December 2026. JLM+claude
+! The four components and both spins together in each step, 3 barriers
+!   per band. 10 December 2026. JLM+claude
 
 ! The wave-function coefficients are in the box |k1| <= kd1, |k2| <= kd2,
-! |k3| <= kd3 of the n1 x n2 x n3 mesh.  z-first order of Goedecker's
-! applypot (as abinit fftrisc), as in hk_psi_c16, for each pass:
+! |k3| <= kd3 of the n1 x n2 x n3 mesh.  As bdot is constant, the V term
+! and the three T terms (jc = 0, 1, 2, 3) are independent.  Each of them
+! and each spin component has its compact array w (eight in all), and
+! they go together through each step of the z-first order of Goedecker's
+! applypot (as abinit fftrisc, as in hk_psi_c16), so there are three
+! barriers per band:
 !   a) the columns (fixed k1, k2) with coefficients, in lots of at most
-!      lot consecutive k1 of the same k2 (hk_psi_zf_lots): coefficients
-!      into the private work array zw(lot,n3), z transforms, stored in
-!      the compact array w(j1,j2,k3) (box 2*kd1+1 x 2*kd2+1 x n3, only
-!      the chords with coefficients are used);
-!   b) for each plane k3, the chords of w into the private plane pf
-!      (id x n2), x transforms of the 2*kd2+1 lines of the box, y
-!      transforms, product with the potential (hk_psi_zf_spin_v), y and
+!      lot consecutive k1 of the same k2 (hk_psi_zf_lots): for each lot,
+!      term and spin, coefficients into the private work array
+!      zw(lot,n3), z transforms, stored in the compact array w(j1,j2,k3)
+!      of the term and spin (box 2*kd1+1 x 2*kd2+1 x n3, only the chords
+!      with coefficients are used);
+!   b) for each plane k3, term and pass, the chords of w into the private
+!      plane pf (id x n2), x transforms of the 2*kd2+1 lines of the box,
+!      y transforms, product with the potential (hk_psi_zf_spin_v), y and
 !      x transforms back, chords back into w;
-!   c) for each lot, w into zw, z transforms back, into hpsi_sp.
-! As bdot is constant, the V term and the three T terms (c = 1,2,3) are
-! independent, each done with these passes.
+!   c) for each lot, the eight w into zw, z transforms back, into hpsi_sp.
 ! For nsp = 1, 2 the potential is diagonal in spin, and the two spin
-! components are separate passes (one w and one pf).  For nsp = 4 the
-! 2x2 potential mixes them at each point, and both are in the same pass
-! (two w, two pf).  One parallel region for all bands, MKL is called
-! inside it (one descriptor shared by the threads, DFTI_THREAD_LIMIT = 1).
+! components are separate passes in b) (one pf).  For nsp = 4 the 2x2
+! potential mixes them at each point, and both are in the same pass (two
+! pf).  One parallel region for all bands, MKL is called inside it (one
+! descriptor shared by the threads, DFTI_THREAD_LIMIT = 1).
 
   use mkl_dfti
 
@@ -113,7 +118,7 @@ subroutine hk_psi_spin_mgga_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,    &
 ! local allocatable arrays
 
   real(REAL64),allocatable     ::  qc(:,:)                               !  Cholesky components of k+G, qc = L^T q
-  complex(REAL64),allocatable  ::  w(:)                                  !  compact arrays (j1,j2,k3) of the nw spin components, z transforms of the columns
+  complex(REAL64),allocatable  ::  w(:)                                  !  compact arrays (j1,j2,k3) of the 4 terms and 2 spins, z transforms of the columns
   complex(REAL64),allocatable  ::  zw(:)                                 !  work array (lot,n3) of the z transforms of a lot, private
   complex(REAL64),allocatable  ::  pf(:)                                 !  work planes (id*n2,nw), private
 
@@ -144,7 +149,8 @@ subroutine hk_psi_spin_mgga_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,    &
   integer         ::  nw                                                 !  spin components in a pass (2 for nsp = 4, 1 otherwise)
   integer         ::  is                                                 !  first spin component of the pass
   integer         ::  isp                                                !  spin component (1 up, 2 down)
-  integer         ::  kc                                                 !  offset of a spin component in w
+  integer         ::  ncw                                                !  size of one compact array
+  integer         ::  npass                                              !  passes of a plane in b), 4*(3-nw)
   integer         ::  kp                                                 !  offset of a spin component in pf
 
   integer         ::  status, istat
@@ -171,7 +177,7 @@ subroutine hk_psi_spin_mgga_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,    &
 
 ! counters
 
-  integer   ::   i, k, l, m, n, il, ic, jc, j1, j2, i1, i2, k1, k2, k3
+  integer   ::   i, k, l, m, n, il, ic, jc, j1, j2, i1, i2, k1, k2, k3, kk
 
 ! external
 
@@ -301,7 +307,9 @@ subroutine hk_psi_spin_mgga_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,    &
       nlot, j1lo, j1hi, lotj1, lotj2, lotnl, lstart, lperm, lpos,        &
       mxddim, mxdgve, mxdlot)
 
-  allocate(w(mpl*n3*nw))
+  ncw = mpl*n3
+  npass = 4*(3-nw)
+  allocate(w(8*ncw))
 
 ! prepare FFT
 
@@ -363,7 +371,7 @@ subroutine hk_psi_spin_mgga_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,    &
 ! local potential, vtau term and kinetic energy
 
 !$omp parallel default(shared)                                           &
-!$omp& private(n, jc, is, ic, isp, il, nl, jw, kw, kv, kc, kp,           &
+!$omp& private(n, jc, is, ic, isp, il, nl, jw, kw, kv, kp, kk,           &
 !$omp&         i, k, l, m, j1, j2, i1, i2, status, zw, pf)
 
   allocate(zw(lot*n3))
@@ -372,152 +380,147 @@ subroutine hk_psi_spin_mgga_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,    &
   do n = 1,neig
 
 !   jc = 0: V psi,  jc = 1,2,3: 1/2 qc_jc FFT[ T FFT^-1[ qc_jc psi ] ]
+!   term jc and spin isp in the compact array at offset (2*jc+isp-1)*ncw of w
 
-    do jc = 0,3
-
-!   nsp = 1, 2: the two spin components separately (is = 1, 2),
-!   nsp = 4: both together (is = 1)
-
-      do is = 1,3-nw
-
-!     a) z transforms of the columns, lot by lot, into w
+!   a) z transforms of the columns, lot by lot, into w
 
 !$omp do schedule(dynamic)
-        do il = 1,nlot
-          nl = lotnl(il)
-          jw = lotj1(il) - 1 + (lotj2(il)-1)*m1
-          do ic = 1,nw
-            isp = is + ic - 1
-            kc = (ic-1)*mpl*n3
-            do i = 1,lot*n3
-              zw(i) = C_ZERO
+    do il = 1,nlot
+      nl = lotnl(il)
+      do jc = 0,3
+        do isp = 1,2
+          jw = (2*jc+isp-1)*ncw + lotj1(il) - 1 + (lotj2(il)-1)*m1
+          do i = 1,lot*n3
+            zw(i) = C_ZERO
+          enddo
+          if(jc == 0) then
+            do m = lstart(il),lstart(il+1)-1
+              zw(lpos(m)) = psi_sp(2*lperm(m)-2+isp,n)
             enddo
-            if(jc == 0) then
-              do m = lstart(il),lstart(il+1)-1
-                zw(lpos(m)) = psi_sp(2*lperm(m)-2+isp,n)
-              enddo
-            else
-              do m = lstart(il),lstart(il+1)-1
-                i = lperm(m)
-                zw(lpos(m)) = qc(jc,i)*psi_sp(2*i-2+isp,n)
-              enddo
-            endif
-            status = dfti_compute_backward_z(planz, zw)
-            do k = 1,n3
-              kw = kc + jw + (k-1)*mpl
-              do l = 1,nl
-                w(kw+l) = zw(l + (k-1)*lot)
-              enddo
+          else
+            do m = lstart(il),lstart(il+1)-1
+              i = lperm(m)
+              zw(lpos(m)) = qc(jc,i)*psi_sp(2*i-2+isp,n)
+            enddo
+          endif
+          status = dfti_compute_backward_z(planz, zw)
+          do k = 1,n3
+            kw = jw + (k-1)*mpl
+            do l = 1,nl
+              w(kw+l) = zw(l + (k-1)*lot)
             enddo
           enddo
         enddo
+      enddo
+    enddo
 !$omp end do
 
-!     b) for each plane, x and y transforms to real space, product with
-!     the potential, y and x transforms to reciprocal space
+!   b) for each plane, term and pass (nsp = 1, 2: the two spin components
+!   separately, is = 1, 2; nsp = 4: both together, is = 1), x and y
+!   transforms to real space, product with the potential, y and x
+!   transforms to reciprocal space
 
 !$omp do schedule(static)
-        do k = 1,n3
-          do ic = 1,nw
-            kw = (ic-1)*mpl*n3 + (k-1)*mpl
-            kp = (ic-1)*id*n2
-            do i = kp+1,kp+id*n2
-              pf(i) = C_ZERO
-            enddo
-            do j2 = 1,m2
-              i2 = j2 - kd2 - 1
-              if(i2 < 0) i2 = i2 + n2
-!             chord in two contiguous pieces, k1 < 0 at the end of the line of pf
-              i1 = kp + i2*id + n1 - kd1
-              do j1 = j1lo(j2),min(j1hi(j2),kd1)
-                pf(i1 + j1) = w(kw + (j2-1)*m1 + j1)
-              enddo
-              i1 = kp + i2*id - kd1
-              do j1 = max(j1lo(j2),kd1+1),j1hi(j2)
-                pf(i1 + j1) = w(kw + (j2-1)*m1 + j1)
-              enddo
-            enddo
-
-            status = dfti_compute_backward_z(planx1, pf(kp+1))
-            if(kd2 > 0) status = dfti_compute_backward_z(planx2, pf(kp+(n2-kd2)*id+1))
-            status = dfti_compute_backward_z(plany, pf(kp+1))
-
+    do kk = 1,npass*n3
+      k = (kk-1)/npass + 1
+      jc = (kk - 1 - (k-1)*npass) / (3-nw)
+      is = kk - (k-1)*npass - jc*(3-nw)
+      do ic = 1,nw
+        kw = (2*jc+is+ic-2)*ncw + (k-1)*mpl
+        kp = (ic-1)*id*n2
+        do i = kp+1,kp+id*n2
+          pf(i) = C_ZERO
+        enddo
+        do j2 = 1,m2
+          i2 = j2 - kd2 - 1
+          if(i2 < 0) i2 = i2 + n2
+!         chord in two contiguous pieces, k1 < 0 at the end of the line of pf
+          i1 = kp + i2*id + n1 - kd1
+          do j1 = j1lo(j2),min(j1hi(j2),kd1)
+            pf(i1 + j1) = w(kw + (j2-1)*m1 + j1)
           enddo
-
-
-          kv = (k-1)*id*n2
-          if(jc == 0) then
-            call hk_psi_zf_spin_v(nsp, is, id*n2, pf, kv, vscr_sp,         &
-                mxdscr, mxdnsp)
-          else
-            call hk_psi_zf_spin_v(nsp, is, id*n2, pf, kv, vtau_sp,         &
-                mxdscr, mxdnsp)
-          endif
-
-
-          do ic = 1,nw
-            kw = (ic-1)*mpl*n3 + (k-1)*mpl
-            kp = (ic-1)*id*n2
-
-            status = dfti_compute_forward_z(plany, pf(kp+1))
-            status = dfti_compute_forward_z(planx1, pf(kp+1))
-            if(kd2 > 0) status = dfti_compute_forward_z(planx2, pf(kp+(n2-kd2)*id+1))
-
-            do j2 = 1,m2
-              i2 = j2 - kd2 - 1
-              if(i2 < 0) i2 = i2 + n2
-              i1 = kp + i2*id + n1 - kd1
-              do j1 = j1lo(j2),min(j1hi(j2),kd1)
-                w(kw + (j2-1)*m1 + j1) = pf(i1 + j1)
-              enddo
-              i1 = kp + i2*id - kd1
-              do j1 = max(j1lo(j2),kd1+1),j1hi(j2)
-                w(kw + (j2-1)*m1 + j1) = pf(i1 + j1)
-              enddo
-            enddo
+          i1 = kp + i2*id - kd1
+          do j1 = max(j1lo(j2),kd1+1),j1hi(j2)
+            pf(i1 + j1) = w(kw + (j2-1)*m1 + j1)
           enddo
         enddo
-!$omp end do
 
-!     c) z transforms back, lot by lot, into hpsi_sp
-
-!$omp do schedule(dynamic)
-        do il = 1,nlot
-          nl = lotnl(il)
-          jw = lotj1(il) - 1 + (lotj2(il)-1)*m1
-          do ic = 1,nw
-            isp = is + ic - 1
-            kc = (ic-1)*mpl*n3
-            if(nl < lot) then
-              do i = 1,lot*n3
-                zw(i) = C_ZERO
-              enddo
-            endif
-            do k = 1,n3
-              kw = kc + jw + (k-1)*mpl
-              do l = 1,nl
-                zw(l + (k-1)*lot) = w(kw+l)
-              enddo
-            enddo
-            status = dfti_compute_forward_z(planz, zw)
-            if(jc == 0) then
-              do m = lstart(il),lstart(il+1)-1
-                i = lperm(m)
-                hpsi_sp(2*i-2+isp,n) = zw(lpos(m)) + ekpg(i)*psi_sp(2*i-2+isp,n)
-              enddo
-            else
-              do m = lstart(il),lstart(il+1)-1
-                i = lperm(m)
-                hpsi_sp(2*i-2+isp,n) = hpsi_sp(2*i-2+isp,n) + (UM/2)*qc(jc,i)*zw(lpos(m))
-              enddo
-            endif
-          enddo
-        enddo
-!$omp end do
+        status = dfti_compute_backward_z(planx1, pf(kp+1))
+        if(kd2 > 0) status = dfti_compute_backward_z(planx2, pf(kp+(n2-kd2)*id+1))
+        status = dfti_compute_backward_z(plany, pf(kp+1))
 
       enddo
 
+
+      kv = (k-1)*id*n2
+      if(jc == 0) then
+        call hk_psi_zf_spin_v(nsp, is, id*n2, pf, kv, vscr_sp,           &
+            mxdscr, mxdnsp)
+      else
+        call hk_psi_zf_spin_v(nsp, is, id*n2, pf, kv, vtau_sp,           &
+            mxdscr, mxdnsp)
+      endif
+
+
+      do ic = 1,nw
+        kw = (2*jc+is+ic-2)*ncw + (k-1)*mpl
+        kp = (ic-1)*id*n2
+
+        status = dfti_compute_forward_z(plany, pf(kp+1))
+        status = dfti_compute_forward_z(planx1, pf(kp+1))
+        if(kd2 > 0) status = dfti_compute_forward_z(planx2, pf(kp+(n2-kd2)*id+1))
+
+        do j2 = 1,m2
+          i2 = j2 - kd2 - 1
+          if(i2 < 0) i2 = i2 + n2
+          i1 = kp + i2*id + n1 - kd1
+          do j1 = j1lo(j2),min(j1hi(j2),kd1)
+            w(kw + (j2-1)*m1 + j1) = pf(i1 + j1)
+          enddo
+          i1 = kp + i2*id - kd1
+          do j1 = max(j1lo(j2),kd1+1),j1hi(j2)
+            w(kw + (j2-1)*m1 + j1) = pf(i1 + j1)
+          enddo
+        enddo
+      enddo
     enddo
+!$omp end do
+
+!   c) z transforms back, lot by lot, into hpsi_sp
+
+!$omp do schedule(dynamic)
+    do il = 1,nlot
+      nl = lotnl(il)
+      do jc = 0,3
+        do isp = 1,2
+          jw = (2*jc+isp-1)*ncw + lotj1(il) - 1 + (lotj2(il)-1)*m1
+          if(nl < lot) then
+            do i = 1,lot*n3
+              zw(i) = C_ZERO
+            enddo
+          endif
+          do k = 1,n3
+            kw = jw + (k-1)*mpl
+            do l = 1,nl
+              zw(l + (k-1)*lot) = w(kw+l)
+            enddo
+          enddo
+          status = dfti_compute_forward_z(planz, zw)
+          if(jc == 0) then
+            do m = lstart(il),lstart(il+1)-1
+              i = lperm(m)
+              hpsi_sp(2*i-2+isp,n) = zw(lpos(m)) + ekpg(i)*psi_sp(2*i-2+isp,n)
+            enddo
+          else
+            do m = lstart(il),lstart(il+1)-1
+              i = lperm(m)
+              hpsi_sp(2*i-2+isp,n) = hpsi_sp(2*i-2+isp,n) + (UM/2)*qc(jc,i)*zw(lpos(m))
+            enddo
+          endif
+        enddo
+      enddo
+    enddo
+!$omp end do
 
 !   end of loop over eigenvectors
 

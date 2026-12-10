@@ -45,28 +45,31 @@ subroutine hk_psi_mgga_c16(mtxd, neig, psi, hpsi, lnewanl,               &
 ! z-first order (Goedecker's applypot, abinit fftrisc), the four transforms
 !   separately with the Cholesky components of k+G. 9 December 2026. JLM+claude
 ! Chord copies in two contiguous pieces (ifx AVX2 vectorization bug). 10 December 2026. JLM+claude
+! The four components together in each step, 3 barriers per band. 10 December 2026. JLM+claude
 
 ! The wave-function coefficients are in the box |k1| <= kd1, |k2| <= kd2,
 ! |k3| <= kd3 of the n1 x n2 x n3 mesh.  As bdot is constant, the vscr
-! term and the three vtau terms (c = 1,2,3) are four independent passes
-! with one array each (the four arrays together are memory bound, about
-! 80 MB for C60 at 36 Ha).  Each pass has the z-first order of
-! Goedecker's applypot (as abinit fftrisc):
+! term and the three vtau terms (c = 1,2,3) are four independent
+! components, jc = 0, 1, 2, 3.  They go together through each step of
+! the z-first order of Goedecker's applypot (as abinit fftrisc), so
+! there are three barriers per band:
 !   a) the columns (fixed k1, k2) with coefficients, in lots of at most
-!      lot consecutive k1 of the same k2 (hk_psi_zf_lots): coefficients
-!      into the private work array zw(lot,n3), z transforms, stored in
-!      the compact array w(j1,j2,k3) (box 2*kd1+1 x 2*kd2+1 x n3, only
-!      the chords with coefficients are used);
-!   b) for each plane k3, the chords of w into the private plane pf
-!      (id x n2), x transforms of the 2*kd2+1 lines of the box, y
-!      transforms, product with the potential, y and x transforms back,
-!      chords back into w;
-!   c) for each lot, w into zw, z transforms back, into hpsi.
-! The full mesh is never stored: w is about a quarter of it and pf (one
-! plane) stays in cache.  One parallel region for all bands, MKL is
-! called inside it (one descriptor shared by the threads,
-! DFTI_THREAD_LIMIT = 1).  vscr and vtau keep the layout of the calling
-! program.
+!      lot consecutive k1 of the same k2 (hk_psi_zf_lots): for each lot
+!      and component, coefficients into the private work array zw(lot,n3),
+!      z transforms, stored in the compact array w(j1,j2,k3,jc) (box
+!      2*kd1+1 x 2*kd2+1 x n3 for each component, only the chords with
+!      coefficients are used);
+!   b) for each plane k3 and component jc, the chords of w into the
+!      private plane pf (id x n2), x transforms of the 2*kd2+1 lines of
+!      the box, y transforms, product with the potential, y and x
+!      transforms back, chords back into w;
+!   c) for each lot, the four components of w into zw, z transforms back,
+!      into hpsi.
+! The full mesh is never stored: w is about a quarter of it for each
+! component and pf (one plane) stays in cache.  One parallel region for
+! all bands, MKL is called inside it (one descriptor shared by the
+! threads, DFTI_THREAD_LIMIT = 1).  vscr and vtau keep the layout of the
+! calling program.
 
   use mkl_dfti
 
@@ -113,7 +116,7 @@ subroutine hk_psi_mgga_c16(mtxd, neig, psi, hpsi, lnewanl,               &
 ! local allocatable arrays
 
   real(REAL64),allocatable     ::  qc(:,:)                               !  Cholesky components of k+G, qc = L^T q
-  complex(REAL64),allocatable  ::  w(:)                                  !  compact array (j1,j2,k3), z transforms of the columns
+  complex(REAL64),allocatable  ::  w(:)                                  !  compact array (j1,j2,k3,jc), z transforms of the columns
   complex(REAL64),allocatable  ::  zw(:)                                 !  work array (lot,n3) of the z transforms of a lot, private
   complex(REAL64),allocatable  ::  pf(:)                                 !  work plane (id,n2), private
 
@@ -141,6 +144,7 @@ subroutine hk_psi_mgga_c16(mtxd, neig, psi, hpsi, lnewanl,               &
   integer         ::  jw                                                 !  offset of a lot in w
   integer         ::  kw                                                 !  offset of a plane in w
   integer         ::  kv                                                 !  offset of a plane in the potentials
+  integer         ::  ncw                                                !  size of one component of w
 
   integer         ::  status, istat
   integer         ::  strides_in(2)
@@ -166,7 +170,7 @@ subroutine hk_psi_mgga_c16(mtxd, neig, psi, hpsi, lnewanl,               &
 
 ! counters
 
-  integer   ::   i, k, l, m, n, il, jc, j1, j2, i1, i2, k1, k2, k3
+  integer   ::   i, k, l, m, n, il, jc, j1, j2, i1, i2, k1, k2, k3, kk
 
 ! external
 
@@ -271,7 +275,8 @@ subroutine hk_psi_mgga_c16(mtxd, neig, psi, hpsi, lnewanl,               &
       nlot, j1lo, j1hi, lotj1, lotj2, lotnl, lstart, lperm, lpos,        &
       mxddim, mxdgve, mxdlot)
 
-  allocate(w(mpl*n3))
+  ncw = mpl*n3
+  allocate(w(4*ncw))
 
 ! prepare FFT
 
@@ -334,7 +339,7 @@ subroutine hk_psi_mgga_c16(mtxd, neig, psi, hpsi, lnewanl,               &
 
 !$omp parallel default(shared)                                           &
 !$omp& private(n, jc, il, nl, jw, kw, kv, i, k, l, m, j1, j2, i1, i2,     &
-!$omp&         status, zw, pf)
+!$omp&         kk, status, zw, pf)
 
   allocate(zw(lot*n3))
   allocate(pf(id*n2))
@@ -343,14 +348,13 @@ subroutine hk_psi_mgga_c16(mtxd, neig, psi, hpsi, lnewanl,               &
 
 !   jc = 0: vscr psi,  jc = 1,2,3: 1/2 qc_jc FFT[ vtau FFT^-1[ qc_jc psi ] ]
 
-    do jc = 0,3
-
 !   a) z transforms of the columns, lot by lot, into w
 
 !$omp do schedule(dynamic)
-      do il = 1,nlot
-        nl = lotnl(il)
-        jw = lotj1(il) - 1 + (lotj2(il)-1)*m1
+    do il = 1,nlot
+      nl = lotnl(il)
+      do jc = 0,3
+        jw = jc*ncw + lotj1(il) - 1 + (lotj2(il)-1)*m1
         do i = 1,lot*n3
           zw(i) = C_ZERO
         enddo
@@ -372,71 +376,75 @@ subroutine hk_psi_mgga_c16(mtxd, neig, psi, hpsi, lnewanl,               &
           enddo
         enddo
       enddo
+    enddo
 !$omp end do
 
-!   b) for each plane, x and y transforms to real space, product with
-!   the potential, y and x transforms to reciprocal space
+!   b) for each plane and component, x and y transforms to real space,
+!   product with the potential, y and x transforms to reciprocal space
 
 !$omp do schedule(static)
-      do k = 1,n3
-        kw = (k-1)*mpl
-        do i = 1,id*n2
-          pf(i) = C_ZERO
+    do kk = 1,4*n3
+      k = (kk-1)/4 + 1
+      jc = kk - 4*k + 3
+      kw = jc*ncw + (k-1)*mpl
+      do i = 1,id*n2
+        pf(i) = C_ZERO
+      enddo
+      do j2 = 1,m2
+        i2 = j2 - kd2 - 1
+        if(i2 < 0) i2 = i2 + n2
+!       chord in two contiguous pieces, k1 < 0 at the end of the line of pf
+        i1 = i2*id + n1 - kd1
+        do j1 = j1lo(j2),min(j1hi(j2),kd1)
+          pf(i1 + j1) = w(kw + (j2-1)*m1 + j1)
         enddo
-        do j2 = 1,m2
-          i2 = j2 - kd2 - 1
-          if(i2 < 0) i2 = i2 + n2
-!         chord in two contiguous pieces, k1 < 0 at the end of the line of pf
-          i1 = i2*id + n1 - kd1
-          do j1 = j1lo(j2),min(j1hi(j2),kd1)
-            pf(i1 + j1) = w(kw + (j2-1)*m1 + j1)
-          enddo
-          i1 = i2*id - kd1
-          do j1 = max(j1lo(j2),kd1+1),j1hi(j2)
-            pf(i1 + j1) = w(kw + (j2-1)*m1 + j1)
-          enddo
-        enddo
-        status = dfti_compute_backward_z(planx1, pf(1))
-        if(kd2 > 0) status = dfti_compute_backward_z(planx2, pf((n2-kd2)*id+1))
-        status = dfti_compute_backward_z(plany, pf(1))
-        kv = (k-1)*id*n2
-
-
-        if(jc == 0) then
-          do i = 1,id*n2
-            pf(i) = vscr(kv+i)*pf(i)
-          enddo
-        else
-          do i = 1,id*n2
-            pf(i) = vtau(kv+i)*pf(i)
-          enddo
-        endif
-
-
-        status = dfti_compute_forward_z(plany, pf(1))
-        status = dfti_compute_forward_z(planx1, pf(1))
-        if(kd2 > 0) status = dfti_compute_forward_z(planx2, pf((n2-kd2)*id+1))
-        do j2 = 1,m2
-          i2 = j2 - kd2 - 1
-          if(i2 < 0) i2 = i2 + n2
-          i1 = i2*id + n1 - kd1
-          do j1 = j1lo(j2),min(j1hi(j2),kd1)
-            w(kw + (j2-1)*m1 + j1) = pf(i1 + j1)
-          enddo
-          i1 = i2*id - kd1
-          do j1 = max(j1lo(j2),kd1+1),j1hi(j2)
-            w(kw + (j2-1)*m1 + j1) = pf(i1 + j1)
-          enddo
+        i1 = i2*id - kd1
+        do j1 = max(j1lo(j2),kd1+1),j1hi(j2)
+          pf(i1 + j1) = w(kw + (j2-1)*m1 + j1)
         enddo
       enddo
+      status = dfti_compute_backward_z(planx1, pf(1))
+      if(kd2 > 0) status = dfti_compute_backward_z(planx2, pf((n2-kd2)*id+1))
+      status = dfti_compute_backward_z(plany, pf(1))
+      kv = (k-1)*id*n2
+
+
+      if(jc == 0) then
+        do i = 1,id*n2
+          pf(i) = vscr(kv+i)*pf(i)
+        enddo
+      else
+        do i = 1,id*n2
+          pf(i) = vtau(kv+i)*pf(i)
+        enddo
+      endif
+
+
+      status = dfti_compute_forward_z(plany, pf(1))
+      status = dfti_compute_forward_z(planx1, pf(1))
+      if(kd2 > 0) status = dfti_compute_forward_z(planx2, pf((n2-kd2)*id+1))
+      do j2 = 1,m2
+        i2 = j2 - kd2 - 1
+        if(i2 < 0) i2 = i2 + n2
+        i1 = i2*id + n1 - kd1
+        do j1 = j1lo(j2),min(j1hi(j2),kd1)
+          w(kw + (j2-1)*m1 + j1) = pf(i1 + j1)
+        enddo
+        i1 = i2*id - kd1
+        do j1 = max(j1lo(j2),kd1+1),j1hi(j2)
+          w(kw + (j2-1)*m1 + j1) = pf(i1 + j1)
+        enddo
+      enddo
+    enddo
 !$omp end do
 
 !   c) z transforms back, lot by lot, into hpsi
 
 !$omp do schedule(dynamic)
-      do il = 1,nlot
-        nl = lotnl(il)
-        jw = lotj1(il) - 1 + (lotj2(il)-1)*m1
+    do il = 1,nlot
+      nl = lotnl(il)
+      do jc = 0,3
+        jw = jc*ncw + lotj1(il) - 1 + (lotj2(il)-1)*m1
         if(nl < lot) then
           do i = 1,lot*n3
             zw(i) = C_ZERO
@@ -461,9 +469,8 @@ subroutine hk_psi_mgga_c16(mtxd, neig, psi, hpsi, lnewanl,               &
           enddo
         endif
       enddo
-!$omp end do
-
     enddo
+!$omp end do
 
 !   end of loop over eigenvectors
 
