@@ -21,19 +21,23 @@ CPU=Intel
 
 ifeq ($(CPU),Intel)
    F77=ifx
-   # F77=ifort
    # F77=gfortran
-   # F77=pgfortran
+   # F77=nvfortran
+   # F77=flang-new
 else
    ifeq ($(CPU),AMD)
       F77=gfortran
       # F77=ifx
-      # F77=ifort
-      # F77=pgfortran
+      # F77=nvfortran
    else
       F77=gfortran
    endif
 endif
+
+
+#   below this point you should have a good reason (fine tune debugging, curiosity) to change
+#   the defaults.  Each compiler has its own section.
+
 
 #   debugging option (true, false).  Use if the code throws a segmentation fault and you
 #   do not feel like migrating to Quantum Espresso...
@@ -43,9 +47,16 @@ DEBUG=false
 # DEBUG=true
 
 
+#   OpenMP parallelization (true, false).  The number of threads is set by the
+#   environment variable OMP_NUM_THREADS (default: all cores).
+#   The debugging executables are serial (remove the DEBUG test to debug with threads).
 
-#   below this point you should have a good reason (fine tune debugging, curiosity) to change
-#   the defaults.  Each compiler has its own section.
+OPENMP=true
+# OPENMP=false
+
+ifeq ($(DEBUG),true)
+   OPENMP=false
+endif
 
 
 #   Where esdf modules can be found
@@ -70,17 +81,9 @@ PRE2008=false
 
 
 
-#  For Intel ifort and ifx compiler:
+#  For Intel ifx compiler:
 
-IFORTX=false
-ifeq ($(F77),ifort)
-   IFORTX=true
-endif
 ifeq ($(F77),ifx)
-  IFORTX=true
-endif
-
-ifeq ($(IFORTX),true)
 
    #   profiling option (-g,empty).  Use it for tunning the code.
 
@@ -117,42 +120,19 @@ ifeq ($(IFORTX),true)
       HKPSI=reference
    endif
 
-   #   Compiling options and libraries.  If compiling for another machine beware of "-xHost"
+   #   Compiling options and libraries.  If compiling for another machine beware of "-xHost",
+   #   for example use -xCORE-AVX2 when cross compiling for an AVX2 machine.
    #   For an old fortran compiler use -mkl instead of -qmkl
 
    # LIBS=-mkl
    LIBS=-qmkl
 
-   #  For Intel ifort compiler:
-
-   ifeq ($(F77),ifort)
-
-      ifeq ($(DEBUG),false)
-         FCOPTS=-xHost -O3 $(PROF) -diag-disable=10448
-         FCOMP=-qopenmp
-         # FCOMP=-openmp
-      else
-         # FCOPTS=-check all -warn all,nodec,interfaces,noexternal -gen-interfaces -traceback -fpe0 -fp-stack-check -g -O0 -diag-disable=10448
-         FCOPTS=-check all -warn all,nodec,interfaces,noexternal -gen-interfaces -traceback -fp-stack-check -g -O0 -diag-disable=10448
-         FCOMP=
-      endif
-
-   endif
-
-   #  For Intel ifx compiler:
-
-   ifeq ($(F77),ifx)
-
-      ifeq ($(DEBUG),false)
-         FCOMP=-qopenmp
-         FCOPTS=-xHost -O3 $(PROF)
-         #  FCOPTS=-xCORE-AVX2 -O3 $(PROF)
-      else
-         FCOMP=
-         # FCOPTS=-check all -warn all,nodec,interfaces,noexternal -gen-interfaces -traceback -fpe0 -g -O0
-         FCOPTS=-check all -warn all,nodec,interfaces,noexternal -gen-interfaces -traceback -g -O0
-      endif
-
+   ifeq ($(DEBUG),false)
+      FCOPTS=-xHost -O3 $(PROF)
+      #  FCOPTS=-xCORE-AVX2 -O3 $(PROF)
+   else
+      # FCOPTS=-check all -warn all,nodec,interfaces,noexternal -gen-interfaces -traceback -fpe0 -g -O0
+      FCOPTS=-check all -warn all,nodec,interfaces,noexternal -gen-interfaces -traceback -g -O0
    endif
 
    FCEXTRA=
@@ -209,7 +189,6 @@ ifeq ($(F77),gfortran)
    ifeq ($(DEBUG),false)
 
       FCOPTS=-fomit-frame-pointer -O3 -mtune=native $(PROF)
-      FCOMP=-fopenmp
       FCEXTRA=-funroll-all-loops -ffast-math
 
       # choose one set of libraries.  openblas seems to be the best
@@ -236,7 +215,6 @@ ifeq ($(F77),gfortran)
 
       # FCOPTS=-g -Wall -fbounds-check -pedantic-errors -ffpe-trap=zero,invalid,overflow,underflow
       FCOPTS=-g -Wall -fbounds-check -pedantic-errors -ffpe-trap=zero,invalid,overflow
-      FCOMP=
       FCEXTRA=
 
       LIBS=
@@ -250,12 +228,13 @@ endif
 
 
 
-#  For portland group pgfortran compiler, it is much less used than the previous, so beware.
+#  For NVIDIA nvfortran compiler (formerly Portland Group pgfortran),
+#  it is much less used than the previous, so beware.
 
 
-ifeq ($(F77),pgfortran)
+ifneq ($(filter $(F77),nvfortran pgfortran),)
 
-   #   Never tried profiling or debugging
+   #   Never tried profiling
 
    PROF=
 
@@ -269,39 +248,103 @@ ifeq ($(F77),pgfortran)
    # MKLEXTRALIB=false
    MKLEXTRALIB=true
 
-   #   Choice of FFT package (ncar/vfft/fftw3/mkldfti).
-   #   Beware of recent implementations of fftw3.   Seems they changed APIs...
+   #   Choice of FFT package (ncar/vfft/fftw3).
 
    FFT=vfft
    # FFT=ncar
    # FFT=fftw3
 
-   #   Choice of hk_psi implementation (reference, mkldfti)
+   #   Choice of hk_psi implementation (reference)
 
    HKPSI=reference
 
-   #   Compiling options and libraries.  Must have the chosen library installed.
+   #   Compiling options and libraries.  The blas and lapack libraries come with the
+   #   NVIDIA HPC SDK.  The OpenMP flag is needed when linking (OpenMP runtime library).
 
-   FCOPTS=-fast
-   FCOMP=
+   ifeq ($(DEBUG),false)
+      FCOPTS=-fast $(PROF)
+   else
+      FCOPTS=-g -O0 -Mbounds -traceback
+   endif
+
+   LIBS=$(FCOMP) -llapack -lblas
+
    FCEXTRA=
-
-   # choose one set of libraries.  openblas seems to be the best.  Check also if flexiblas is available
-
-   # defaults
-   LIBS=-lblas -llapack
-
-   # Maybe could be default
-   # LIBS=-lflexiblas
-
-   # AMD-blis  adjust LIBDIR,  fftw3 has problems...
-   # LIBDIR =/opt/AMD/aocl/aocl-linux-gcc-2.2.0/lib
-   # LIBS=-L$LIBDIR -lflame -lblis
-   # LIBS=-L$LIBDIR -lflame -lblis -lfftw3
-
-
    FCSAFE=-O0
 
 endif
 
 
+
+
+#  For LLVM flang compiler (flang-new before LLVM 20), used to double check the code.
+#  -Ofast (-O3 -ffast-math) may change the results with respect to other compilers.
+
+
+ifneq ($(filter $(F77),flang-new flang),)
+
+   #   Never tried profiling
+
+   PROF=
+
+   #   The next three choices indicate how FFTS and linear algebra are dealt during execution.
+
+   #   indicates if blas and lapack must be compiled (true/false), instead of relying on libraries.
+
+   COMPBLAS=false
+   # COMPBLAS=true
+
+   # MKLEXTRALIB=false
+   MKLEXTRALIB=true
+
+   #   Choice of FFT package (ncar/vfft/fftw3).
+
+   FFT=vfft
+   # FFT=ncar
+   # FFT=fftw3
+
+   #   Choice of hk_psi implementation (reference)
+
+   HKPSI=reference
+
+   #   Compiling options and libraries.  Must have the chosen library installed.
+   #   The OpenMP flag is needed when linking (OpenMP runtime library).
+
+   ifeq ($(DEBUG),false)
+      FCOPTS=-O3 $(PROF)
+   else
+      FCOPTS=-g -O0
+   endif
+
+   # openblas
+   LIBS=$(FCOMP) -lopenblas
+
+   # defaults
+   # LIBS=$(FCOMP) -llapack -lblas
+
+   # with COMPBLAS=true
+   # LIBS=$(FCOMP)
+
+   FCEXTRA=
+   FCSAFE=-O0
+
+endif
+
+
+
+#  OpenMP flag FCOMP.  It is only used for the files with OpenMP directives
+#  (omp, fft/_cfft, hk_psi), see their Makefiles, and in LIBS of nvfortran and
+#  flang when linking the executables (OpenMP runtime library).  Empty if OPENMP=false.
+
+FCOMP=
+ifeq ($(OPENMP),true)
+   ifeq ($(F77),gfortran)
+      FCOMP=-fopenmp
+   else ifneq ($(filter $(F77),flang-new flang),)
+      FCOMP=-fopenmp
+   else ifneq ($(filter $(F77),nvfortran pgfortran),)
+      FCOMP=-mp
+   else ifeq ($(F77),ifx)
+      FCOMP=-qopenmp
+   endif
+endif
