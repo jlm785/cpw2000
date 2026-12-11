@@ -117,7 +117,7 @@ echo ' '
 
 
 
-echo 'checking 08 (VCSLBF)'
+echo 'checking 08 (VCSLBF,NODUAL)'
 
 cp Input/cpw_08.in cpw.in
 ../cpw.exe > pw.out
@@ -134,7 +134,7 @@ echo ' '
 
 
 
-echo 'checking 09 (VCSLBF,FLGKPLUSG)'
+echo 'checking 09 (VCSLBF,FLGKPLUSG,NODUAL)'
 
 cp Input/cpw_09.in cpw.in
 ../cpw.exe > pw.out

@@ -68,8 +68,6 @@ UseSymmetry                   .false.       # .true. , .false.
 
 MD.UseKeatingCorrections      .false.       # .true. , .false. 
 
-#MD.CG.UseFixedkplusG         .true.        # default .true. VCSLBF, EPILBF, .false. others
-
 TypeOfScfDiag                 PW            # PW,AO,AOJC,AOJCPW
 
 DualApproximation             .true.        #  .true. , .false.
@@ -110,6 +108,7 @@ MD.Seed                       76978         #
 #MD.CG.Tolerance         0.0001 'har/bohr'    #
 #MD.CG.StepMax                0.01 bohr       #
 #MD.CG.FixedkplusGTol    0.05 'har/bohr'      #
+#MD.CG.UseFixedkplusG         .true.          # default .true. VCSLBF, EPILBF, .false. others
 
 #%block MD.TargetStress                       #
    0.0 0.0 0.0                                #
