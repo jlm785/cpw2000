@@ -1,3 +1,13 @@
+########################################################################
+#                                                                      #
+#      cpw.in input file for Validation test 02                        #
+#      (MICRO, PBE, AOJCPW, no dual)                                   #
+#                                                                      #
+########################################################################
+
+SystemLabel                   Validation_02
+
+
 #------------------------------------------------
 # Crystal structure
 #------------------------------------------------
@@ -53,31 +63,33 @@ NumberOfEigenStates                  24
 # Active options
 #------------------------------------------------
 
-MD.TypeOfRun                  MICRO        # ONE,EPILBF,MICRO,LANG,LBFSYM,VCSLNG,VCSLBF,RSTRT
+MD.TypeOfRun                  MICRO         # ONE,EPILBF,MICRO,LANG,LBFSYM,VCSLNG,VCSLBF,RSTRT,EPILNG,EOSVOL,EOSEPI
 
 UseSymmetry                   .true.        # .true. , .false. 
 
-MD.UseKeatingCorrections      .false.        # .true. , .false. 
+MD.UseKeatingCorrections      .false.       # .true. , .false. 
 
-TypeOfScfDiag                 AOJCPW            # PW,AO,AOJC,AOJCPW
+TypeOfScfDiag                 AOJCPW        # PW,AO,AOJC,AOJCPW
 
-DualApproximation             .false.         #  .true. , .false.
+DualApproximation             .false.       #  .true. , .false.
 
-XC.Authors                    PBE             # CA, PBE, TBL
+XC.Authors                    PBE           # CA, PBE, TBL, VWN, LAK, BR, TASK, R2SC
 
-Xc.TBL.C                      1.04            # sets Tran-Blaha constant (if negative use calculated)
+Xc.TBL.C                      1.04          # sets Tran-Blaha constant (if negative use calculated)
 
-PrintingLevel                 2              # 1, 2, 3
+PrintingLevel                 2             # 1, 2, 3
 
+PseudoSuffix                  _POTKB_F_lda.DAT # default _POTKB_F.DAT
 
 
 #------------------------------------------------
 # MD Active options
 #------------------------------------------------
 
-MD.NumberOfSteps             4              #
-MD.LengthTimeStep            0.4 fs          #
-MD.Seed                      76978           #
+MD.NumberOfSteps              4             #
+MD.LengthTimeStep             0.4 fs        #
+MD.Seed                       76978         #
+
 
 #------------------------------------------------
 # MD Inactive options
@@ -91,8 +103,10 @@ MD.Seed                      76978           #
 #MD.LengthTimeStep            2.4 fs          #
 #MD.FrictionFracInvTimeStep   20.0            #
 
-#MD.CG.Tolerance         0.0001 'har/bohr'  #
+#MD.CG.Tolerance         0.0001 'har/bohr'    #
 #MD.CG.StepMax                0.01 bohr       #
+#MD.CG.FixedkplusGTol    0.05 'har/bohr'      #
+#MD.CG.UseFixedkplusG         .true.          # default .true. VCSLBF, EPILBF, .false. others
 
 #%block MD.TargetStress                       #
    0.0 0.0 0.0                                #
@@ -102,18 +116,32 @@ MD.Seed                      76978           #
 
 #MD.CellMass                  10.0            #
 #MD.Seed                      76978           #
+#MD.PWCutoffSmearing          0.5 hartree     # default min(0.5, 5% cutoff) VCS*, EPI*, EOS*, 0 others
 
 #------------------------------------------------
 # Electronic Structure Inactive options
 #------------------------------------------------
 
 #MaxSCFIterations             20              #
+#MaxDiagIterations             20             #
 
-#MaxSCFIterations             20              #
-#TypeOfPseudoMixing           BROYD1          # BROYD1, BFGS#
+#MeshCutoff                   0.0 hartree     # xc mesh, <= 0 or absent from pseudopotentials
 
 #ElectronicTemperature        1000 K          #
+
+#TypeOfPotentialMixing        BFGS            # BFGS, BROYD1
+
 #TypeOfPseudopotential        PSEUKB          # PSEUKB
+#PathToPseudos                tmp             #
+#TapeToReadPseudo             40              #
+
+#%block ChoiceOfDefaultAtomicBasisSet         # species index, basis set (default 1)
+     1     1                                  #  Si
+     2     1                                  #  Ge
+#%endblock ChoiceOfDefaultAtomicBasisSet      #
+
+#TapeToSavePsi                10              #
+#PathToSavePsi                tmp             #
 
 #ScfTolerance                 0.00005         #
 #DiagTolerance                0.0001          #

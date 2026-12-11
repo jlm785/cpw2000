@@ -18,7 +18,7 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         27 November 2026, 4 December 2026. 8 December 2026.
+!>  \date         27 November 2026, 11 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
@@ -32,6 +32,8 @@ subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
 ! No ect=: nfac*emax, no stop, warning only if the file has core tau (tauc_q). 7 December 2026. JLM+claude WARNING NEW API
 ! lxcmesh removed, origin of MeshCutoff printed for each file, warning if
 !   MeshCutoff of cpw.in is smaller than an ect=. 8 December 2026. JLM+claude WARNING NEW API
+! Output gives the origin of the xc mesh cutoff (nfac x PWEnergyCutoff, ect= of a file or
+!   extent of the tables), not always "from the pseudopotentials". 11 December 2026. JLM+claude
 
 ! The pseudopotential files (generator atom 6.2.0 and later) suggest
 ! ecb (bands) and ecp (pressure) for the plane-wave cutoff, and
@@ -100,6 +102,7 @@ subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
   integer       ::  jc                                                   !  1 ecb, 2 ecp
   real(REAL64)  ::  elim                                                 !  largest q^2/2 in the tables of all files
   logical       ::  ltauc                                                !  the file has a partial core kinetic energy density
+  character(len=30)  ::  orig                                            !  origin of the cutoff of the xc mesh, for the output
 
 ! parameters
 
@@ -189,9 +192,10 @@ subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
     if(lxclda) nfac = 4
 
     ecutxcmesh = nfac*emax
+    write(orig,'(i2," x PWEnergyCutoff")') nfac
 
     write(io6,*)
-    write(io6,'("   MeshCutoff <= 0 or absent, from the pseudopotentials:")')
+    write(io6,'("   MeshCutoff <= 0 or absent, the largest of:")')
     write(io6,'(8x,i2," x PWEnergyCutoff",14x,f10.2," hartree")') nfac, nfac*emax
 
     if(lxcmgga) then
@@ -200,7 +204,10 @@ subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
 
           write(io6,'(8x,a2,2x,a4,25x,f10.2," hartree")') nameat(nt),      &
                     ECNAME(3), iecut(3,nt)*UM
-          ecutxcmesh = max(ecutxcmesh, iecut(3,nt)*UM)
+          if(iecut(3,nt)*UM > ecutxcmesh) then
+            ecutxcmesh = iecut(3,nt)*UM
+            orig = ECNAME(3)//' of '//nameat(nt)
+          endif
 
         else
 
@@ -233,13 +240,19 @@ subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
            &        "MeshCutoff ",f10.2," is reduced to the extent of ",      &
            &        "the tables ",f10.2," hartree")') ecutxcmesh, elim
         write(io6,*)
-        ecutxcmesh = max(elim, nfac*emax)
+        if(elim > nfac*emax) then
+          ecutxcmesh = elim
+          orig = 'extent of the tables'
+        else
+          ecutxcmesh = nfac*emax
+          write(orig,'(i2," x PWEnergyCutoff")') nfac
+        endif
       endif
     endif
 
     write(io6,*)
     write(io6,'("   Cutoff of the mesh for exchange and correlation ",       &
-       &        f10.2," hartree (from the pseudopotentials)")') ecutxcmesh
+       &        f10.2," hartree (",a,")")') ecutxcmesh, trim(adjustl(orig))
     write(io6,*)
 
   else
