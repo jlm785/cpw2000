@@ -16,7 +16,7 @@ echo 'Testing band structure full PW diagonalization (21)'
 sleep 0.2
 
 echo ' '
-python3 compare_pp.py band_so.agr Output/band_21_so.agr
+python3 compare_pp.py band_so.agr Output/band_21_so.agr 26
 echo ' '
 
 mv band_so.agr band_21_so.agr
@@ -29,6 +29,8 @@ echo '  '
 
 
 
+cp Input/band_lines_fcc_15.dat BAND_LINES.DAT
+
 echo 'Testing band structure in LK basis (single k-point (22)'
 
 ../cpw_post_process.exe < Input/replay_22.dat > pw_pp_22.out
@@ -36,7 +38,7 @@ echo 'Testing band structure in LK basis (single k-point (22)'
 sleep 0.2
 
 echo ' '
-python3 compare_pp.py band_so_lk.agr Output/band_22_so_lk.agr
+python3 compare_pp.py band_so_lk.agr Output/band_22_so_lk.agr 26
 echo ' '
 
 mv band_so_lk.agr band_22_so_lk.agr
@@ -56,7 +58,7 @@ echo 'Testing band structure in k.p (23)'
 sleep 0.2
 
 echo ' '
-python3 compare_pp.py band_so_kp.agr Output/band_23_so_kp.agr
+python3 compare_pp.py band_so_kp.agr Output/band_23_so_kp.agr 26
 echo ' '
 
 mv band_so_kp.agr band_23_so_kp.agr
@@ -71,6 +73,8 @@ echo '  '
 
 
 
+cp Input/band_lines_fcc.dat BAND_LINES.DAT
+
 echo 'Testing band structure in 2 point LK interpolation (24)'
 
 ../cpw_post_process.exe < Input/replay_24.dat > pw_pp_24.out
@@ -78,7 +82,7 @@ echo 'Testing band structure in 2 point LK interpolation (24)'
 sleep 0.2
 
 echo ' '
-python3 compare_pp.py band_lk_int_so.agr Output/band_24_lk_int_so.agr
+python3 compare_pp.py band_lk_int_so.agr Output/band_24_lk_int_so.agr 26
 echo ' '
 
 mv band_lk_int_so.agr band_24_lk_int_so.agr
@@ -96,7 +100,7 @@ echo 'Testing band structure with full diagonalization and (fake) unfolding (25)
 sleep 0.2
 
 echo ' '
-python3 compare_pp.py band_so.agr Output/band_25_so_unfold.agr
+python3 compare_pp.py band_so.agr Output/band_25_so_unfold.agr 26
 echo ' '
 
 mv band_so.agr band_25_so_unfold.agr
@@ -116,7 +120,7 @@ echo 'Creating file for later plotting with atomic orbital info (26)'
 sleep 0.2
 
 echo ' '
-python3 compare_pp.py band_fld_ref_so.agr Output/band_26_fld_ref_so.agr
+python3 compare_pp.py band_fld_ref_so.agr Output/band_26_fld_ref_so.agr 26
 echo ' '
 
 mv band_fld_ref_so.agr band_26_fld_ref_so.agr
@@ -137,7 +141,7 @@ echo 'Testing band structure with LK interpolation and (fake) unfolding (27)'
 sleep 0.2
 
 echo ' '
-python3 compare_pp.py band_so.agr Output/band_27_so.agr
+python3 compare_pp.py band_so.agr Output/band_27_so.agr 26
 echo ' '
 
 mv band_so.agr band_27_so.agr

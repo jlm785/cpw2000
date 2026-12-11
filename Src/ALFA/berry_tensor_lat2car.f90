@@ -14,13 +14,21 @@
 !>  Converts a tensor of the Berry type from lattice to cartesian
 !>
 !>  \author       Jose Luis Martins
-!>  \version      5.11
-!>  \date         24 January 2023, 6 April 2024.
+!>  \version      5.13
+!>  \date         6 April 2024, 11 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine berry_tensor_lat2car(adot, t_lat, t_car, levdegnl, mxddeg)
 
 ! adapted from berry_pseudovec_lat2car, 6 April 2024.  JLM
+! Loop nest as two 3x3 products with a temporary. 11 December 2026. JLM+claude
+
+
+! ifx 2026.2.1 compiled the former six-deep loop nest in one of two ways,
+!   depending on its own memory layout (address randomization), with
+!   different summation and FMA orders, so the result changed in the last
+!   bits from one compilation to the next.  The two 3x3 products compile
+!   to the same object every time.
 
 
   implicit none
@@ -44,31 +52,33 @@ subroutine berry_tensor_lat2car(adot, t_lat, t_car, levdegnl, mxddeg)
 
   real(REAL64)      ::  avec(3,3)           !  primitive lattice vectors
   real(REAL64)      ::  bvec(3,3)           !  reciprocal primitive lattice vectors
+  real(REAL64)      ::  tmp(3,3)            !  avec . t_lat for one pair of levels
 
 ! constants
 
-  real(REAL64), parameter     ::  ZERO = 0.0_REAL64
   real(REAL64), parameter     ::  PI = 3.14159265358979323846_REAL64
 
 ! counters
 
-  integer    ::  i, j, k1, k2, n1, n2
+  integer    ::  j, k1, k2, n1, n2
 
 
   call adot_to_avec_sym(adot, avec, bvec)
 
-  do n1 = 1,levdegnl
   do n2 = 1,levdegnl
+  do n1 = 1,levdegnl
 
+    do j = 1,3
     do k1 = 1,3
+      tmp(k1,j) = avec(k1,1)*t_lat(n1,n2,1,j) + avec(k1,2)*t_lat(n1,n2,2,j) +   &
+                  avec(k1,3)*t_lat(n1,n2,3,j)
+    enddo
+    enddo
+
     do k2 = 1,3
-      t_car(n1,n2,k1,k2) = ZERO
-      do j = 1,3
-      do i = 1,3
-        t_car(n1,n2,k1,k2) = t_car(n1,n2,k1,k2) + avec(k1,i)*t_lat(n1,n2,i,j)*avec(k2,j)
-      enddo
-      enddo
-      t_car(n1,n2,k1,k2) = t_car(n1,n2,k1,k2) / (4*PI*PI)
+    do k1 = 1,3
+      t_car(n1,n2,k1,k2) = (tmp(k1,1)*avec(k2,1) + tmp(k1,2)*avec(k2,2) +       &
+                            tmp(k1,3)*avec(k2,3)) / (4*PI*PI)
     enddo
     enddo
 
