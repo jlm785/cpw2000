@@ -17,7 +17,7 @@
 !>
 !>  \author       Jose Luis Martins, Carlos Loia Reis
 !>  \version      5.13
-!>  \date         November 2018. 20 October 2020.
+!>  \date         November 2018. 20 October 2020, 11 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine dosf_lin_one(nx, egrid, fkgrid, nhist, ehist, dhist,          &
@@ -27,6 +27,7 @@ subroutine dosf_lin_one(nx, egrid, fkgrid, nhist, ehist, dhist,          &
 ! Written November 2018.
 ! Modified, documentation, 19 September 2020. JLM
 ! Modified, iband, 20 October 2020. JLM
+! use dhist_loc. LLVM 18.3 does not have reduce. 11 December 2026. JLM
 
   implicit none
 
@@ -51,9 +52,10 @@ subroutine dosf_lin_one(nx, egrid, fkgrid, nhist, ehist, dhist,          &
 
   real(REAL64), intent(out)       ::  dhist(nhist)                       !<  histogram "dos*fk"
 
-! local variables
+! local allocatable arrays
 
   real(REAL64), allocatable  ::  ec(:), Fkc(:)                                        !  energies at corner of cube
+  real(REAL64), allocatable  ::  dhist_loc(:)
 
 ! constants
 
@@ -76,8 +78,12 @@ subroutine dosf_lin_one(nx, egrid, fkgrid, nhist, ehist, dhist,          &
 
   dhist(:) = ZERO
 
-!$omp   parallel do default(shared) private(i1,i2,i3,ip1,ip2,ip3,j,ec,Fkc)   &
-!$omp&  reduction(+:dhist)
+!$omp   parallel default(shared) private(i1,i2,i3,ip1,ip2,ip3,j,ec,Fkc,dhist_loc)
+
+  allocate(dhist_loc(nhist))
+  dhist_loc(:) = ZERO
+
+!$omp do
   do i3 = 1,nx(3)-ilast
   do i2 = 1,nx(2)-ilast
   do i1 = 1,nx(1)-ilast
@@ -115,7 +121,15 @@ subroutine dosf_lin_one(nx, egrid, fkgrid, nhist, ehist, dhist,          &
   enddo
   enddo
   enddo
-!$omp end parallel do
+!$omp end do
+
+!$omp critical
+  dhist(:) = dhist(:) + dhist_loc(:)
+!$omp end critical
+
+  deallocate(dhist_loc)
+
+!$omp end parallel
 
   do j = 1,nhist
     dhist(j) = ispin*dhist(j)

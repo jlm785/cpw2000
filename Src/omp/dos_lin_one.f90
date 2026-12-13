@@ -17,7 +17,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         19 November2013, 8 December 2026.
+!>  \date         19 November2013, 11 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine dos_lin_one(nx, egrid, nhist, ehist, dhist, chist,            &
@@ -27,6 +27,8 @@ subroutine dos_lin_one(nx, egrid, nhist, ehist, dhist, chist,            &
 ! Modified, documentation, 19 September 2020. JLM
 ! Modified to do one band at a time, efficient idos, 18 October 2020. JLM
 ! Removed chlow. 8 December 2026. JLM
+! use chist_loc, dhist_loc. LLVM 18.3 does not have reduce. 11 December 2026. JLM
+
 
   implicit none
 
@@ -50,6 +52,10 @@ subroutine dos_lin_one(nx, egrid, nhist, ehist, dhist, chist,            &
 
   real(REAL64), intent(out)             ::  dhist(nhist)                 !<  histogram dos
   real(REAL64), intent(out)             ::  chist(nhist)                 !<  histogram intergrated dos)
+
+! local allocatable arrays
+
+  real(REAL64), allocatable  ::  dhist_loc(:), chist_loc(:)
 
 ! local variables
 
@@ -76,8 +82,14 @@ subroutine dos_lin_one(nx, egrid, nhist, ehist, dhist, chist,            &
   dhist(:) = ZERO
   chist(:) = ZERO
 
-!$omp   parallel do default(shared) private(i1,i2,i3,ip1,ip2,ip3,j,ec)   & 
-!$omp&  reduction(+:dhist,chist)
+!$omp   parallel default(shared) private(i1,i2,i3,ip1,ip2,ip3,j,ec,dhist_loc,chist_loc)
+
+  allocate(dhist_loc(nhist))
+  allocate(chist_loc(nhist))
+  dhist_loc(:) = ZERO
+  chist_loc(:) = ZERO
+
+!$omp do
   do i3 = 1,nx(3)-ilast
   do i2 = 1,nx(2)-ilast
   do i1 = 1,nx(1)-ilast
@@ -109,7 +121,17 @@ subroutine dos_lin_one(nx, egrid, nhist, ehist, dhist, chist,            &
   enddo
   enddo
   enddo
-!$omp  end parallel do
+!$omp  end do
+
+!$omp critical
+  dhist(:) = dhist(:) + dhist_loc(:)
+  chist(:) = chist(:) + chist_loc(:)
+!$omp end critical
+
+  deallocate(dhist_loc)
+  deallocate(chist_loc)
+
+!$omp end parallel
 
   do j = 1,nhist
     dhist(j) = ispin*dhist(j)
