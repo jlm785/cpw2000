@@ -260,11 +260,13 @@ ifneq ($(filter $(F77),nvfortran pgfortran),)
 
    #   Compiling options and libraries.  The blas and lapack libraries come with the
    #   NVIDIA HPC SDK.  The OpenMP flag is needed when linking (OpenMP runtime library).
+   #   -Mbackslash: the backslash is a normal character in strings (standard Fortran),
+   #   by default nvfortran takes it as an escape character.
 
    ifeq ($(DEBUG),false)
-      FCOPTS=-fast $(PROF)
+      FCOPTS=-fast -Mbackslash $(PROF)
    else
-      FCOPTS=-g -O0 -Mbounds -traceback
+      FCOPTS=-g -O0 -Mbounds -traceback -Mbackslash
    endif
 
    LIBS=$(FCOMP) -llapack -lblas

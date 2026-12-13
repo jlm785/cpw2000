@@ -116,7 +116,7 @@ subroutine dos_lin_one(nx, egrid, nhist, ehist, dhist, chist,            &
     ec(7) = egrid(ip1,ip2,ip3) - ezero
     ec(8) = egrid(i1,ip2,ip3) - ezero
 
-    call dos_cub(vol, ec, nhist, ehist, dhist, chist, lunif, lidos)
+    call dos_cub(vol, ec, nhist, ehist, dhist_loc, chist_loc, lunif, lidos)
 
   enddo
   enddo

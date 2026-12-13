@@ -54,8 +54,11 @@ subroutine dosf_lin_one(nx, egrid, fkgrid, nhist, ehist, dhist,          &
 
 ! local allocatable arrays
 
-  real(REAL64), allocatable  ::  ec(:), Fkc(:)                                        !  energies at corner of cube
   real(REAL64), allocatable  ::  dhist_loc(:)
+
+! local variables
+
+  real(REAL64)      ::  ec(8), Fkc(8)                                    !  energies and matrix at corner of cube
 
 ! constants
 
@@ -67,8 +70,6 @@ subroutine dosf_lin_one(nx, egrid, fkgrid, nhist, ehist, dhist,          &
   integer   ::  i1,i2,i3, ip1,ip2,ip3
 
 ! loop over k points and bands
-
-  allocate(ec(8), Fkc(8))
 
   if(lper) then
     ilast = 0
@@ -116,7 +117,7 @@ subroutine dosf_lin_one(nx, egrid, fkgrid, nhist, ehist, dhist,          &
     Fkc(7) = fkgrid(ip1,ip2,ip3)
     Fkc(8) = fkgrid(i1,ip2,ip3)
 
-    call dosf_cub(vol, ec, Fkc, nhist, ehist, dhist, lunif)
+    call dosf_cub(vol, ec, Fkc, nhist, ehist, dhist_loc, lunif)
 
   enddo
   enddo
