@@ -54,6 +54,8 @@ C
 C      WRITTEN JULY 18, 2002. JLM
 C      MODIFIED APRIL 2, 2004. JLM
 C      MODIFIED 6 MARCH 2006. JLM
+C      WORK ARRAY OF EACH THREAD ALLOCATED IN THE PARALLEL REGIONS,
+C      nvfortran LEAKS THE PRIVATE COPY. 13 DECEMBER 2026. JLM+claude
 C      COPYRIGHT INESC-MN/JOSE LUIS MARTINS
 C
 C      VERSION 4.44
@@ -68,6 +70,10 @@ C
 C
        INTEGER N1,N2,N3,NN1,KD1,KD2,KD3,MODE,MXDWRK
        REAL*8 CHD(2,NN1,N2,N3),WRK(MXDWRK)
+C
+C      WORK ARRAY OF EACH THREAD
+C
+       REAL*8, ALLOCATABLE  ::  WRKP(:)
 C
        INTEGER PLAN2,PLAN2BIS
        INTEGER*8 PLAN3,PLAN3BIS
@@ -129,9 +135,12 @@ C
            JSKIP = (N2+1)/2
 
 C
-!$omp parallel do schedule(static,4) default(private)
+!$omp parallel default(private)
+!$omp& shared(mxdwrk)
 !$omp& shared(chd,trigs,ifax,istride,iword,n1,n2,n3,mode,plan2,plan3,
 !$omp&        jskip,kd1,kd2,kd3)
+       ALLOCATE(WRKP(MXDWRK))
+!$omp do schedule(static,4)
            DO J=1,N2/2
              DO K=1,N3
              DO I=1,N1
@@ -139,7 +148,7 @@ C
              ENDDO
              ENDDO
 C
-             CALL CFFT_MLT_C16(CHD(1,1,J,1),WRK,
+             CALL CFFT_MLT_C16(CHD(1,1,J,1),WRKP,
      1       TRIGS,IFAX,ISTRIDE,IWORD,N3,N1,MODE,PLAN2,PLAN3)
 C
 C            UNPACKS THE RESULT AND SCALES WHILE IT IS IN CACHE
@@ -176,7 +185,9 @@ C                  CHD(2,I,J+JSKIP,N3K2) = AR
 C
 C            NYQUIST IS NOT NEEDED
            ENDDO
-!$omp end parallel do
+!$omp end do
+       DEALLOCATE(WRKP)
+!$omp end parallel
 C
 C          CORRECTS FOR ODD N2
 C
@@ -209,14 +220,19 @@ C
            CALL CFFT_PREPARE(CHD,WRK,
      1     TRIGS,IFAX,ISTRIDE,IWORD,N2,N1,MODE,PLAN2,PLAN3)
 
-!$omp parallel do schedule(static,4) default(private)
+!$omp parallel default(private)
+!$omp& shared(mxdwrk)
 !$omp& shared(chd,trigs,ifax,istride,iword,n1,n2,n3,mode,plan2,plan3,
 !$omp&        kd1,kd2,kd3)
+       ALLOCATE(WRKP(MXDWRK))
+!$omp do schedule(static,4)
            DO K=1,KD3+1
-             CALL CFFT_MLT_C16(CHD(1,1,1,K),WRK,
+             CALL CFFT_MLT_C16(CHD(1,1,1,K),WRKP,
      1       TRIGS,IFAX,ISTRIDE,IWORD,N2,N1,MODE,PLAN2,PLAN3)
            ENDDO
-!$omp end parallel do
+!$omp end do
+       DEALLOCATE(WRKP)
+!$omp end parallel
 
            CALL CFFT_FINISH(PLAN2,PLAN3)
 C
@@ -242,16 +258,19 @@ C
            CALL CFFT_PREPARE(CHD,WRK,
      1     TRIGS,IFAX,ISTRIDE,IWORD,N1,KD2,MODE,PLAN2BIS,PLAN3BIS)
 
-!$omp parallel do schedule(static,4) default(private)
+!$omp parallel default(private)
+!$omp& shared(mxdwrk)
 !$omp& shared(chd,trigs,ifax,istride,iword,n1,n2,n3,mode,plan2,plan2bis,
 !$omp&        plan3,plan3bis,kd1,kd2,kd3)
+       ALLOCATE(WRKP(MXDWRK))
+!$omp do schedule(static,4)
            DO K=2,KD3+1
 
 
-             CALL CFFT_MLT_C16(CHD(1,1,1,K),WRK,
+             CALL CFFT_MLT_C16(CHD(1,1,1,K),WRKP,
      1       TRIGS,IFAX,ISTRIDE,IWORD,N1,KD2+1,MODE,PLAN2,PLAN3)
 
-             CALL CFFT_MLT_C16(CHD(1,1,N2-KD2+1,K),WRK,
+             CALL CFFT_MLT_C16(CHD(1,1,N2-KD2+1,K),WRKP,
      1       TRIGS,IFAX,ISTRIDE,IWORD,N1,KD2,MODE,PLAN2BIS,PLAN3BIS)
 c             CALL CFFT_MLT_C16(CHD(1,1,N2-KD2,K),WRK,
 c     1       TRIGS,IFAX,ISTRIDE,IWORD,N1,KD2+1,MODE,PLAN2,PLAN3)
@@ -297,7 +316,9 @@ C
              ENDDO
 C
            ENDDO
-!$omp end parallel do
+!$omp end do
+       DEALLOCATE(WRKP)
+!$omp end parallel
 
            CALL CFFT_FINISH(PLAN2,PLAN3)
 c           CALL CFFT_FINISH(PLAN2BIS,PLAN3BIS)
@@ -317,9 +338,12 @@ C
            CALL CFFT_PREPARE(CHD,WRK,
      1     TRIGS,IFAX,ISTRIDE,IWORD,N1,KD2,MODE,PLAN2BIS,PLAN3BIS)
 
-!$omp parallel do schedule(static,4) default(private)
+!$omp parallel default(private)
+!$omp& shared(mxdwrk)
 !$omp& shared(chd,trigs,ifax,istride,iword,n1,n2,n3,mode,plan2,plan2bis,
 !$omp&        plan3,plan3bis,kd1,kd2,kd3)
+       ALLOCATE(WRKP(MXDWRK))
+!$omp do schedule(static,4)
            DO K=1,KD3+1
 C
 C            DO NOT TRUST THE ZEROES
@@ -331,7 +355,7 @@ C
                ENDDO
              ENDDO
 
-             CALL CFFT_MLT_C16(CHD(1,1,1,K),WRK,
+             CALL CFFT_MLT_C16(CHD(1,1,1,K),WRKP,
      1       TRIGS,IFAX,ISTRIDE,IWORD,N1,KD2+1,MODE,PLAN2,PLAN3)
 
              DO J=N2-KD2+1,N2
@@ -341,10 +365,12 @@ C
                ENDDO
              ENDDO
 
-             CALL CFFT_MLT_C16(CHD(1,1,N2-KD2+1,K),WRK,
+             CALL CFFT_MLT_C16(CHD(1,1,N2-KD2+1,K),WRKP,
      1       TRIGS,IFAX,ISTRIDE,IWORD,N1,KD2,MODE,PLAN2BIS,PLAN3BIS)
            ENDDO
-!$omp end parallel do
+!$omp end do
+       DEALLOCATE(WRKP)
+!$omp end parallel
 C
 
          CALL CFFT_FINISH(PLAN2,PLAN3)
@@ -357,9 +383,12 @@ C
            CALL CFFT_PREPARE(CHD,WRK,
      1     TRIGS,IFAX,ISTRIDE,IWORD,N2,N1,MODE,PLAN2,PLAN3)
 
-!$omp parallel do schedule(static,4) default(private)
+!$omp parallel default(private)
+!$omp& shared(mxdwrk)
 !$omp& shared(chd,trigs,ifax,istride,iword,n1,n2,n3,mode,plan2,plan3,
 !$omp&        kd1,kd2,kd3)
+       ALLOCATE(WRKP(MXDWRK))
+!$omp do schedule(static,4)
            DO K=1,KD3+1
 C
 C            DO NOT TRUST THE ZEROES
@@ -371,10 +400,12 @@ C
              ENDDO
              ENDDO
 
-             CALL CFFT_MLT_C16(CHD(1,1,1,K),WRK,
+             CALL CFFT_MLT_C16(CHD(1,1,1,K),WRKP,
      1       TRIGS,IFAX,ISTRIDE,IWORD,N2,N1,MODE,PLAN2,PLAN3)
            ENDDO
-!$omp end parallel do
+!$omp end do
+       DEALLOCATE(WRKP)
+!$omp end parallel
 C
 
            CALL CFFT_FINISH(PLAN2,PLAN3)
@@ -389,9 +420,12 @@ C
      1     TRIGS,IFAX,ISTRIDE,IWORD,N3,N1,MODE,PLAN2,PLAN3)
 
            JSKIP = (N2+1)/2
-!$omp parallel do schedule(static,4) default(private)
+!$omp parallel default(private)
+!$omp& shared(mxdwrk)
 !$omp& shared(chd,trigs,ifax,istride,iword,n1,n2,n3,mode,plan2,plan3,
 !$omp&        jskip,kd1,kd2,kd3)
+       ALLOCATE(WRKP(MXDWRK))
+!$omp do schedule(static,4)
            DO J=1,N2/2
 C
 C            DO NOT TRUST THE ZEROES
@@ -419,7 +453,7 @@ C
              ENDDO
              ENDDO
 C
-             CALL CFFT_MLT_C16(CHD(1,1,J,1),WRK,
+             CALL CFFT_MLT_C16(CHD(1,1,J,1),WRKP,
      1       TRIGS,IFAX,ISTRIDE,IWORD,N3,N1,MODE,PLAN2,PLAN3)
 C
              DO K=1,N3
@@ -431,7 +465,9 @@ C
              ENDDO
 
            ENDDO
-!$omp end parallel do
+!$omp end do
+       DEALLOCATE(WRKP)
+!$omp end parallel
 C
 C          CORRECTS FOR ODD N2
 C

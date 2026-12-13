@@ -52,6 +52,8 @@ C
 C
 C      WRITTEN 26 JULY 2002. JLM
 C      MODIFIED 23 FEBRUARY 2006. JLM
+C      WORK ARRAY OF EACH THREAD ALLOCATED IN THE PARALLEL REGIONS,
+C      nvfortran LEAKS THE PRIVATE COPY. 13 DECEMBER 2026. JLM+claude
 C      COPYRIGHT INESC-MN/JOSE LUIS MARTINS
 C
 C      VERSION 4.44
@@ -66,6 +68,10 @@ C
 C
        INTEGER N1,N2,N3,NN1,MODE,MXDWRK
        REAL*8 CHD(2,NN1,N2,N3),WRK(MXDWRK)
+C
+C      WORK ARRAY OF EACH THREAD
+C
+       REAL*8, ALLOCATABLE  ::  WRKP(:)
 C
        INTEGER PLAN2
        INTEGER*8 PLAN3
@@ -107,11 +113,14 @@ C
      1 TRIGS,IFAX,ISTRIDE,IWORD,N1,N2,MODE,PLAN2,PLAN3)
 
        IF(MODE .EQ. 1) THEN
-!$omp parallel do schedule(static,4) default(private)
+!$omp parallel default(private)
+!$omp& shared(mxdwrk)
 !$omp& shared(chd,trigs,ifax,istride,iword,n1,n2,n3,mode,
 !$omp&        plan2,plan3,fac)
+       ALLOCATE(WRKP(MXDWRK))
+!$omp do schedule(static,4)
          DO I=1,N3
-           CALL CFFT_MLT_C16(CHD(1,1,1,I),WRK,
+           CALL CFFT_MLT_C16(CHD(1,1,1,I),WRKP,
      1     TRIGS,IFAX,ISTRIDE,IWORD,N1,N2,MODE,PLAN2,PLAN3)
            DO J=1,N2
            DO K=1,N1
@@ -120,16 +129,23 @@ C
            ENDDO
            ENDDO
          ENDDO
-!$omp end parallel do
+!$omp end do
+       DEALLOCATE(WRKP)
+!$omp end parallel
 
        ELSE
-!$omp parallel do schedule(static,4) default(private)
+!$omp parallel default(private)
+!$omp& shared(mxdwrk)
 !$omp& shared(chd,trigs,ifax,istride,iword,n1,n2,n3,mode,plan2,plan3)
+       ALLOCATE(WRKP(MXDWRK))
+!$omp do schedule(static,4)
          DO I=1,N3
-           CALL CFFT_MLT_C16(CHD(1,1,1,I),WRK,
+           CALL CFFT_MLT_C16(CHD(1,1,1,I),WRKP,
      1     TRIGS,IFAX,ISTRIDE,IWORD,N1,N2,MODE,PLAN2,PLAN3)
          ENDDO
-!$omp end parallel do
+!$omp end do
+       DEALLOCATE(WRKP)
+!$omp end parallel
 
        ENDIF
 
@@ -141,13 +157,18 @@ C
        CALL CFFT_PREPARE(CHD,WRK,
      1 TRIGS,IFAX,ISTRIDE,IWORD,N2,N1,MODE,PLAN2,PLAN3)
 
-!$omp parallel do schedule(static,4) default(private)
+!$omp parallel default(private)
+!$omp& shared(mxdwrk)
 !$omp& shared(chd,trigs,ifax,istride,iword,n1,n2,n3,mode,plan2,plan3)
+       ALLOCATE(WRKP(MXDWRK))
+!$omp do schedule(static,4)
        DO I=1,N3
-         CALL CFFT_MLT_C16(CHD(1,1,1,I),WRK,
+         CALL CFFT_MLT_C16(CHD(1,1,1,I),WRKP,
      1   TRIGS,IFAX,ISTRIDE,IWORD,N2,N1,MODE,PLAN2,PLAN3)
        ENDDO
-!$omp end parallel do
+!$omp end do
+       DEALLOCATE(WRKP)
+!$omp end parallel
 
        CALL CFFT_FINISH(PLAN2,PLAN3)
 
@@ -156,13 +177,18 @@ C
        IWORD = 1
        CALL CFFT_PREPARE(CHD,WRK,
      1 TRIGS,IFAX,ISTRIDE,IWORD,N3,N1,MODE,PLAN2,PLAN3)
-!$omp parallel do schedule(static,4) default(private)
+!$omp parallel default(private)
+!$omp& shared(mxdwrk)
 !$omp& shared(chd,trigs,ifax,istride,iword,n1,n2,n3,mode,plan2,plan3)
+       ALLOCATE(WRKP(MXDWRK))
+!$omp do schedule(static,4)
        DO I=1,N2
-         CALL CFFT_MLT_C16(CHD(1,1,I,1),WRK,
+         CALL CFFT_MLT_C16(CHD(1,1,I,1),WRKP,
      1   TRIGS,IFAX,ISTRIDE,IWORD,N3,N1,MODE,PLAN2,PLAN3)
        ENDDO
-!$omp end parallel do
+!$omp end do
+       DEALLOCATE(WRKP)
+!$omp end parallel
 C
        CALL CFFT_FINISH(PLAN2,PLAN3)
 C
