@@ -888,7 +888,7 @@ choices are made.  Probable safe to leave at default values.
 
    Maximum number of self-consistent iterations.
 
-  \textit{Default value:}  30
+  \textit{Default value:}  60
 
    If very large, computing time can be wasted
    in the cases convergence is not achieved.  If very small the code can terminate without a result, also wasting computer time.
@@ -897,13 +897,15 @@ choices are made.  Probable safe to leave at default values.
 
    Convergence parameter (atomic units/Hartree) for self-consistency
 
-  \textit{Default value:}  0.00001
+  \textit{Default value:}  0.000001 for \texttt{LBFSYM}, \texttt{VCSLBF} and \texttt{EPILBF},
+  0.00001 for the others.  A restart uses the type of the restarted run.
 
    The SCF iterations are deemed converged if the difference between the input
    and output values of all the components of the Fourier transform of
    the effective potential are smaller than this treshold.
 
-   For exploratory runs decrease this parameter.
+   For exploratory runs increase this parameter.  In the optimization of the structure the noise of a large value
+   may delay the convergence.
 
 \item{\bf MaxDiagIterations} (integer)
 
@@ -1140,16 +1142,31 @@ Over the years only one option was left in the code.
   \textit{Default value:}  0.0001 \texttt{har/bohr}
 
    A geometry optimization run stops when the components of the forces on all atoms are smaller
-   than this value.
+   than this value.  If the cell is also optimized (\texttt{VCSLBF}, \texttt{EPILBF})
+   the stress must also be smaller than {\bf MD.CG.StressTol}.
+
+   \item{\bf MD.CG.StressTol} (pressure)
+
+   A physical value, requiring a real value followed by unit.
+   Accepted units are: \texttt{GPa, Pa, atm, Mbar, bar, MPa}.
+
+  \textit{Default value:}  0.005 \texttt{GPa}
+
+   An optimization of the cell (\texttt{VCSLBF}, \texttt{EPILBF}) stops when the components of the difference between
+   the calculated and the applied stress are smaller than this value, and the forces are smaller than {\bf MD.CG.Tolerance}.
+   The calculated stress has an error that depends on {\bf ScfTolerance}, of the order of 0.0001 \texttt{GPa} for its
+   default value.  With a {\bf MD.CG.StressTol} smaller than that error the optimization may not converge.
 
    \item{\bf MD.CG.StepMax} (length)
 
    A physical value, requiring a real value followed by unit.
    Accepted units are: \texttt{bohr, ang, nm, m}.
 
-  \textit{Default value:}  0.01 \texttt{bohr}
+  \textit{Default value:}  0.1 \texttt{bohr}
 
-   Maximum displacement of atoms to avoid instabilities in the optimization.
+   Maximum change of each coordinate of the atoms in a step, to avoid instabilities in the optimization.
+   In the optimization of the cell it is also the maximum relative change of the metric.
+   With a value much smaller than the default the optimization needs many more steps.
 
    \item{\bf MD.CG.FixedkplusGTol} (force)
 

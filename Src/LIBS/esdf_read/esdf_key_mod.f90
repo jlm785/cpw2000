@@ -13,6 +13,7 @@
 !     Keyword ChoiceOfDefaultAtomicBasisSet added 18 October 2026. JLM+claude
 !     Keyword Read.PW.DAT removed (old PW.DAT format), gap at 29 closed, renumbered. 18 October 2026. JLM+claude
 !     Keyword MeshCutoff added (same name and meaning as in SIESTA). 27 November 2026. JLM+claude
+!     Keyword MD.CG.StressTol added. 14 December 2026. JLM+claude
 
 ! Module to hold keyword list. This must be updated as
 ! new keywords are brought into existence.
@@ -50,7 +51,7 @@ Module esdf_key
      Character(3000) :: dscrpt
   End Type kw_type
 
-  Integer, Parameter :: numkw=64
+  Integer, Parameter :: numkw=65
   Type(kw_type) :: kw(numkw)
 
 ! Now define the keywords
@@ -128,12 +129,12 @@ Module esdf_key
 !      ITMAX      MAXIMUM NUMBER OF SELF CONSISTENCY CYCLES
       data kw(14)%label     /'MaxSCFIterations'/
       data kw(14)%typ       /'I:B' /
-      data kw(14)%dscrpt    /'ITMAX (30)'/
+      data kw(14)%dscrpt    /'ITMAX (60)'/
 
 !      EPSCV      CONVERGENCE CRITERIA FOR SELF CONSISTENCY
       data kw(15)%label     /'ScfTolerance'/
       data kw(15)%typ       /'D:B' /
-      data kw(15)%dscrpt    /'EPSCV (0.00005)'/
+      data kw(15)%dscrpt    /'EPSCV (0.00001, 0.000001 LBFSYM/VCSLBF/EPILBF)'/
 
 
 !      EPSPSI     CONVERGENCE CRITERIA FOR DIAGONALIZATION
@@ -172,17 +173,17 @@ Module esdf_key
       data kw(22)%typ       /'I:B' /
       data kw(22)%dscrpt    /'ISEED (876978) '/
 
-!      PGTOL       CRITERIA FOR FORCE AND STRESS CONVERGENCE
+!      PGTOL       CRITERIA FOR FORCE CONVERGENCE
       data kw(23)%label     /'MD.CG.Tolerance'/
       data kw(23)%typ       /'P:B' /
       data kw(23)%dscrpt                                                 &
-     & /'PGTOL (1.0D-4) TOLERANCE FOR L-BFGS OPTIMIZATION'/
+     & /'PGTOL (1.0D-5) TOLERANCE OF THE FORCES FOR L-BFGS OPTIMIZATION'/
 
 !      DXMAX       MAXIMUM STEP SIZE IN FORCES AND STRESSES
       data kw(24)%label     /'MD.CG.StepMax'/
       data kw(24)%typ       /'P:B' /
       data kw(24)%dscrpt                                                 &
-     & /'DXMAX (0.1D0) MAXIMUM STEP FOR L-BFGS OPTIMIZATION'/
+     & /'DXMAX (0.1 bohr) MAXIMUM STEP FOR L-BFGS OPTIMIZATION'/
 
 !      PRESS      EXTERNAL PRESSURE
       data kw(25)%label     /'MD.TargetPressure'/
@@ -372,6 +373,12 @@ Module esdf_key
       data kw(64)%label     /'MeshCutoff'/
       data kw(64)%typ       /'P:I' /
       data kw(64)%dscrpt    /'EMESH (absent: DualApproximation; <= 0 from pseudopotentials)'/
+
+!     STRTOL      CRITERIA FOR STRESS CONVERGENCE
+      data kw(65)%label     /'MD.CG.StressTol'/
+      data kw(65)%typ       /'P:B' /
+      data kw(65)%dscrpt                                                 &
+     & /'STRTOL (0.005 GPa) TOLERANCE OF THE STRESS FOR L-BFGS OPTIMIZATION'/
 
 
       end module esdf_key

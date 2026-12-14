@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins and Carlos Loia Reis
 !>  \version      5.13
-!>  \date         November 2019, 27 November 2026.
+!>  \date         November 2019, 14 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine cpw_read_data(fcpwin, vdriv,                                  &
@@ -36,6 +36,7 @@ subroutine cpw_read_data(fcpwin, vdriv,                                  &
 ! Old PW.DAT format removed (fpwdat, iopw), jbset from read_esdf. 18 October 2026. JLM+claude WARNING NEW API
 ! General Monkhorst-Pack mesh, kgrid_box. 19 November 2026. JLM+claude
 ! pwexp_%lxcmesh removed. 8 December 2026. JLM+claude
+! moldyn_%strtol, criterion for the stress. 14 December 2026. JLM+claude
 
   use cpw_variables
 
@@ -126,7 +127,7 @@ subroutine cpw_read_data(fcpwin, vdriv,                                  &
       pwexp_%teleck,                                                     &
       moldyn_%tempinik, moldyn_%nstep, moldyn_%tstep, moldyn_%beta,      &
       moldyn_%iseed,                                                     &
-      moldyn_%pgtol, moldyn_%dxmax,                                      &
+      moldyn_%pgtol, moldyn_%strtol, moldyn_%dxmax,                      &
       vcsdyn_%press, vcsdyn_%strext, vcsdyn_%celmas,                     &
       pwexp_%lkplusg, pwexp_%epskplusg,                                  &
       filename_%pseudo_path, filename_%pseudo_suffix,                    &

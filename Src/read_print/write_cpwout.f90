@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         June 2017, 7 December 2026.
+!>  \date         June 2017, 14 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine write_cpwout(io, filename, meta_pwdat, flgcal, callcode,      &
@@ -40,6 +40,8 @@ subroutine write_cpwout(io, filename, meta_pwdat, flgcal, callcode,      &
 ! MeshCutoff in the options (commented). 27 November 2026. JLM+claude
 ! MD.CG.UseFixedkplusG commented if not VCSLBF or EPILBF (default depends on the type of run). 4 December 2026. JLM+claude
 ! MeshCutoff comment, absent is the same as <= 0. 7 December 2026. JLM+claude
+! MD.CG.StressTol in the inactive options, defaults of ScfTolerance, MaxSCFIterations
+!   and MD.CG.StepMax. 14 December 2026. JLM+claude
 
 
   implicit none
@@ -373,7 +375,8 @@ subroutine write_cpwout(io, filename, meta_pwdat, flgcal, callcode,      &
   write(io,'("#MD.FrictionFracInvTimeStep   20.0            #")')
   write(io,*)
   write(io,'("#MD.CG.Tolerance         0.0001 ''har/bohr''    #")')
-  write(io,'("#MD.CG.StepMax                0.01 bohr       #")')
+  write(io,'("#MD.CG.StressTol              0.005 GPa       #")')
+  write(io,'("#MD.CG.StepMax                0.1 bohr        #")')
   write(io,'("#MD.CG.FixedkplusGTol    0.05 ''har/bohr''      #")')
   write(io,*)
   write(io,'("#%block MD.TargetStress                       #")')
@@ -394,7 +397,7 @@ subroutine write_cpwout(io, filename, meta_pwdat, flgcal, callcode,      &
   write(io,*)
 
   if(callcode /= 'pre_relax_vff') then
-    write(io,'("#MaxSCFIterations             20              #")')
+    write(io,'("#MaxSCFIterations             60              #")')
     write(io,'("#MaxDiagIterations             20             #")')
     write(io,*)
     write(io,'("#ElectronicTemperature        1000 K          #")')
@@ -417,7 +420,8 @@ subroutine write_cpwout(io, filename, meta_pwdat, flgcal, callcode,      &
   write(io,'("#TapeToSavePsi                10              #")')
   write(io,'("#PathToSavePsi                tmp             #")')
   write(io,*)
-  write(io,'("#ScfTolerance                 0.00005         #")')
+  write(io,'("#ScfTolerance                 0.00001         #",          &
+     &    " default 0.000001 LBFSYM, VCSLBF, EPILBF, 0.00001 others")')
   write(io,'("#DiagTolerance                0.0001          #")')
   write(io,'("#SymmTolerance                1.0E-5          #")')
 

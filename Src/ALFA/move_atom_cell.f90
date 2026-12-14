@@ -12,14 +12,14 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         January 2017. 4 December 2026.
+!>  \date         January 2017, 14 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine move_atom_cell(flgcal, newcel, iconv, istmd,                  &
       rat, vat, adot, vadot, energy, force, stress,                      &
       tstep, ekin, ekcell, strext, press, celmas,                        &
       beta, tempk, iseed,                                                &
-      mkeep, pgtol, dxmax, lrestart,                                     &
+      mkeep, pgtol, strtol, dxmax, lrestart,                             &
       rat1, frc1, adot1, frcel1,                                         &
       ntype, natom, nameat, atmass,                                      &
       ntrans, mtrx, tnp,                                                 &
@@ -32,6 +32,8 @@ subroutine move_atom_cell(flgcal, newcel, iconv, istmd,                  &
 ! eosvol and eosepi. 17 March 2026. JLM
 ! Symmetrizes the metric in VCSLBF. 19 November 2026. JLM+claude
 ! lrestart, restarts lbfgs. 4 December 2026. JLM+claude WARNING NEW API
+! lrestart does not restart lbfgs, it is an argument of move_lbfgs_call. 14 December 2026. JLM+claude
+! strtol, criterion for the stress. 14 December 2026. JLM+claude WARNING NEW API
 
   implicit none
 
@@ -55,9 +57,10 @@ subroutine move_atom_cell(flgcal, newcel, iconv, istmd,                  &
   real(REAL64), intent(in)           ::  beta                            !<  friction coefficient/mass (in a.u.)
 
   integer, intent(in)                ::  mkeep                           !<  number of iterations remembered by lbfgs
-  real(REAL64), intent(in)           ::  pgtol                           !<  tolerance for minimization convergence
+  real(REAL64), intent(in)           ::  pgtol                           !<  tolerance for the forces (hartree/bohr)
+  real(REAL64), intent(in)           ::  strtol                          !<  tolerance for the stress (hartree/bohr^3)
   real(REAL64), intent(in)           ::  dxmax                           !<  maximum step size
-  logical, intent(in)                ::  lrestart                        !<  restarts lbfgs (VCSLBF, EPILBF), the previous energies are not comparable
+  logical, intent(in)                ::  lrestart                        !<  the previous energies are not comparable (new meshes, VCSLBF, EPILBF)
 
   real(REAL64), intent(in)           ::  strext(3,3)                     !<  external applied stress
   real(REAL64), intent(in)           ::  press                           !<  external pressure
@@ -149,12 +152,10 @@ subroutine move_atom_cell(flgcal, newcel, iconv, istmd,                  &
 
 !      if(istmd == ist0 + 1) ilbfgs = 0
 
-      if(lrestart) ilbfgs = 0
-
       call move_lbfgs_call(energy, rat, force, adot, stress,             &
           strext, press, ilbfgs, iconv, minrat, minstr,                  &
           ntype, natom,                                                  &
-          mkeep, pgtol, dxmax,                                           &
+          mkeep, pgtol, strtol, dxmax, lrestart,                         &
           mxdtyp, mxdatm)
 
       if(iconv < 0) then
@@ -211,7 +212,7 @@ subroutine move_atom_cell(flgcal, newcel, iconv, istmd,                  &
       call move_lbfgs_call(energy, rat, force, adot, stress,             &
           strext, press, ilbfgs, iconv, 1, 0,                            &
           ntype, natom,                                                  &
-          mkeep, pgtol, dxmax,                                           &
+          mkeep, pgtol, strtol, dxmax, .FALSE.,                          &
           mxdtyp, mxdatm)
 
       newcel = .FALSE.

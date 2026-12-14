@@ -17,7 +17,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         15 january 1999, 19 November 2026.
+!>  \date         15 january 1999, 14 December 2026.
 !>  \copyright    GNU Public License v2
 
 program pre_relax_vff
@@ -30,6 +30,7 @@ program pre_relax_vff
 ! Indentation, REAL64 literals. 4 October 2026. JLM+claude
 ! Commented code for the old PW.DAT format removed. 18 October 2026. JLM+claude
 ! Full kgrid_Monkhorst_Pack (mpgrid, mpshift) passed to cpw.out. 19 November 2026. JLM+claude
+! strtol, criterion for the stress, new API of read_esdf_md and move_lbfgs_call. 14 December 2026. JLM+claude
 
   implicit none
   integer, parameter          :: REAL64 = selected_real_kind(12)
@@ -81,7 +82,8 @@ program pre_relax_vff
   real(REAL64)                       ::  tstep                           !<  time step for MD (in atomic units)
   real(REAL64)                       ::  beta                            !<  friction coefficient/mass (in a.u.)
   integer                            ::  iseed                           !<  initial seed for random number generator
-  real(REAL64)                       ::  pgtol                           !<  criteria for force and stress convergence
+  real(REAL64)                       ::  pgtol                           !<  criteria for force convergence (hartree/bohr)
+  real(REAL64)                       ::  strtol                          !<  criteria for stress convergence (hartree/bohr^3)
   real(REAL64)                       ::  dxmax                           !<  maximum step size in forces and stresses
 
   real(REAL64)                       ::  press                           !<  external pressure
@@ -140,13 +142,14 @@ program pre_relax_vff
       adot,ntype,natom,nameat,rat,atmass,alatt,lgeom,                    &
       emax,nbandin,mpgrid,mpshift,                                       &
       meta_pwdat,                                                        &
-      tempk,tempinik,nstep,tstep,beta,iseed,pgtol,dxmax,                 &
+      tempk,tempinik,nstep,tstep,beta,iseed,pgtol,strtol,dxmax,          &
       press,strext,celmas,                                               &
       mxdtyp,mxdatm)
 
 ! use higher accuracy
 
   pgtol = 0.001_REAL64*pgtol
+  strtol = 0.001_REAL64*strtol
 
 
 ! Random initial velocities
@@ -196,7 +199,7 @@ program pre_relax_vff
         rat,vat,adot,vadot,energy,force,stress,                          &
         tstep,ekin,ekcell,strext,press,celmas,                           &
         beta,tempk,iseed,                                                &
-        mxdlbf,pgtol,dxmax,                                              &
+        mxdlbf,pgtol,strtol,dxmax,                                       &
         rat1,frc1,adot1,frcel1,                                          &
         ntype,natom,nameat,atmass,                                       &
         mxdtyp,mxdatm)
@@ -261,14 +264,14 @@ end program pre_relax_vff
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         5 June 2019, 4 October 2026.
+!>  \date         5 June 2019, 14 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine move_md_atom_cell(flgcal,newcel,iconv,istmd,                  &
     rat,vat,adot,vadot,energy,force,stress,                              &
     tstep,ekin,ekcell,strext,press,celmas,                               &
     beta,tempk,iseed,                                                    &
-    mkeep,pgtol,dxmax,                                                   &
+    mkeep,pgtol,strtol,dxmax,                                            &
     rat1,frc1,adot1,frcel1,                                              &
     ntype,natom,nameat,atmass,                                           &
     mxdtyp,mxdatm)
@@ -276,6 +279,7 @@ subroutine move_md_atom_cell(flgcal,newcel,iconv,istmd,                  &
 ! modified June 5 2019.  JLM
 ! added move_epi_langevin, August 2019. JLM
 ! Indentation, REAL64 literals. 4 October 2026. JLM+claude
+! strtol, criterion for the stress. 14 December 2026. JLM+claude WARNING NEW API
 
   implicit none
 
@@ -299,7 +303,8 @@ subroutine move_md_atom_cell(flgcal,newcel,iconv,istmd,                  &
   real(REAL64), intent(in)           ::  beta                            !<  friction coefficient/mass (in a.u.)
 
   integer, intent(in)                ::  mkeep                           !<  number of iterations remembered by lbfgs
-  real(REAL64), intent(in)           ::  pgtol                           !<  tolerance for minimization convergence
+  real(REAL64), intent(in)           ::  pgtol                           !<  tolerance for the forces (hartree/bohr)
+  real(REAL64), intent(in)           ::  strtol                          !<  tolerance for the stress (hartree/bohr^3)
   real(REAL64), intent(in)           ::  dxmax                           !<  maximum step size
 
   real(REAL64), intent(in)           ::  strext(3,3)                     !<  external applied stress
@@ -390,7 +395,7 @@ subroutine move_md_atom_cell(flgcal,newcel,iconv,istmd,                  &
       call move_lbfgs_call(energy,rat,force,adot,stress,                 &
           strext,press,ilbfgs,iconv,minrat,minstr,                       &
           ntype,natom,                                                   &
-          mkeep,pgtol,dxmax,                                             &
+          mkeep,pgtol,strtol,dxmax,.FALSE.,                              &
           mxdtyp,mxdatm)
 
       if(iconv < 0) then
@@ -530,20 +535,21 @@ end subroutine print_md_parameters
 !>
 !>  \author       Jose Luis Martins, Carlos Loia Reis
 !>  \version      5.13
-!>  \date         3 June 2019, 19 November 2026.
+!>  \date         3 June 2019, 14 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine read_md_esdf(ipr,fname,flgcal,flgmod,                         &
     adot,ntype,natom,nameat,rat,atmass,alatt,lgeom,                      &
     emax,nbandin,mpgrid,mpshift,                                         &
     meta_cpw2000,                                                        &
-    tempk,tempinik,nstep,tstep,beta,iseed,pgtol,dxmax,                   &
+    tempk,tempinik,nstep,tstep,beta,iseed,pgtol,strtol,dxmax,            &
     press,strext,celmas,                                                 &
     mxdtyp,mxdatm)
 
 ! Adapted for md June 3 2019, JLM
 ! Indentation. 4 October 2026. JLM+claude
 ! mpgrid, mpshift (general kgrid_Monkhorst_Pack). 19 November 2026. JLM+claude WARNING NEW API
+! strtol, criterion for the stress. 14 December 2026. JLM+claude WARNING NEW API
 !
 
 
@@ -593,7 +599,8 @@ subroutine read_md_esdf(ipr,fname,flgcal,flgmod,                         &
   real(REAL64), intent(out)          ::  tstep                           !<  time step for MD (in atomic units)
   real(REAL64), intent(out)          ::  beta                            !<  friction coefficient/mass (in a.u.)
   integer, intent(out)               ::  iseed                           !<  initial seed for random number generator
-  real(REAL64), intent(out)          ::  pgtol                           !<  criteria for force and stress convergence
+  real(REAL64), intent(out)          ::  pgtol                           !<  criteria for force convergence (hartree/bohr)
+  real(REAL64), intent(out)          ::  strtol                          !<  criteria for stress convergence (hartree/bohr^3)
   real(REAL64), intent(out)          ::  dxmax                           !<  maximum step size in forces and stresses
 
   real(REAL64), intent(out)          ::  press                           !<  external pressure
@@ -675,7 +682,8 @@ subroutine read_md_esdf(ipr,fname,flgcal,flgmod,                         &
 
   call read_esdf_md(ipr,                                                 &
       tempk,tempinik,nstep,tstep,flgkeat,                                &
-      beta,iseed,pgtol,dxmax,press,strext,celmas,flgkplusg,epskplusg)
+      beta,iseed,pgtol,strtol,dxmax,press,strext,celmas,                 &
+      flgkplusg,epskplusg)
 
 ! deallocates the esdf arrays
 

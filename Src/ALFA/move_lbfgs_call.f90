@@ -23,13 +23,13 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         29 September 2006, 19 November 2026.
+!>  \date         29 September 2006, 14 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine move_lbfgs_call(energy, rat, force, adot, stress,             &
     strext, press, istmin, iconv, minrat, minstr,                        &
     ntype, natom,                                                        &
-    mkeep, pgtol, dxmax,                                                 &
+    mkeep, pgtol, strtol, dxmax, lnewener,                               &
     mxdtyp, mxdatm)
 
 ! adapted 29 september 2006. JLM
@@ -40,6 +40,9 @@ subroutine move_lbfgs_call(energy, rat, force, adot, stress,             &
 ! The cell gradient is the gradient of the enthalpy (stress = -2 d E / d adot),
 ! same convergence criterion on the stress, stops after restarts
 ! without progress. 19 November 2026. JLM+claude
+! strtol, separate criterion for the stress (MD.CG.StressTol). 14 December 2026. JLM+claude
+! lnewener, change of the meshes without losing the information about the
+! second derivatives. 14 December 2026. JLM+claude   WARNING NEW API
 
 
   implicit none
@@ -60,8 +63,10 @@ subroutine move_lbfgs_call(energy, rat, force, adot, stress,             &
   integer, intent(in)             ::  ntype                              !<  number of types of atoms
   integer, intent(in)             ::  natom(mxdtyp)                      !<  number of atoms of type i
   integer, intent(in)             ::  mkeep                              !<  number of iterations remembered by lbfgs
-  real(REAL64), intent(in)        ::  pgtol                              !<  tolerance for minimization convergence
+  real(REAL64), intent(in)        ::  pgtol                              !<  tolerance for the forces (hartree/bohr)
+  real(REAL64), intent(in)        ::  strtol                             !<  tolerance for the stress (hartree/bohr^3)
   real(REAL64), intent(in)        ::  dxmax                              !<  maximum step size
+  logical, intent(in)             ::  lnewener                           !<  the energy is not comparable with the energy of the previous call (new meshes)
 
 ! input and output:
 
@@ -77,6 +82,8 @@ subroutine move_lbfgs_call(energy, rat, force, adot, stress,             &
   real(REAL64),allocatable, save  :: xdav(:)
   real(REAL64),allocatable, save  :: gdav(:)
   real(REAL64),allocatable, save  :: wa(:)
+  real(REAL64),allocatable, save  :: xold(:)                             !  xdav in the previous call
+  real(REAL64),allocatable, save  :: gold(:)                             !  gdav in the previous call
   integer,allocatable, save       :: iwa(:)
 
 ! constants
@@ -98,6 +105,10 @@ subroutine move_lbfgs_call(energy, rat, force, adot, stress,             &
   integer              ::  jat                                           !  number of variables of the atomic positions
   integer, save        ::  nfail = 0                                     !  number of consecutive restarts without progress
   real(REAL64), save   ::  entold = huge(ZERO)                           !  enthalpy at the previous restart
+
+  real(REAL64), save   ::  entprev                                       !  enthalpy (with entshift) in the previous call
+  real(REAL64), save   ::  entshift                                      !  energy difference between the meshes
+  real(REAL64)         ::  dentpy                                        !  enthalpy change estimated from the forces and stress
 
 ! parameters of the test of restarts without progress
 
@@ -125,6 +136,11 @@ subroutine move_lbfgs_call(energy, rat, force, adot, stress,             &
     if(allocated(gdav)) deallocate(gdav)
     allocate(xdav(3*mxdatm*mxdtyp+9))
     allocate(gdav(3*mxdatm*mxdtyp+9))
+
+    if(allocated(xold)) deallocate(xold)
+    if(allocated(gold)) deallocate(gold)
+    allocate(xold(3*mxdatm*mxdtyp+9))
+    allocate(gold(3*mxdatm*mxdtyp+9))
 
     if(allocated(wa)) deallocate(wa)
     if(allocated(iwa)) deallocate(iwa)
@@ -249,12 +265,39 @@ subroutine move_lbfgs_call(energy, rat, force, adot, stress,             &
     wa(ndav+i) = pgtol
   enddo
 
-! pgtol is compared with the stress (errstr of force_stress_error),
-! which is twice the gradient
+! strtol*vcell is compared with the stress (errstr of force_stress_error),
+! which is twice the gradient.  For minstr = 2 xdav is in units of the initial ad33
 
   do i=jat+1,ndav
-    wa(ndav+i) = pgtol / DOIS
+    wa(ndav+i) = strtol*vcell / DOIS
+    if(minstr == 2) wa(ndav+i) = wa(ndav+i)*ad33/adot(3,3)
   enddo
+
+! If the meshes have changed, shifts the energy so that the change since the
+! previous call is the one given by the forces and stress (trapezoidal rule).
+! gdav has the sign of the forces.
+
+  if(istmin == 0) then
+
+    entshift = ZERO
+
+  elseif(lnewener) then
+
+    dentpy = ZERO
+    do i = 1,ndav
+      dentpy = dentpy - (gold(i) + gdav(i))*(xdav(i) - xold(i)) / DOIS
+    enddo
+    entshift = entpy - (entprev + dentpy)
+
+  endif
+
+  entpy = entpy - entshift
+
+  do i = 1,ndav
+    xold(i) = xdav(i)
+    gold(i) = gdav(i)
+  enddo
+  entprev = entpy
 
 
 !  write(6,*) 'istmin', istmin
@@ -355,6 +398,9 @@ subroutine move_lbfgs_call(energy, rat, force, adot, stress,             &
   endif
 
 ! a restart (iconv < 0) that does not lower the enthalpy will not help
+! (enthalpy without entshift)
+
+  entpy = entpy + entshift
 
   if(iconv < 0) then
 

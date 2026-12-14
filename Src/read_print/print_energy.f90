@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         15 january 1999, 3 October 2026.
+!>  \date         15 january 1999, 14 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine print_energy(ipr, entype, energy, force, stress,              &
@@ -28,6 +28,7 @@ subroutine print_energy(ipr, entype, energy, force, stress,              &
 ! Modified, ipr, indentation, 21 February 2024. JLM
 ! Documentation, missing or incomplete argument description. 28 September 2026. JLM+claude
 ! Constants updated to CODATA 2022 (AUTOGPA). 3 October 2026. JLM+claude
+! Modulus of the force on each atom and its maximum. 14 December 2026. JLM+claude
 
 
   implicit none
@@ -57,6 +58,7 @@ subroutine print_energy(ipr, entype, energy, force, stress,              &
   real(REAL64)       ::  avec(3,3),bvec(3,3),bdot(3,3),vcell
   real(REAL64)       ::  press
   real(REAL64)       ::  car(3)
+  real(REAL64)       ::  carmod, carmax
 
 ! parameters
 
@@ -123,9 +125,11 @@ subroutine print_energy(ipr, entype, energy, force, stress,              &
 
   write(6,*)
   write(6,'(10x,"Force (Lattice coord.)",12x,                            &
-        &     "Force (Cartesian coord. a.u)",7x,"no. type ")')
+        &     "Force (Cartesian coord. a.u)",9x,"modulus",5x,            &
+        &     "no. type ")')
   write(6,*)
   ntt = 0
+  carmax = ZERO
 
   do nt = 1 ,ntype
     jmax = natom(nt)
@@ -140,11 +144,18 @@ subroutine print_energy(ipr, entype, energy, force, stress,              &
       car(3) = avec(3,1)*force(1,ja,nt) +                                &
                avec(3,2)*force(2,ja,nt) +                                &
                avec(3,3)*force(3,ja,nt)
-      write(6,'(2x,3(2x,f9.5),3x,3(1x,e12.5),1x,i3,3x,a2,3x,             &
+      carmod = sqrt(car(1)*car(1) + car(2)*car(2) + car(3)*car(3))
+      carmax = max(carmax, carmod)
+      write(6,'(2x,3(2x,f9.5),3x,3(1x,e12.5),2x,e12.5,1x,i3,3x,a2,3x,    &
             &    " force ",a50)') (force(i,ja,nt),i=1,3),                &
-                       (car(i),i=1,3), ntt, nameat(nt), entype
+                (car(i),i=1,3), carmod, ntt, nameat(nt), entype
     enddo
   enddo
+
+  if(entype(1:5) == 'Total') then
+    write(6,*)
+    write(6,'(79x,e12.5,12x," maximum force ",a50)') carmax, entype
+  endif
 
   return
 

@@ -23,7 +23,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.1.3
-!>  \date         5 December 2023, 8 December 2026.
+!>  \date         5 December 2023, 14 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine proj_nl_kb_so_der_c16(rkpt, mtxd, isort,                      &
@@ -38,6 +38,8 @@ subroutine proj_nl_kb_so_der_c16(rkpt, mtxd, isort,                      &
 ! Written 5 December 2023, based on proj_nl_kb_so and proj_nl_kb_so_pert_der. JLM
 ! dvqdqi, d2vqdqi2 initialized (were undefined for nder < 2 or outside the table). 19 October 2026. JLM+claude
 ! 5 point interpolation of the tables (table_interp_5). 8 December 2026. JLM+claude
+! parallel and do in separate directives, with "parallel do default(private)" flang-new 18
+!   only makes the loop indices private. 14 December 2026. JLM+claude
 
 
   implicit none
@@ -344,13 +346,14 @@ subroutine proj_nl_kb_so_der_c16(rkpt, mtxd, isort,                      &
 
 ! starts loop over g-vectors
 
-!$omp  parallel do default(private)                                      &
+!$omp  parallel default(private)                                         &
 !$omp& shared(kgv, bvec, bdot, ntype, natom, mtxd, rkpt, isort, rat)     &
 !$omp& shared(nder, lmx, delqnl, nqnl, vkb, fac, lso)                    &
 !$omp& shared(nanlsp, anlsp, danlspdrk, d2anlspdrk2)                     &
 !$omp& shared(k_ind, kk_ind, l_ind, m_ind, ms_ind)                       &
 !$omp& shared(j_ind, mj_ind)                                             &
 !$omp& shared(cg)
+!$omp  do
   do i = 1,mtxd
 
     qk(1) = rkpt(1) + UM*(kgv(1,isort(i)))
@@ -794,7 +797,8 @@ subroutine proj_nl_kb_so_der_c16(rkpt, mtxd, isort,                      &
     enddo      !  ind=1,nanlsp
 
   enddo        !  i=1,mtxd
-!$omp end parallel do
+!$omp end do
+!$omp end parallel
 
   do ind = 1,nanlsp
     k = k_ind(ind)

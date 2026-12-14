@@ -17,7 +17,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.1.3
-!>  \date         May 12 1990, 8 December 2026.
+!>  \date         May 12 1990, 14 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine proj_nl_kb_c16(rkpt, mtxd, isort, nanl,                       &
@@ -35,6 +35,8 @@ subroutine proj_nl_kb_c16(rkpt, mtxd, isort, nanl,                       &
 ! openmp version 19 January 2020. JLM
 ! LMAX,lmx, 7 December 2021. JLM
 ! 5 point interpolation of the tables (table_interp_5). 8 December 2026. JLM+claude
+! parallel and do in separate directives, with "parallel do default(private)" flang-new 18
+!   only makes the loop indices private. 14 December 2026. JLM+claude
 
 
   implicit none
@@ -189,10 +191,11 @@ subroutine proj_nl_kb_c16(rkpt, mtxd, isort, nanl,                       &
 
 ! starts loop over g-vectors
 
-!$omp  parallel do default(private)                                      &
+!$omp  parallel default(private)                                         &
 !$omp& shared(kgv, bvec, ntype, natom, mtxd, rkpt, isort, rat)           &
 !$omp& shared(lmx, delqnl, nqnl, vkb, fac)                               &
 !$omp& shared(nanl, anlga, k_ind, kk_ind, l_ind, m_ind)
+!$omp  do
   do i = 1,mtxd
 
     qk(1) = rkpt(1) + UM*(kgv(1,isort(i)))
@@ -260,7 +263,8 @@ subroutine proj_nl_kb_c16(rkpt, mtxd, isort, nanl,                       &
     enddo
 
   enddo
-!$omp end parallel do
+!$omp end do
+!$omp end parallel
 
 
 ! sign of projector normalization

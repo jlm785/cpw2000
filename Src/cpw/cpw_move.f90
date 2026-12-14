@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         February 2020, 4 December 2026.
+!>  \date         February 2020, 14 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine cpw_move(newcel, newcalc, iconv, istep ,mxdlbf,               &
@@ -29,6 +29,7 @@ subroutine cpw_move(newcel, newcalc, iconv, istep ,mxdlbf,               &
 ! filename_ (restart file name and tape). 16 October 2026. JLM+claude WARNING NEW API
 ! elects, free energy for the optimization. 4 December 2026. JLM+claude WARNING NEW API
 ! lrestart, restarts lbfgs. 4 December 2026. JLM+claude WARNING NEW API
+! moldyn_%strtol, criterion for the stress, lrestart does not restart lbfgs. 14 December 2026. JLM+claude
 
 ! With an electronic temperature the forces and the stress are derivatives of
 ! the free energy E - TS, R. M. Wentzcovitch, J. L. Martins, P. B. Allen,
@@ -61,7 +62,7 @@ subroutine cpw_move(newcel, newcalc, iconv, istep ,mxdlbf,               &
 
   integer, intent(in)                ::  mxdlbf                          !<  number of iterations remembered by lbfgs
   real(REAL64), intent(in)           ::  elects                          !<  TS, electronic temperature*entropy (Hartree)
-  logical, intent(in)                ::  lrestart                        !<  restarts lbfgs (VCSLBF, EPILBF), the previous energies are not comparable
+  logical, intent(in)                ::  lrestart                        !<  the previous energies are not comparable (new meshes, VCSLBF, EPILBF)
 
 !output
 
@@ -77,7 +78,7 @@ subroutine cpw_move(newcel, newcalc, iconv, istep ,mxdlbf,               &
     moldyn_%tstep, moldyn_%ekin, vcsdyn_%ekcell, vcsdyn_%strext,         &
     vcsdyn_%press, vcsdyn_%celmas,                                       &
     moldyn_%beta, moldyn_%tempk, moldyn_%iseed,                          &
-    mxdlbf, moldyn_%pgtol, moldyn_%dxmax, lrestart,                      &
+    mxdlbf, moldyn_%pgtol, moldyn_%strtol, moldyn_%dxmax, lrestart,      &
     moldyn_%rat1, moldyn_%frc1, vcsdyn_%adot1, vcsdyn_%frcel1,           &
     crys_%ntype, crys_%natom, crys_%nameat, crys_%atmass,                &
     spaceg_%ntrans, spaceg_%mtrx, spaceg_%tnp,                           &

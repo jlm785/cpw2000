@@ -16,10 +16,10 @@
 !>
 !>  \author       Jose Luis Martins and Carlos Loia Reis
 !>  \version      5.11
-!>  \date         17 June 2017. 8 December 2026.
+!>  \date         17 June 2017, 14 December 2026.
 !>  \copyright    GNU Public License v2
 
-subroutine read_esdf_options(flgcal, ipr,                                &
+subroutine read_esdf_options(flgcal, flgold, ipr,                        &
     flgscf, flgdal, ecutxcmesh, flgmix, teleck,                          &
     itmax, icdiagmax, epscv, epscvao, epspsi, symkip, symtol)
 
@@ -29,6 +29,8 @@ subroutine read_esdf_options(flgcal, ipr,                                &
 ! Modified, icdiagmax, indentation. 14 May 2025. JLM
 ! MeshCutoff (ecutxcmesh, lxcmesh). 27 November 2026. JLM+claude WARNING NEW API
 ! MeshCutoff default -1 (from the pseudopotentials), lxcmesh removed. 8 December 2026. JLM+claude WARNING NEW API
+! flgold, smaller default of ScfTolerance for the LBF runs. 14 December 2026. JLM+claude WARNING NEW API
+! Default of MaxSCFIterations 60 instead of 30. 14 December 2026. JLM+claude
 
 
   use esdf
@@ -41,6 +43,7 @@ subroutine read_esdf_options(flgcal, ipr,                                &
 ! input
 
   character(len=6), intent(in)       ::  flgcal                          !<  type of calculation
+  character(len=6), intent(in)       ::  flgold                          !<  type of calculation of the restarted run if flgcal = RSTRT, otherwise flgcal
 
   integer, intent(in)                ::  ipr                             !<  print control: ipr < 3 no printing, except warnings.
 
@@ -125,7 +128,7 @@ subroutine read_esdf_options(flgcal, ipr,                                &
 
 ! maximum number of self consistency cycles. Increase to whatever needed
 
-  itmax = 30
+  itmax = 60
   itmax = esdf_integer('MaxSCFIterations',itmax)
 
   if(itmax < 1) then
@@ -180,10 +183,13 @@ subroutine read_esdf_options(flgcal, ipr,                                &
 
 ! convergence criteria for self consistency. the value of 0.00001 is
 ! a safe bet. using 0.00005 saves some time, but you should check
-! if it is accurate enough.
+! if it is accurate enough.  The noise in the forces and stress should
+! be smaller for the minimizations with lbfgs.
 
   epscv = 0.00001
 !  epscv = 0.0005
+  if(flgold == 'LBFSYM' .or. flgold == 'VCSLBF' .or.                     &
+     flgold == 'EPILBF') epscv = epscv / 10
   epscv= esdf_double('ScfTolerance',epscv)
 
   if(epscv > 0.001) then

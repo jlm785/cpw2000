@@ -6,17 +6,21 @@ c  The triangular matrices are Cholesky factors from dpofa, their diagonal
 c  is positive, and the singularity test of dtrsl (info) could not fail.
 c  5 December 2026. JLM+claude
 c
+c  stplim, largest change of each variable in the line search (see lnsrlb).
+c  14 December 2026. JLM+claude   WARNING NEW API
+c
 c================    L-BFGS-B (version 2.3)   ==========================
  
-      subroutine setulb(n, m, x, l, u, nbd, f, g, factr, pgtol, wa, iwa,
-     +                 task, iprint, csave, lsave, isave, dsave)
+      subroutine setulb(n, m, x, l, u, nbd, f, g, factr, pgtol, stplim,
+     +                  wa, iwa, task, iprint, csave, lsave, isave,
+     +                  dsave)
       integer, parameter :: REAL64 = selected_real_kind(12)
  
       character(len=60) task, csave
       logical          lsave(4)
       integer          n, m, iprint, 
      +                 nbd(n), iwa(3*n), isave(44)
-      real(REAL64)     f, factr, pgtol, x(n), l(n), u(n), g(n),
+      real(REAL64)     f, factr, pgtol, stplim, x(n), l(n), u(n), g(n),
      +                 wa(2*m*n+4*n+11*m*m+8*m), dsave(29)
  
 c     ************
@@ -86,6 +90,11 @@ c                 max{|proj g_i | i = 1, ..., n} <= pgtol
 c
 c         where pg_i is the ith component of the projected gradient.   
 c       On exit pgtol is unchanged.
+c
+c     stplim is a real*8 variable.
+c       On entry stplim is the largest change of each variable x(i)
+c         between two iterations, there is no limit if stplim <= 0.
+c       On exit stplim is unchanged.
 c
 c     wa is a real*8 working array of length 
 c       (2mmax + 4)nmax + 11mmax^2 + 8mmax.
@@ -235,7 +244,7 @@ c     ************
       lt   = isave(15)
       lwa  = isave(16)
 
-      call mainlb(n,m,x,l,u,nbd,f,g,factr,pgtol,
+      call mainlb(n,m,x,l,u,nbd,f,g,factr,pgtol,stplim,
      +  wa(lws),wa(lwy),wa(lsy),wa(lss),wa(lwt),
      +  wa(lwn),wa(lsnd),wa(lz),wa(lr),wa(ld),wa(lt),
      +  wa(lwa),iwa(1),iwa(n+1),iwa(2*n+1),task,iprint,
@@ -247,8 +256,8 @@ c     ************
 
 c======================= The end of setulb =============================
  
-      subroutine mainlb(n, m, x, l, u, nbd, f, g, factr, pgtol, ws, wy,
-     +                  sy, ss, wt, wn, snd, z, r, d, t, wa,
+      subroutine mainlb(n, m, x, l, u, nbd, f, g, factr, pgtol, stplim,
+     +                  ws, wy, sy, ss, wt, wn, snd, z, r, d, t, wa,
      +                  index, iwhere, indx2, task, iprint,
      +                  csave, lsave, isave, dsave)
       integer, parameter :: REAL64 = selected_real_kind(12)
@@ -257,7 +266,7 @@ c======================= The end of setulb =============================
       logical          lsave(4)
       integer          n, m, iprint, nbd(n), index(n),
      +                 iwhere(n), indx2(n), isave(23)
-      real(REAL64)     f, factr, pgtol,
+      real(REAL64)     f, factr, pgtol, stplim,
      +                 x(n), l(n), u(n), g(n), z(n), r(n), d(n), t(n), 
      +                 wa(8*m), ws(n, m), wy(n, m), sy(m, m), ss(m, m), 
      +                 wt(m, m), wn(2*m, 2*m), snd(2*m, 2*m), dsave(29)
@@ -749,7 +758,7 @@ c     Generate the search direction d:=z-x.
  666  continue
       call lnsrlb(n,l,u,nbd,x,f,fold,gd,gdold,g,d,r,t,z,stp,dnorm,
      +            dtd,xstep,stpmx,iter,ifun,iback,nfgv,info,task,
-     +            boxed,cnstnd,csave,isave(22),dsave(17))
+     +            boxed,cnstnd,csave,isave(22),dsave(17),stplim)
       if (info .ne. 0 .or. iback .ge. 20) then
 c          restore the previous iterate.
          call dcopy(n,t,1,x,1)
@@ -2419,7 +2428,7 @@ c====================== The end of hpsolb ==============================
       subroutine lnsrlb(n, l, u, nbd, x, f, fold, gd, gdold, g, d, r, t,
      +                  z, stp, dnorm, dtd, xstep, stpmx, iter, ifun,
      +                  iback, nfgv, info, task, boxed, cnstnd, csave,
-     +                  isave, dsave)
+     +                  isave, dsave, stplim)
       integer, parameter :: REAL64 = selected_real_kind(12)
 
       character(len=60) task, csave
@@ -2428,7 +2437,7 @@ c====================== The end of hpsolb ==============================
      +                 nbd(n), isave(2)
       real(REAL64)     f, fold, gd, gdold, stp, dnorm, dtd, xstep,
      +                 stpmx, x(n), l(n), u(n), g(n), d(n), r(n), t(n),
-     +                 z(n), dsave(13)
+     +                 z(n), dsave(13), stplim
 c     **********
 c
 c     Subroutine lnsrlb
@@ -2500,10 +2509,18 @@ c     Determine the maximum step length.
          endif
       endif
  
+c     The change of each variable is at most stplim (no limit if <= 0).
+
+      if (stplim .gt. zero) then
+         do 44 i = 1, n
+            if (abs(d(i))*stpmx .gt. stplim) stpmx = stplim/abs(d(i))
+  44     continue
+      endif
+
       if (iter .eq. 0 .and. .not. boxed) then
          stp = min(one/dnorm, stpmx)
       else
-         stp = one
+         stp = min(one, stpmx)
       endif 
 
       call dcopy(n,x,1,t,1)

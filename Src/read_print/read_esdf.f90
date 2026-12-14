@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins and Carlos Loia Reis
 !>  \version      5.13
-!>  \date         5 August 2002. 8 December 2026.
+!>  \date         5 August 2002, 14 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
@@ -25,7 +25,8 @@ subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
     meta_cpw2000,                                                        &
     symkip, symtol,                                                      &
     author, tblaha, iprglob, itmax, icdiagmax, epscv, epscvao, epspsi,   &
-    tempk, teleck, tempinik, nstep, tstep, beta, iseed, pgtol, dxmax,    &
+    tempk, teleck, tempinik, nstep, tstep, beta, iseed,                  &
+    pgtol, strtol, dxmax,                                                &
     press, strext, celmas, flgkplusg, epskplusg,                         &
     pseudo_path, pseudo_suffix, itape_pseudo,                            &
     save_psi_path, itape_save_psi,                                       &
@@ -54,6 +55,8 @@ subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
 ! MD.CG.UseFixedkplusG is true by default for VCSLBF and EPILBF. 4 December 2026. JLM+claude
 ! lxcmesh removed, MeshCutoff <= 0 or absent from the pseudopotentials. 8 December 2026. JLM+claude WARNING NEW API
 ! author without leading blanks (adjustl) and in capitals, as the xc routines compare it with ==. 8 December 2026. JLM+claude
+! strtol, criterion for the stress, MD.CG.StressTol. 14 December 2026. JLM+claude WARNING NEW API
+! flgold passed to read_esdf_options (default of ScfTolerance). 14 December 2026. JLM+claude
 
 
   use esdf
@@ -124,7 +127,8 @@ subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
   real(REAL64), intent(out)          ::  tstep                           !<  time step for MD (in atomic units)
   real(REAL64), intent(out)          ::  beta                            !<  friction coefficient/mass (in a.u.)
   integer, intent(out)               ::  iseed                           !<  initial seed for random number generator
-  real(REAL64), intent(out)          ::  pgtol                           !<  criteria for force and stress convergence
+  real(REAL64), intent(out)          ::  pgtol                           !<  criteria for force convergence (hartree/bohr)
+  real(REAL64), intent(out)          ::  strtol                          !<  criteria for stress convergence (hartree/bohr^3)
   real(REAL64), intent(out)          ::  dxmax                           !<  maximum step size in forces and stresses
 
   real(REAL64), intent(out)          ::  press                           !<  external pressure
@@ -384,7 +388,7 @@ subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
 
   call read_esdf_md(ipr,                                                 &
       tempk, tempinik, nstep, tstep, flgkeat,                            &
-      beta, iseed, pgtol, dxmax, press, strext, celmas,                  &
+      beta, iseed, pgtol, strtol, dxmax, press, strext, celmas,          &
       flgkplusg, epskplusg)
 
 ! The G-vectors and FFT meshes are kept near the minimum (cpw_fix_mesh) by
@@ -410,7 +414,7 @@ subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
 
   endif
 
-  call read_esdf_options(flgcal, ipr,                                    &
+  call read_esdf_options(flgcal, flgold, ipr,                            &
       flgscf, flgdal, ecutxcmesh, flgmix, teleck,                        &
       itmax, icdiagmax, epscv, epscvao, epspsi, symkip, symtol)
 

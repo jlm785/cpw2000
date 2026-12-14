@@ -19,7 +19,7 @@
 !>
 !>  \author       Carlos Loia Reis, José Luís Martins
 !>  \version      5.13
-!>  \date         23 February 1999, 9 December 2026.
+!>  \date         23 February 1999, 14 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
@@ -52,6 +52,8 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
 ! instead of an array allocated at each point. 8 December 2026. JLM+claude
 ! OpenMP, loops over the i3 planes; the i3 part of the gradient term in vxc3, added by xc_cell_gather;
 !   exc, rhovxc, strgga, tb09_integral summed by planes (independent of the number of threads). 9 December 2026. JLM+claude
+! stop for an unknown correlation before the if(lxclda)... construct, avoids a wrong jump after the parallel
+!   loops with flang-new 18. 14 December 2026. JLM+claude
 
 ! WARNING choice of correlation for Tran-Blaha is hard coded as Perdew-Zunger
 ! WARNING correction for slab for Tran-Blaha are hard coded.
@@ -182,6 +184,15 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
 
 
   call xc_author_family(author, lxclda, lxcgga, lxcmgga, lxcmggavxc)
+
+  if(.not. (lxclda .or. lxcgga .or. lxcmgga .or. lxcmggavxc)) then
+
+    write(6,'("    STOPPED in xc_cell:   unknown correlation")')
+    write(6,*) '     ',author
+
+    stop
+
+  endif
 
   call xc_author_info(author, lxcgrad, lxclap, lxctau, lxctb09, lxccalc)
 
@@ -633,13 +644,6 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
 !$omp end parallel do
 
     endif
-
-  else
-
-    write(6,'("    STOPPED in xc_cell:   unknown correlation")')
-    write(6,*) '     ',author
-
-    stop
 
   endif
 

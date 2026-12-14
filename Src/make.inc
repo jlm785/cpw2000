@@ -23,7 +23,7 @@ ifeq ($(CPU),Intel)
    F77=ifx
    # F77=gfortran
    # F77=nvfortran
-   # F77=flang-new
+   # F77=flang
 else
    ifeq ($(CPU),AMD)
       F77=gfortran
@@ -279,11 +279,13 @@ endif
 
 
 
-#  For LLVM flang compiler (flang-new before LLVM 20), used to double check the code.
+#  For LLVM flang compiler, used to double check the code, still a young compiler.  Any name with flang is accepted
+#  (flang, flang-23, flang-new).  Tested with LLVM 23.  LLVM 18 (flang-new) gives wrong results with OpenMP.
+#  If openblas is compiled with pthreads, its threads compete with OpenMP: export OPENBLAS_NUM_THREADS=1
 #  -Ofast (-O3 -ffast-math) may change the results with respect to other compilers.
 
 
-ifneq ($(filter $(F77),flang-new flang),)
+ifneq ($(findstring flang,$(F77)),)
 
    #   Never tried profiling
 
@@ -342,7 +344,7 @@ FCOMP=
 ifeq ($(OPENMP),true)
    ifeq ($(F77),gfortran)
       FCOMP=-fopenmp
-   else ifneq ($(filter $(F77),flang-new flang),)
+   else ifneq ($(findstring flang,$(F77)),)
       FCOMP=-fopenmp
    else ifneq ($(filter $(F77),nvfortran pgfortran),)
       FCOMP=-mp

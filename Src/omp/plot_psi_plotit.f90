@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         20 February 2018. 3 October 2026.
+!>  \date         20 February 2018, 14 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine plot_psi_plotit(ioreplay, nc,                                 &
@@ -32,6 +32,8 @@ subroutine plot_psi_plotit(ioreplay, nc,                                 &
 ! Maximum value of iorb with spin-orbit. 22 October 2024.  JLM
 ! name of mesh_fold. 10 March 2026. JLM
 ! Constants updated to CODATA 2022 (HARTREE, EV replaced by HARTREE). 3 October 2026. JLM+claude
+! exit to another orbital in its own if, avoids a wrong jump after the parallel loops
+!   with flang-new 18. 14 December 2026. JLM+claude
 
 
 
@@ -291,7 +293,9 @@ subroutine plot_psi_plotit(ioreplay, nc,                                 &
 
           exit
 
-        elseif(ipsi == 3) then
+        endif
+
+        if(ipsi == 3) then
 
 !$omp parallel do default(shared) private(i)
           do i=1,ntot
@@ -351,7 +355,9 @@ subroutine plot_psi_plotit(ioreplay, nc,                                 &
 
           exit
 
-        elseif(ipsi == 5) then
+        endif
+
+        if(ipsi == 5) then
 
 !$omp parallel do default(shared) private(i)
           do i=1,ntot

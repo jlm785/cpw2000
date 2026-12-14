@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins and many others
 !>  \version      5.13
-!>  \date         November   2019, 27 November 2026. 8 December 2026.
+!>  \date         November   2019, 14 December 2026.
 !>  \copyright    GNU Public License v2
 
 module cpw_variables
@@ -32,6 +32,7 @@ module cpw_variables
 ! pwexp_%emesh, pwexp_%lmesh (MeshCutoff), recip_%ng_wf, ns_wf, kmax_wf, flags_%flgold,
 !   pseudo_%iecut (suggested cutoffs). 27 November 2026. JLM+claude
 ! pwexp_%lxcmesh removed. 8 December 2026. JLM+claude
+! moldyn_%strtol, criterion for the stress. 14 December 2026. JLM+claude
 
 
   implicit none
@@ -324,7 +325,8 @@ module cpw_variables
     real(REAL64)                       ::  beta                          !<  friction coefficient/mass (in a.u.)
     real(REAL64)                       ::  tempk                         !<  ionic temperature (in Kelvin)
 
-    real(REAL64)                       ::  pgtol                         !<  criteria for force and stress convergence
+    real(REAL64)                       ::  pgtol                         !<  criteria for force convergence (hartree/bohr)
+    real(REAL64)                       ::  strtol                        !<  criteria for stress convergence (hartree/bohr^3)
     real(REAL64)                       ::  dxmax                         !<  maximum step size in forces and stresses
 
   end type moldyn_t

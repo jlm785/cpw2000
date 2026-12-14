@@ -16,18 +16,21 @@
 !>
 !>  \author       José Luís Martins, Carlos Loia Reis
 !>  \version      5.13
-!>  \date         17 June 2017, 4 December 2026.
+!>  \date         17 June 2017, 14 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine read_esdf_md(ipr,                                             &
     tempk, tempinik, nstep, tstep, flgkeat,                              &
-    beta, iseed, pgtol, dxmax, press, strext, celmas, flgkplusg, epskplusg)
+    beta, iseed, pgtol, strtol, dxmax, press, strext, celmas,            &
+    flgkplusg, epskplusg)
 
 ! Written June 17, 2017, from previous code. jlm
 ! Modified, documentation, kplusg,August 10 2019. JLM
 ! Indentation. 28 September 2026. JLM+claude
 ! Constants updated to CODATA 2022 (AUTOGPA). 3 October 2026. JLM+claude
 ! epskplusg default 0.05 instead of 0.01, see cpw_fix_mesh, flgkplusg printed in read_esdf. 4 December 2026. JLM+claude
+! strtol, criterion for the stress, MD.CG.StressTol. 14 December 2026. JLM+claude WARNING NEW API
+! MD.CG.StepMax limits all the steps of lbfgs, default 0.1 instead of 0.01, default pgtol 0.00001. 14 December 2026. JLM+claude
 
 
   use esdf
@@ -52,7 +55,8 @@ subroutine read_esdf_md(ipr,                                             &
 
   real(REAL64), intent(out)          ::  beta                            !<  friction coefficient/mass (in a.u.)
   integer, intent(out)               ::  iseed                           !<  initial seed for random number generator
-  real(REAL64), intent(out)          ::  pgtol                           !<  criteria for force and stress convergence
+  real(REAL64), intent(out)          ::  pgtol                           !<  criteria for force convergence (hartree/bohr)
+  real(REAL64), intent(out)          ::  strtol                          !<  criteria for stress convergence (hartree/bohr^3)
   real(REAL64), intent(out)          ::  dxmax                           !<  maximum step size in forces and stresses
 
   real(REAL64), intent(out)          ::  press                           !<  external pressure
@@ -199,8 +203,11 @@ subroutine read_esdf_md(ipr,                                             &
 !  pgtol = 0.001
 !  dxmax = 0.05
 
-  pgtol = 0.0001
-  dxmax = 0.01
+! dxmax limits all the steps (until 14 December 2026 it was only the length
+! of the first).  A value much smaller than 0.1 increases the number of steps.
+
+  pgtol = 0.00001_REAL64
+  dxmax = 0.1_REAL64
 
   pgtol = esdf_physical('MD.CG.Tolerance',pgtol,'har/bohr')
 
@@ -214,7 +221,7 @@ subroutine read_esdf_md(ipr,                                             &
     write(6,'("   The value of pgtol is: ",e12.3)') pgtol
   endif
 
-  if(pgtol > 0.01) then
+  if(pgtol > 0.001) then
     write(6,*)
     write(6,*) '   WARNING'
     write(6,*)
@@ -222,7 +229,7 @@ subroutine read_esdf_md(ipr,                                             &
     write(6,'("   The value of pgtol is: ",e12.3)') pgtol
   endif
 
-  if(dxmax < 0.0001) then
+  if(dxmax < 0.02_REAL64) then
     write(6,*)
     write(6,*) '   WARNING'
     write(6,*)
@@ -237,6 +244,35 @@ subroutine read_esdf_md(ipr,                                             &
     write(6,*) '   Max step in minimization looks very large'
     write(6,'("   The value of dxmax is: ",e12.3)') dxmax
   endif
+
+! The error of the stress depends on ScfTolerance, for 1.0E-5, 1.0E-6 and 1.0E-7
+! it is about 0.0004, 0.0001 and 0.00002 GPa (Validation 09).  With a
+! criterion below that error the minimization only stops by accident.
+! For 0.005 GPa and a force of 1.0E-5 the band gaps are converged to 0.1 meV.
+
+  strtol = 0.005_REAL64
+
+  strtol = esdf_physical('MD.CG.StressTol',strtol,'gpa')
+
+  if(strtol < 0.0002_REAL64) then
+    write(6,*)
+    write(6,*) '   WARNING'
+    write(6,*)
+    write(6,*) '   Tolerance for the stress looks very small'
+    write(6,'("   The value of strtol is: ",e12.3," GPa")') strtol
+  endif
+
+  if(strtol > 0.5_REAL64) then
+    write(6,*)
+    write(6,*) '   WARNING'
+    write(6,*)
+    write(6,*) '   Tolerance for the stress looks very large'
+    write(6,'("   The value of strtol is: ",e12.3," GPa")') strtol
+  endif
+
+! converts to atomic units
+
+  strtol = strtol / AUTOGPA
 
 
 ! Add an ad-hoc Keating correction to tetrahedrally coordinated semicontuctors
@@ -360,6 +396,8 @@ subroutine read_esdf_md(ipr,                                             &
     write(6,'("   The value of tstep is: ",e12.3)') tstep
     write(6,'("   The value of beta is: ",2e12.3)') beta,betafrac
     write(6,'("   The value of pgtol is: ",e12.3)') pgtol
+    write(6,'("   The value of strtol is: ",e12.3," au",e12.3," GPa")')  &
+       strtol, strtol*AUTOGPA
     write(6,'("   The value of dxmax is: ",e12.3)') dxmax
     write(6,*)  '  The value of flgkeat is: ',flgkeat
     write(6,'("   The value of iseed is: ",i12)') iseed
