@@ -2,12 +2,15 @@ c  REAL*8 replaced by real(REAL64), constants of kind REAL64, character(len=n).
 c  5 December 2026. JLM+claude
 c
 c  dtrsl (Linpack) replaced by dtrsv (BLAS 2) in bmv, formk and subsm.
-c  The triangular matrices are Cholesky factors from dpofa, their diagonal
+c  The triangular matrices are Cholesky factors from dpotrf, their diagonal
 c  is positive, and the singularity test of dtrsl (info) could not fail.
 c  5 December 2026. JLM+claude
 c
 c  stplim, largest change of each variable in the line search (see lnsrlb).
 c  14 December 2026. JLM+claude   WARNING NEW API
+c
+c  timer replaced by the intrinsic cpu_time, dpmeps by the intrinsic epsilon,
+c  dpofa (Linpack) by dpotrf (LAPACK).  15 December 2026. JLM+claude
 c
 c================    L-BFGS-B (version 2.3)   ==========================
  
@@ -413,7 +416,7 @@ c        errclb, prn1lb, prn2lb, prn3lb, active, projgr,
 c
 c        freev, cmprlb, matupd, formt.
 c
-c       Minpack2 Library ... timer, dmeps.
+c       Fortran intrinsics ... cpu_time, epsilon.
 c
 c       Linpack Library ... dcopy, ddot.
 c
@@ -454,7 +457,7 @@ c     ************
      +                 head,col,iter,itail,iupdat,
      +                 nint,nfgv,info,ifun,
      +                 iword,nfree,nact,ileave,nenter
-      real(REAL64)     theta,fold,ddot,dr,rr,tol,dpmeps,
+      real(REAL64)     theta,fold,ddot,dr,rr,tol,
      +                 xstep,sbgnrm,ddum,dnorm,dtd,epsmch,
      +                 cpu1,cpu2,cachyt,sbtime,lnscht,time1,time2,
      +                 gd,gdold,stp,stpmx,time
@@ -463,11 +466,11 @@ c     ************
       
       if (task .eq. 'START') then
 
-         call timer(time1)
+         call cpu_time(time1)
 
 c        Generate the current machine precision.
 
-         epsmch = dpmeps()
+         epsmch = epsilon(one)
 
          fold   = 0.0_REAL64
          dnorm  = 0.0_REAL64
@@ -647,7 +650,7 @@ c     Compute the Generalized Cauchy Point (GCP).
 c
 cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
-      call timer(cpu1) 
+      call cpu_time(cpu1) 
       call cauchy(n,x,l,u,nbd,g,indx2,iwhere,t,d,z,
      +            m,wy,ws,sy,wt,theta,col,head,
      +            wa(1),wa(2*m+1),wa(4*m+1),wa(6*m+1),nint,
@@ -661,11 +664,11 @@ c         singular triangular system detected; refresh the lbfgs memory.
          theta  = one
          iupdat = 0
          updatd = .false.
-         call timer(cpu2) 
+         call cpu_time(cpu2) 
          cachyt = cachyt + cpu2 - cpu1
          goto 222
       endif
-      call timer(cpu2) 
+      call cpu_time(cpu2) 
       cachyt = cachyt + cpu2 - cpu1
       nintol = nintol + nint
 
@@ -690,7 +693,7 @@ c     Subspace minimization.
 c
 cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
-      call timer(cpu1) 
+      call cpu_time(cpu1) 
 
 c     Form  the LEL^T factorization of the indefinite
 c       matrix    K = [-D -Y'ZZ'Y/theta     L_a'-R_z'  ]
@@ -710,7 +713,7 @@ c          refresh the lbfgs memory and restart the iteration.
          theta  = one
          iupdat = 0
          updatd = .false.
-         call timer(cpu2) 
+         call cpu_time(cpu2) 
          sbtime = sbtime + cpu2 - cpu1 
          goto 222
       endif 
@@ -734,12 +737,12 @@ c          refresh the lbfgs memory and restart the iteration.
          theta  = one
          iupdat = 0
          updatd = .false.
-         call timer(cpu2) 
+         call cpu_time(cpu2) 
          sbtime = sbtime + cpu2 - cpu1 
          goto 222
       endif
  
-      call timer(cpu2) 
+      call cpu_time(cpu2) 
       sbtime = sbtime + cpu2 - cpu1 
  555  continue
  
@@ -754,7 +757,7 @@ c     Generate the search direction d:=z-x.
       do 40 i = 1, n
          d(i) = z(i) - x(i)
   40  continue
-      call timer(cpu1) 
+      call cpu_time(cpu1) 
  666  continue
       call lnsrlb(n,l,u,nbd,x,f,fold,gd,gdold,g,d,r,t,z,stp,dnorm,
      +            dtd,xstep,stpmx,iter,ifun,iback,nfgv,info,task,
@@ -787,7 +790,7 @@ c             refresh the lbfgs memory and restart the iteration.
             iupdat = 0
             updatd = .false.
             task   = 'RESTART_FROM_LNSRCH'
-            call timer(cpu2)
+            call cpu_time(cpu2)
             lnscht = lnscht + cpu2 - cpu1
             goto 222
          endif
@@ -796,7 +799,7 @@ c          return to the driver for calculating f and g; reenter at 666.
          goto 1000
       else 
 c          calculate and print out the quantities related to the new X.
-         call timer(cpu2) 
+         call cpu_time(cpu2) 
          lnscht = lnscht + cpu2 - cpu1
          iter = iter + 1
  
@@ -897,7 +900,7 @@ c -------------------- the end of the loop -----------------------------
  
       goto 222
  999  continue
-      call timer(time2)
+      call cpu_time(time2)
       time = time2 - time1
       call prn3lb(n,x,f,task,iprint,info,itfile,
      +            iter,nfgv,nintol,nskip,nact,sbgnrm,
@@ -1923,7 +1926,9 @@ c                    = -2 when the 2st Cholesky factorization failed.
 c
 c     Subprograms called:
 c
-c       Linpack ... dcopy, dpofa.
+c       Linpack ... dcopy.
+c
+c       LAPACK ... dpotrf.
 c
 c       BLAS ... dtrsv.
 c
@@ -2111,7 +2116,7 @@ c              [(-L_a +R_z)L'^-1   S'AA'S*theta  ]
 
 c        first Cholesky factor (1,1) block of wn to get LL'
 c                          with L' stored in the upper triangle of wn.
-      call dpofa(wn,m2,col,info)
+      call dpotrf('U',col,wn,m2,info)
       if (info .ne. 0) then
          info = -1
          return
@@ -2134,7 +2139,7 @@ c        upper triangle of (2,2) block of wn.
 
 c     Cholesky factorization of (2,2) block of wn.
 
-      call dpofa(wn(col+1,col+1),m2,col,info)
+      call dpotrf('U',col,wn(col+1,col+1),m2,info)
       if (info .ne. 0) then
          info = -2
          return
@@ -2163,7 +2168,7 @@ c         to produce J*J', with J' stored in the upper triangle of wt.
 c
 c     Subprograms called:
 c
-c       Linpack ... dpofa.
+c       LAPACK ... dpotrf.
 c
 c
 c                           *  *  *
@@ -2204,7 +2209,7 @@ c        store T in the upper triangle of the array wt.
 c     Cholesky factorize T to J*J' with 
 c        J' stored in the upper triangle of wt.
  
-      call dpofa(wt,m,col,info)
+      call dpotrf('U',col,wt,m,info)
       if (info .ne. 0) then
          info = -3
       endif

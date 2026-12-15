@@ -2,17 +2,14 @@ ROOT = ../..
 
 include $(ROOT)/make.inc
 
-src77 = dpofa.f  setulb.f  timer.f
+src77 = setulb.f
 
 
 
 obj =  $(src77:.f=.o)
 
-libadd:    $(obj)  dpmeps.o
+libadd:    $(obj)
 	ar -rv $(ROOT)/libpw$(SUFFIX).a *.o
-
-dpmeps.o: dpmeps.f
-	$(F77) -c $(FCSAFE) dpmeps.f
 
 %.o: %.f
 	$(F77) -c $(FCOPTS)  $<

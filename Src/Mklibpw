@@ -99,7 +99,6 @@ $F77 -c $FCOPTS cpw_pp_lib/*.f90
 $F77 -c $FCOPTS LIBS/esdf_read/esdf_key_mod.f90 LIBS/esdf_read/esdf_mod.f90
 
 $F77 -c $FCOPTS LIBS/lbfgs/*.f
-$F77 -c $FCSAFE LIBS/lbfgs/dpmeps.f
 
 $F77 -c $FCOPTS ao_interpolation/fourier_interpolation.f90 ao_interpolation/nonorthointerp.f90
 $F77 -c $FCOPTS ao_interpolation/ao*.f90
