@@ -19,7 +19,7 @@
 !>
 !>  \author       Carlos Loia Reis, José Luís Martins
 !>  \version      5.13
-!>  \date         23 February 1999, 14 December 2026.
+!>  \date         23 February 1999, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
@@ -54,6 +54,8 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
 !   exc, rhovxc, strgga, tb09_integral summed by planes (independent of the number of threads). 9 December 2026. JLM+claude
 ! stop for an unknown correlation before the if(lxclda)... construct, avoids a wrong jump after the parallel
 !   loops with flang-new 18. 14 December 2026. JLM+claude
+! tb09_integral: |grad rho|/rho limited to GRMAX at low density (rho <= RHOEPS*rhomax), as in the
+!   TBL potential, GRMAX for rho <= 0 (noise in vacuum gave negative integrals or NaN). 15 December 2026. JLM+claude
 
 ! WARNING choice of correlation for Tran-Blaha is hard coded as Perdew-Zunger
 ! WARNING correction for slab for Tran-Blaha are hard coded.
@@ -138,6 +140,9 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
   real(REAL64), allocatable  ::  rhovxcpl(:)              !  rhovxc of each i3 plane
   real(REAL64), allocatable  ::  strpl(:,:,:)             !  strgga of each i3 plane
   real(REAL64), allocatable  ::  tb09pl(:)                !  tb09_integral of each i3 plane
+  integer, allocatable       ::  ntbpl(:)                 !  number of points of each i3 plane where tb09_integral uses GRMAX
+  integer                    ::  ntbp                     !  the same in one plane (thread private)
+  integer                    ::  ntb09                    !  number of points where tb09_integral uses GRMAX
   real(REAL64)               ::  excp, rhovxcp, tbp       !  sums in one plane (thread private)
   real(REAL64)               ::  strp(3,3)                !  sum in one plane (thread private)
 
@@ -147,6 +152,7 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
   real(REAL64), parameter  :: ZERO = 0.0_REAL64, UM = 1.0_REAL64
   real(REAL64), parameter  :: EPS = 1.0E-18_REAL64
   real(REAL64), parameter  :: RHOEPS = 1.E-3_REAL64
+  real(REAL64), parameter  :: GRMAX = 2.5_REAL64                         !  largest |grad rho|/rho at low density (bohr^-1)
 
 ! TB parameters
 
@@ -273,12 +279,18 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
     else
 
       allocate(tb09pl(n3))
+      allocate(ntbpl(n3))
+
+!     At low density |grad rho|/rho is limited to GRMAX, as in the potential below.
+!     The density noise in vacuum (rho <= 0) gave negative integrals or NaN.
 
 !$omp parallel do default(none) schedule(dynamic)                        &
-!$omp&  shared(rhomsh, id1, id2, n1, n2, n3, nn, dgdm, adotm1, tb09pl)   &
-!$omp&  private(i1, i2, rho, grho, drhocon, tbp)
+!$omp&  shared(rhomsh, id1, id2, n1, n2, n3, nn, dgdm, adotm1, tb09pl,   &
+!$omp&         ntbpl, rhomax)                                            &
+!$omp&  private(i1, i2, rho, grho, drhocon, tbp, ntbp)
       do i3=1,n3
         tbp = ZERO
+        ntbp = 0
         do i2=1,n2
         do i1=1,n1
 
@@ -286,20 +298,31 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
               nn, dgdm, adotm1, rho, grho, drhocon,                      &
               mxdnn)
 
-          tbp = tbp + (grho/rho)
+          if(rho > RHOEPS*rhomax) then
+            tbp = tbp + (grho/rho)
+          elseif(grho < GRMAX*rho) then
+            tbp = tbp + (grho/rho)
+          else
+            tbp = tbp + GRMAX
+            ntbp = ntbp + 1
+          endif
 
         enddo
         enddo
         tb09pl(i3) = tbp
+        ntbpl(i3) = ntbp
       enddo
 !$omp end parallel do
 
       tb09_integral = ZERO
+      ntb09 = 0
       do i3 = 1,n3
         tb09_integral = tb09_integral + tb09pl(i3)
+        ntb09 = ntb09 + ntbpl(i3)
       enddo
 
       deallocate(tb09pl)
+      deallocate(ntbpl)
 
       tb09_integral = tb09_integral / (n1*n2*n3)
       tb09_const_c = TB09_ALPHA + TB09_BETA*sqrt(tb09_integral)
@@ -307,6 +330,12 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
       write(6,*)
       write(6,*) '   tb09_integral is: ',  tb09_integral
       write(6,*) '   tb09_const_c is:  ',  tb09_const_c
+      if(ntb09 > 0) then
+        write(6,'("    |grad rho|/rho limited to ",f5.2," in ",i10,     &
+           &      " of ",i10," points (low density)")') GRMAX, ntb09, n1*n2*n3
+        write(6,*) '   The constant of TB09 is not well defined with vacuum,'
+        write(6,*) '   use a fixed constant (Xc.TBL.C > 0).'
+      endif
       write(6,*)
 
     endif

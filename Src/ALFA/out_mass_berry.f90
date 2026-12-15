@@ -17,7 +17,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         9 November 2023. 16 October 2026.
+!>  \date         9 November 2023. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine out_mass_berry(ioreplay,                                      &
@@ -44,6 +44,7 @@ subroutine out_mass_berry(ioreplay,                                      &
 ! pot_local with name of the quantity (printing). 12 October 2026. JLM+claude
 ! esmear = 0 in h_kb_dia_all (no kinetic energy smearing in post-processing). 15 October 2026. JLM+claude
 ! Several atomic basis sets, n_bsets, jbset, mxdset. 16 October 2026. JLM+claude WARNING NEW API
+! 1 + vtau positive definite with spin components (xc_vtau_spin_min). 15 December 2026. JLM+claude
 
 
   implicit none
@@ -171,6 +172,7 @@ subroutine out_mass_berry(ioreplay,                                      &
 
   real(REAL64)      ::  vmax, vmin                                       !  maximum and minimum values of vscr
   real(REAL64)      ::  vtmax, vtmin                                     !  maximum and minimum values of vtau
+  real(REAL64)      ::  vtsmin                                           !  minimum of the smallest eigenvalue of vtau with spin
 
   integer           ::  ipr
   integer           ::  nsfft(3)
@@ -327,7 +329,7 @@ subroutine out_mass_berry(ioreplay,                                      &
     write(6,*)
     write(6,*) '   (1) Full diagonalization of the spin-orbit hamiltonian'
     write(6,*) '       Recommended if you can afford to diagonalize a matrix'
-    write(6,'("       of size ",i6 " by ",i6)') 2*mtxd,2*mtxd
+    write(6,'("       of size ",i6," by ",i6)') 2*mtxd,2*mtxd
     write(6,*) '   (2) Iterative diagonalization of the spin-orbit hamiltonian'
     write(6,*) '   (3) First order perturbation in spin-orbit'
     write(6,*)
@@ -374,6 +376,24 @@ subroutine out_mass_berry(ioreplay,                                      &
     vscr_sp(:,1) = vscr(:)
     vtau_sp(:,:) = ZERO
     vtau_sp(:,1) = vtaumsh(:)
+
+!   the kinetic operator with vtau must be positive definite
+
+    if(lgks) then
+
+      call xc_vtau_spin_min(vtau_sp, nsp, kmscr, vtsmin, mxdscr, mxdnsp)
+
+      if(UM + vtsmin <= ZERO) then
+        write(6,*)
+        write(6,'("   STOPPED in out_mass_berry:  1 + vtau is not positive ",  &
+           &      "definite, smallest eigenvalue of vtau = ",f14.6)') vtsmin
+        write(6,*)
+
+        stop
+
+      endif
+
+    endif
 
     if(imethod == 1) then
 
