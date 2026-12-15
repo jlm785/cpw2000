@@ -1,6 +1,6 @@
  
      density-functional pseudopotential plane-wave program version 5.13
-     run on the 11-Dec-26 at 14:03:18
+     run on the 15-Dec-26 at 14:40:10
  
  
  
@@ -156,7 +156,7 @@
     n =    4    4    4      s =  0.50  0.50  0.50      nb =   24
  
  
-  Computing time for starting (s):           0.02
+  Computing time for starting (s):           0.01
  
   in fft for local potential n =   24   24   16
 
@@ -164,7 +164,7 @@
 
  
  total energy =   -31.8224624501
-  computing time for iteration     1          7.990
+  computing time for iteration     1          7.163
  
   in fft for local potential n =   24   24   16
 
@@ -172,7 +172,7 @@
 
  
  total energy =   -31.8320913376
-  computing time for iteration     2          4.342
+  computing time for iteration     2          3.899
  
   in fft for local potential n =   24   24   16
 
@@ -180,7 +180,7 @@
 
  
  total energy =   -31.8324410145
-  computing time for iteration     3          3.542
+  computing time for iteration     3          3.195
  
   in fft for local potential n =   24   24   16
 
@@ -188,7 +188,7 @@
 
  
  total energy =   -31.8324425801
-  computing time for iteration     4          1.705
+  computing time for iteration     4          1.503
  
   in fft for local potential n =   24   24   16
 
@@ -196,7 +196,7 @@
 
  
  total energy =   -31.8324427948
-  computing time for iteration     5          1.253
+  computing time for iteration     5          1.098
  
   in fft for local potential n =   24   24   16
 
@@ -272,7 +272,7 @@
  
         -31.8324428286    total kohn-sham energy
  
-  computing time for iteration     6          0.853
+  computing time for iteration     6          0.720
  
    Energy, force, stress from Total
  
@@ -285,21 +285,23 @@
  
           0.00007020          2.06523731      pressure (au and GPa)                Total
  
-          Force (Lattice coord.)            Force (Cartesian coord. a.u)       no. type 
+          Force (Lattice coord.)            Force (Cartesian coord. a.u)         modulus     no. type 
  
-      0.00053   -0.00062    0.00000    -0.68772E-03 -0.11847E-01  0.15502E-16   1   Si    force                                              Total
-     -0.00001    0.00001   -0.00000    -0.28259E-15  0.14326E-03 -0.26017E-15   2   Si    force                                              Total
-      0.00062   -0.00053   -0.00000     0.68772E-03 -0.11847E-01 -0.31646E-15   3   Si    force                                              Total
-     -0.00058    0.00058    0.00000    -0.15738E-15  0.11853E-01  0.40839E-17   4   Si    force                                              Total
-     -0.00053    0.00053    0.00000    -0.19288E-15  0.10888E-01  0.14090E-15   5   Si    force                                              Total
-     -0.00063    0.00063   -0.00000    -0.42873E-15  0.12849E-01 -0.24160E-15   6   Ge    force                                              Total
-     -0.00032   -0.00091   -0.00000    -0.89398E-02 -0.60751E-02 -0.35125E-15   7   Ge    force                                              Total
-      0.00091    0.00032   -0.00000     0.89398E-02 -0.60751E-02 -0.19218E-16   8   Ge    force                                              Total
+      0.00053   -0.00062    0.00000    -0.68772E-03 -0.11847E-01  0.15502E-16   0.11867E-01   1   Si    force                                              Total
+     -0.00001    0.00001   -0.00000    -0.28259E-15  0.14326E-03 -0.26017E-15   0.14326E-03   2   Si    force                                              Total
+      0.00062   -0.00053   -0.00000     0.68772E-03 -0.11847E-01 -0.31646E-15   0.11867E-01   3   Si    force                                              Total
+     -0.00058    0.00058    0.00000    -0.15738E-15  0.11853E-01  0.40839E-17   0.11853E-01   4   Si    force                                              Total
+     -0.00053    0.00053    0.00000    -0.19288E-15  0.10888E-01  0.14090E-15   0.10888E-01   5   Si    force                                              Total
+     -0.00063    0.00063   -0.00000    -0.42873E-15  0.12849E-01 -0.24160E-15   0.12849E-01   6   Ge    force                                              Total
+     -0.00032   -0.00091   -0.00000    -0.89398E-02 -0.60751E-02 -0.35125E-15   0.10809E-01   7   Ge    force                                              Total
+      0.00091    0.00032   -0.00000     0.89398E-02 -0.60751E-02 -0.19218E-16   0.10809E-01   8   Ge    force                                              Total
+ 
+                                                                                0.12849E-01             maximum force                                              Total
  
  
         1        -31.832443  iteration, kohnsham energy = totalenergy
  
  
  
-  Total computing time (s):        20.68    Elapsed time (s):         5.30
+  Total computing time (s):        17.94    Elapsed time (s):         7.46
  

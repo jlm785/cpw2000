@@ -1,6 +1,6 @@
  
      density-functional pseudopotential plane-wave program version 5.13
-     run on the 11-Dec-26 at 14:03:03
+     run on the 15-Dec-26 at 14:40:10
  
  
  
@@ -156,7 +156,7 @@
     n =    4    4    4      s =  0.50  0.50  0.50      nb =   24
  
  
-  Computing time for starting (s):           0.05
+  Computing time for starting (s):           0.04
  
   in fft for local potential n =   36   36   24
 
@@ -164,7 +164,7 @@
 
  
  total energy =   -31.8463661142
-  computing time for iteration     1          1.771
+  computing time for iteration     1          1.544
  
   in fft for local potential n =   36   36   24
 
@@ -172,7 +172,7 @@
 
  
  total energy =   -31.8541856784
-  computing time for iteration     2          1.700
+  computing time for iteration     2          1.515
  
   in fft for local potential n =   36   36   24
 
@@ -248,7 +248,7 @@
  
         -31.8548385279    total kohn-sham energy
  
-  computing time for iteration     3          1.714
+  computing time for iteration     3          1.513
  
   in fft for local potential n =   36   36   24
  
@@ -281,7 +281,7 @@
 
  
  total energy =   -31.8634414466
-  computing time for iteration     1         24.445
+  computing time for iteration     1         21.866
  
   in fft for local potential n =   36   36   24
 
@@ -289,7 +289,7 @@
 
  
  total energy =   -31.8636058251
-  computing time for iteration     2         10.977
+  computing time for iteration     2          9.834
  
   in fft for local potential n =   36   36   24
 
@@ -297,7 +297,7 @@
 
  
  total energy =   -31.8636121006
-  computing time for iteration     3          7.038
+  computing time for iteration     3          6.285
  
   in fft for local potential n =   36   36   24
 
@@ -305,7 +305,7 @@
 
  
  total energy =   -31.8636127946
-  computing time for iteration     4          5.603
+  computing time for iteration     4          5.000
  
   in fft for local potential n =   36   36   24
 
@@ -381,7 +381,7 @@
  
         -31.8636128181    total kohn-sham energy
  
-  computing time for iteration     5          2.504
+  computing time for iteration     5          2.170
  
    Energy, force, stress from Total
  
@@ -394,16 +394,18 @@
  
           0.00009807          2.88517879      pressure (au and GPa)                Total
  
-          Force (Lattice coord.)            Force (Cartesian coord. a.u)       no. type 
+          Force (Lattice coord.)            Force (Cartesian coord. a.u)         modulus     no. type 
  
-      0.00039   -0.00079   -0.00010    -0.29160E-02 -0.12158E-01 -0.75877E-03   1   Si    force                                              Total
-     -0.00028    0.00047   -0.00000     0.13812E-02  0.77343E-02 -0.48467E-05   2   Si    force                                              Total
-      0.00072   -0.00047   -0.00011     0.18246E-02 -0.12243E-01 -0.81619E-03   3   Si    force                                              Total
-     -0.00028    0.00047    0.00321     0.13648E-02  0.77682E-02  0.23324E-01   4   Si    force                                              Total
-     -0.00045   -0.00076    0.00003    -0.88014E-02 -0.31368E-02  0.19221E-03   5   Si    force                                              Total
-     -0.00207    0.00040   -0.00330    -0.12180E-01  0.25335E-01 -0.23945E-01   6   Ge    force                                              Total
-     -0.00021   -0.00074    0.00017    -0.68974E-02 -0.54538E-02  0.12679E-02   7   Ge    force                                              Total
-      0.00219    0.00142    0.00010     0.26228E-01 -0.78472E-02  0.74073E-03   8   Ge    force                                              Total
+      0.00039   -0.00079   -0.00010    -0.29160E-02 -0.12158E-01 -0.75877E-03   0.12525E-01   1   Si    force                                              Total
+     -0.00028    0.00047   -0.00000     0.13812E-02  0.77343E-02 -0.48467E-05   0.78567E-02   2   Si    force                                              Total
+      0.00072   -0.00047   -0.00011     0.18246E-02 -0.12243E-01 -0.81619E-03   0.12405E-01   3   Si    force                                              Total
+     -0.00028    0.00047    0.00321     0.13648E-02  0.77682E-02  0.23324E-01   0.24622E-01   4   Si    force                                              Total
+     -0.00045   -0.00076    0.00003    -0.88014E-02 -0.31368E-02  0.19221E-03   0.93457E-02   5   Si    force                                              Total
+     -0.00207    0.00040   -0.00330    -0.12180E-01  0.25335E-01 -0.23945E-01   0.36927E-01   6   Ge    force                                              Total
+     -0.00021   -0.00074    0.00017    -0.68974E-02 -0.54538E-02  0.12679E-02   0.88840E-02   7   Ge    force                                              Total
+      0.00219    0.00142    0.00010     0.26228E-01 -0.78472E-02  0.74073E-03   0.27387E-01   8   Ge    force                                              Total
+ 
+                                                                                0.36927E-01             maximum force                                              Total
  
         Velocity (Lattice coord.)                    Velocity (Cartesian coord. m/s.)     No. type
  
@@ -449,10 +451,10 @@
  
  
  
-  Computing time for md step (s):     56.19    elapsed time (s):        14.16
+  Computing time for md step (s):     49.91    elapsed time (s):        18.71
  
  
-  Computing time for starting (s):           0.07
+  Computing time for starting (s):           0.03
  
   in fft for local potential n =   36   36   24
 
@@ -460,7 +462,7 @@
 
  
  total energy =   -31.8549481607
-  computing time for iteration     1          1.732
+  computing time for iteration     1          1.511
  
   in fft for local potential n =   36   36   24
 
@@ -468,7 +470,7 @@
 
  
  total energy =   -31.8551794465
-  computing time for iteration     2          1.713
+  computing time for iteration     2          1.510
  
   in fft for local potential n =   36   36   24
 
@@ -544,7 +546,7 @@
  
         -31.8551499654    total kohn-sham energy
  
-  computing time for iteration     3          1.698
+  computing time for iteration     3          1.517
  
   in fft for local potential n =   36   36   24
  
@@ -577,7 +579,7 @@
 
  
  total energy =   -31.8637506062
-  computing time for iteration     1         23.804
+  computing time for iteration     1         21.811
  
   in fft for local potential n =   36   36   24
 
@@ -585,7 +587,7 @@
 
  
  total energy =   -31.8638690436
-  computing time for iteration     2         10.208
+  computing time for iteration     2          9.653
  
   in fft for local potential n =   36   36   24
 
@@ -593,7 +595,7 @@
 
  
  total energy =   -31.8638733520
-  computing time for iteration     3          7.020
+  computing time for iteration     3          6.617
  
   in fft for local potential n =   36   36   24
 
@@ -601,7 +603,7 @@
 
  
  total energy =   -31.8638740152
-  computing time for iteration     4          4.829
+  computing time for iteration     4          4.509
  
   in fft for local potential n =   36   36   24
 
@@ -677,7 +679,7 @@
  
         -31.8638740364    total kohn-sham energy
  
-  computing time for iteration     5          2.457
+  computing time for iteration     5          2.234
  
    Energy, force, stress from Total
  
@@ -690,16 +692,18 @@
  
           0.00009767          2.87351947      pressure (au and GPa)                Total
  
-          Force (Lattice coord.)            Force (Cartesian coord. a.u)       no. type 
+          Force (Lattice coord.)            Force (Cartesian coord. a.u)         modulus     no. type 
  
-      0.00040   -0.00084   -0.00001    -0.31786E-02 -0.12743E-01 -0.10742E-03   1   Si    force                                              Total
-     -0.00028    0.00041    0.00015     0.93874E-03  0.71259E-02  0.11102E-02   2   Si    force                                              Total
-      0.00077   -0.00037   -0.00017     0.28980E-02 -0.11693E-01 -0.12060E-02   3   Si    force                                              Total
-     -0.00027    0.00041    0.00298     0.10152E-02  0.69811E-02  0.21602E-01   4   Si    force                                              Total
-     -0.00042   -0.00074   -0.00013    -0.84131E-02 -0.32857E-02 -0.93630E-03   5   Si    force                                              Total
-     -0.00215    0.00041   -0.00308    -0.12591E-01  0.26263E-01 -0.22369E-01   6   Ge    force                                              Total
-     -0.00026   -0.00069    0.00011    -0.69107E-02 -0.43529E-02  0.77429E-03   7   Ge    force                                              Total
-      0.00221    0.00140    0.00016     0.26245E-01 -0.82965E-02  0.11315E-02   8   Ge    force                                              Total
+      0.00040   -0.00084   -0.00001    -0.31786E-02 -0.12743E-01 -0.10742E-03   0.13134E-01   1   Si    force                                              Total
+     -0.00028    0.00041    0.00015     0.93874E-03  0.71259E-02  0.11102E-02   0.72727E-02   2   Si    force                                              Total
+      0.00077   -0.00037   -0.00017     0.28980E-02 -0.11693E-01 -0.12060E-02   0.12107E-01   3   Si    force                                              Total
+     -0.00027    0.00041    0.00298     0.10152E-02  0.69811E-02  0.21602E-01   0.22725E-01   4   Si    force                                              Total
+     -0.00042   -0.00074   -0.00013    -0.84131E-02 -0.32857E-02 -0.93630E-03   0.90803E-02   5   Si    force                                              Total
+     -0.00215    0.00041   -0.00308    -0.12591E-01  0.26263E-01 -0.22369E-01   0.36724E-01   6   Ge    force                                              Total
+     -0.00026   -0.00069    0.00011    -0.69107E-02 -0.43529E-02  0.77429E-03   0.82040E-02   7   Ge    force                                              Total
+      0.00221    0.00140    0.00016     0.26245E-01 -0.82965E-02  0.11315E-02   0.27549E-01   8   Ge    force                                              Total
+ 
+                                                                                0.36724E-01             maximum force                                              Total
  
         Velocity (Lattice coord.)                    Velocity (Cartesian coord. m/s.)     No. type
  
@@ -745,10 +749,10 @@
  
  
  
-  Computing time for md step (s):     53.91    elapsed time (s):        13.51
+  Computing time for md step (s):     49.54    elapsed time (s):        18.56
  
  
-  Computing time for starting (s):           0.07
+  Computing time for starting (s):           0.03
  
   in fft for local potential n =   36   36   24
 
@@ -756,7 +760,7 @@
 
  
  total energy =   -31.8551744082
-  computing time for iteration     1          1.652
+  computing time for iteration     1          1.511
  
   in fft for local potential n =   36   36   24
 
@@ -764,7 +768,7 @@
 
  
  total energy =   -31.8553955239
-  computing time for iteration     2          1.638
+  computing time for iteration     2          1.512
  
   in fft for local potential n =   36   36   24
 
@@ -840,7 +844,7 @@
  
         -31.8553659214    total kohn-sham energy
  
-  computing time for iteration     3          1.642
+  computing time for iteration     3          1.504
  
   in fft for local potential n =   36   36   24
  
@@ -873,7 +877,7 @@
 
  
  total energy =   -31.8639608641
-  computing time for iteration     1         23.090
+  computing time for iteration     1         21.662
  
   in fft for local potential n =   36   36   24
 
@@ -881,7 +885,7 @@
 
  
  total energy =   -31.8640795198
-  computing time for iteration     2         10.277
+  computing time for iteration     2          9.751
  
   in fft for local potential n =   36   36   24
 
@@ -889,7 +893,7 @@
 
  
  total energy =   -31.8640838061
-  computing time for iteration     3          6.862
+  computing time for iteration     3          6.615
  
   in fft for local potential n =   36   36   24
 
@@ -897,7 +901,7 @@
 
  
  total energy =   -31.8640844685
-  computing time for iteration     4          4.726
+  computing time for iteration     4          4.538
  
   in fft for local potential n =   36   36   24
 
@@ -973,7 +977,7 @@
  
         -31.8640844896    total kohn-sham energy
  
-  computing time for iteration     5          2.415
+  computing time for iteration     5          2.253
  
    Energy, force, stress from Total
  
@@ -986,16 +990,18 @@
  
           0.00009733          2.86347923      pressure (au and GPa)                Total
  
-          Force (Lattice coord.)            Force (Cartesian coord. a.u)       no. type 
+          Force (Lattice coord.)            Force (Cartesian coord. a.u)         modulus     no. type 
  
-      0.00041   -0.00089    0.00008    -0.34428E-02 -0.13326E-01  0.55653E-03   1   Si    force                                              Total
-     -0.00028    0.00035    0.00031     0.48383E-03  0.65106E-02  0.22171E-02   2   Si    force                                              Total
-      0.00082   -0.00027   -0.00022     0.39865E-02 -0.11127E-01 -0.15876E-02   3   Si    force                                              Total
-     -0.00026    0.00035    0.00274     0.66446E-03  0.62180E-02  0.19883E-01   4   Si    force                                              Total
-     -0.00038   -0.00072   -0.00028    -0.80192E-02 -0.34406E-02 -0.20593E-02   5   Si    force                                              Total
-     -0.00222    0.00043   -0.00287    -0.12991E-01  0.27161E-01 -0.20796E-01   6   Ge    force                                              Total
-     -0.00032   -0.00064    0.00004    -0.69277E-02 -0.32510E-02  0.26931E-03   7   Ge    force                                              Total
-      0.00223    0.00138    0.00021     0.26250E-01 -0.87450E-02  0.15185E-02   8   Ge    force                                              Total
+      0.00041   -0.00089    0.00008    -0.34428E-02 -0.13326E-01  0.55653E-03   0.13775E-01   1   Si    force                                              Total
+     -0.00028    0.00035    0.00031     0.48383E-03  0.65106E-02  0.22171E-02   0.68948E-02   2   Si    force                                              Total
+      0.00082   -0.00027   -0.00022     0.39865E-02 -0.11127E-01 -0.15876E-02   0.11926E-01   3   Si    force                                              Total
+     -0.00026    0.00035    0.00274     0.66446E-03  0.62180E-02  0.19883E-01   0.20843E-01   4   Si    force                                              Total
+     -0.00038   -0.00072   -0.00028    -0.80192E-02 -0.34406E-02 -0.20593E-02   0.89658E-02   5   Si    force                                              Total
+     -0.00222    0.00043   -0.00287    -0.12991E-01  0.27161E-01 -0.20796E-01   0.36592E-01   6   Ge    force                                              Total
+     -0.00032   -0.00064    0.00004    -0.69277E-02 -0.32510E-02  0.26931E-03   0.76573E-02   7   Ge    force                                              Total
+      0.00223    0.00138    0.00021     0.26250E-01 -0.87450E-02  0.15185E-02   0.27710E-01   8   Ge    force                                              Total
+ 
+                                                                                0.36592E-01             maximum force                                              Total
  
         Velocity (Lattice coord.)                    Velocity (Cartesian coord. m/s.)     No. type
  
@@ -1041,10 +1047,10 @@
  
  
  
-  Computing time for md step (s):     52.75    elapsed time (s):        13.21
+  Computing time for md step (s):     49.53    elapsed time (s):        18.55
  
  
-  Computing time for starting (s):           0.07
+  Computing time for starting (s):           0.03
  
   in fft for local potential n =   36   36   24
 
@@ -1052,7 +1058,7 @@
 
  
  total energy =   -31.8553387216
-  computing time for iteration     1          1.606
+  computing time for iteration     1          1.521
  
   in fft for local potential n =   36   36   24
 
@@ -1060,7 +1066,7 @@
 
  
  total energy =   -31.8555601949
-  computing time for iteration     2          1.607
+  computing time for iteration     2          1.519
  
   in fft for local potential n =   36   36   24
 
@@ -1136,7 +1142,7 @@
  
         -31.8555305676    total kohn-sham energy
  
-  computing time for iteration     3          1.603
+  computing time for iteration     3          1.517
  
   in fft for local potential n =   36   36   24
  
@@ -1169,7 +1175,7 @@
 
  
  total energy =   -31.8641199703
-  computing time for iteration     1         22.558
+  computing time for iteration     1         21.779
  
   in fft for local potential n =   36   36   24
 
@@ -1177,7 +1183,7 @@
 
  
  total energy =   -31.8642387005
-  computing time for iteration     2         10.033
+  computing time for iteration     2          9.755
  
   in fft for local potential n =   36   36   24
 
@@ -1185,7 +1191,7 @@
 
  
  total energy =   -31.8642429749
-  computing time for iteration     3          6.870
+  computing time for iteration     3          6.631
  
   in fft for local potential n =   36   36   24
 
@@ -1193,7 +1199,7 @@
 
  
  total energy =   -31.8642436355
-  computing time for iteration     4          4.726
+  computing time for iteration     4          4.514
  
   in fft for local potential n =   36   36   24
 
@@ -1269,7 +1275,7 @@
  
         -31.8642436566    total kohn-sham energy
  
-  computing time for iteration     5          2.419
+  computing time for iteration     5          2.231
  
    Energy, force, stress from Total
  
@@ -1282,16 +1288,18 @@
  
           0.00009706          2.85566120      pressure (au and GPa)                Total
  
-          Force (Lattice coord.)            Force (Cartesian coord. a.u)       no. type 
+          Force (Lattice coord.)            Force (Cartesian coord. a.u)         modulus     no. type 
  
-      0.00042   -0.00093    0.00017    -0.37038E-02 -0.13902E-01  0.12322E-02   1   Si    force                                              Total
-     -0.00029    0.00029    0.00046     0.17043E-04  0.58904E-02  0.33138E-02   2   Si    force                                              Total
-      0.00086   -0.00016   -0.00027     0.50842E-02 -0.10545E-01 -0.19601E-02   3   Si    force                                              Total
-     -0.00025    0.00029    0.00250     0.31313E-03  0.54757E-02  0.18169E-01   4   Si    force                                              Total
-     -0.00035   -0.00070   -0.00044    -0.76202E-02 -0.36009E-02 -0.31751E-02   5   Si    force                                              Total
-     -0.00229    0.00044   -0.00265    -0.13381E-01  0.28019E-01 -0.19230E-01   6   Ge    force                                              Total
-     -0.00037   -0.00058   -0.00003    -0.69436E-02 -0.21468E-02 -0.24647E-03   7   Ge    force                                              Total
-      0.00226    0.00136    0.00026     0.26238E-01 -0.91901E-02  0.19014E-02   8   Ge    force                                              Total
+      0.00042   -0.00093    0.00017    -0.37038E-02 -0.13902E-01  0.12322E-02   0.14440E-01   1   Si    force                                              Total
+     -0.00029    0.00029    0.00046     0.17043E-04  0.58904E-02  0.33138E-02   0.67585E-02   2   Si    force                                              Total
+      0.00086   -0.00016   -0.00027     0.50842E-02 -0.10545E-01 -0.19601E-02   0.11869E-01   3   Si    force                                              Total
+     -0.00025    0.00029    0.00250     0.31313E-03  0.54757E-02  0.18169E-01   0.18979E-01   4   Si    force                                              Total
+     -0.00035   -0.00070   -0.00044    -0.76202E-02 -0.36009E-02 -0.31751E-02   0.90064E-02   5   Si    force                                              Total
+     -0.00229    0.00044   -0.00265    -0.13381E-01  0.28019E-01 -0.19230E-01   0.36523E-01   6   Ge    force                                              Total
+     -0.00037   -0.00058   -0.00003    -0.69436E-02 -0.21468E-02 -0.24647E-03   0.72721E-02   7   Ge    force                                              Total
+      0.00226    0.00136    0.00026     0.26238E-01 -0.91901E-02  0.19014E-02   0.27866E-01   8   Ge    force                                              Total
+ 
+                                                                                0.36523E-01             maximum force                                              Total
  
         Velocity (Lattice coord.)                    Velocity (Cartesian coord. m/s.)     No. type
  
@@ -1310,8 +1318,8 @@
  
  
  
-  Computing time for md step (s):     51.87    elapsed time (s):        12.99
+  Computing time for md step (s):     49.65    elapsed time (s):        18.61
  
  
-  Total computing time (s):       215.62    Elapsed time (s):        54.20
+  Total computing time (s):       198.94    Elapsed time (s):        74.76
  
