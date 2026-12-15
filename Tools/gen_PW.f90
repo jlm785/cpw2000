@@ -5,7 +5,7 @@
 !>
 !>  \author       Jose Luis Martins, Jorge M. Pacheco
 !>  \version      5.13
-!>  \date         July 2001, 18 October 2026.
+!>  \date         July 2001, 14 December 2026.
 !>  \copyright    GNU Public License v2
 
 program gen_PW
@@ -14,6 +14,7 @@ program gen_PW
 ! July-October 2001
 ! Modernized and cpw.in, 15 February 2021. JLM
 ! The old PW_try.DAT file is no longer written. 18 October 2026. JLM+claude
+! MD.CG and MaxSCFIterations defaults in the inactive options. 14 December 2026. JLM+claude
 
 
   implicit none
@@ -1068,8 +1069,9 @@ subroutine write_cpwin(io, title, source, alatt,                         &
   write(io,'("#MD.LengthTimeStep            2.4 fs          #")')
   write(io,'("#MD.FrictionFracInvTimeStep   20.0            #")')
   write(io,*)
-  write(io,'("#MD.CG.Tolerance         0.0001 ''har/bohr''    #")')
-  write(io,'("#MD.CG.StepMax                0.01 bohr       #")')
+  write(io,'("#MD.CG.Tolerance        0.00001 ''har/bohr''    #")')
+  write(io,'("#MD.CG.StressTol              0.005 GPa       #")')
+  write(io,'("#MD.CG.StepMax                0.1 bohr        #")')
   write(io,'("#MD.CG.FixedkplusGTol    0.01 ''har/bohr''      #")')
   write(io,*)
   write(io,'("#%block MD.TargetStress                       #")')
@@ -1087,9 +1089,9 @@ subroutine write_cpwin(io, title, source, alatt,                         &
   write(io,'("#------------------------------------------------")')
   write(io,*)
 
-  write(io,'("#MaxSCFIterations             20              #")')
+  write(io,'("#MaxSCFIterations             60              #")')
   write(io,*)
-  write(io,'("#MaxSCFIterations             20              #")')
+  write(io,'("#MaxSCFIterations             60              #")')
   write(io,'("#TypeOfPseudoMixing           BROYD1          #",     &
        " BROYD1, BFGS#")')
   write(io,*)

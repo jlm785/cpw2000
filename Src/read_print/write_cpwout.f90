@@ -40,8 +40,8 @@ subroutine write_cpwout(io, filename, meta_pwdat, flgcal, callcode,      &
 ! MeshCutoff in the options (commented). 27 November 2026. JLM+claude
 ! MD.CG.UseFixedkplusG commented if not VCSLBF or EPILBF (default depends on the type of run). 4 December 2026. JLM+claude
 ! MeshCutoff comment, absent is the same as <= 0. 7 December 2026. JLM+claude
-! MD.CG.StressTol in the inactive options, defaults of ScfTolerance, MaxSCFIterations
-!   and MD.CG.StepMax. 14 December 2026. JLM+claude
+! MD.CG.StressTol in the inactive options, defaults of ScfTolerance, MaxSCFIterations,
+!   MD.CG.StepMax and MD.CG.Tolerance. 14 December 2026. JLM+claude
 
 
   implicit none
@@ -374,7 +374,7 @@ subroutine write_cpwout(io, filename, meta_pwdat, flgcal, callcode,      &
   write(io,'("#MD.LengthTimeStep            2.4 fs          #")')
   write(io,'("#MD.FrictionFracInvTimeStep   20.0            #")')
   write(io,*)
-  write(io,'("#MD.CG.Tolerance         0.0001 ''har/bohr''    #")')
+  write(io,'("#MD.CG.Tolerance        0.00001 ''har/bohr''    #")')
   write(io,'("#MD.CG.StressTol              0.005 GPa       #")')
   write(io,'("#MD.CG.StepMax                0.1 bohr        #")')
   write(io,'("#MD.CG.FixedkplusGTol    0.05 ''har/bohr''      #")')

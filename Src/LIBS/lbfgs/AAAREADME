@@ -1,6 +1,6 @@
 This directory contains the subroutines from 
-the minimization program L-BFGS-B
-plus the modified interface (wrapper) subroutine lbfgs.f
+the minimization program L-BFGS-B.
+The interface (wrapper) subroutine is ALFA/move_lbfgs_driver.f90 (it was lbfgs.f)
 
 http://www-fp.mcs.anl.gov/otc/Tools/LBFGS-B/index.html
 

@@ -2,7 +2,7 @@ ROOT = ../..
 
 include $(ROOT)/make.inc
 
-src77 = dpofa.f  lbfgs.f  setulb.f  timer.f
+src77 = dpofa.f  setulb.f  timer.f
 
 
 

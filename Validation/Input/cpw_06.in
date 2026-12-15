@@ -88,6 +88,7 @@ PseudoSuffix                  _POTKB_F_lda.DAT # default _POTKB_F.DAT
 #------------------------------------------------
 
 MD.NumberOfSteps              100           #
+MD.CG.Tolerance         0.0001 'har/bohr'     #
 
 
 #------------------------------------------------
@@ -102,7 +103,6 @@ MD.NumberOfSteps              100           #
 #MD.LengthTimeStep            2.4 fs          #
 #MD.FrictionFracInvTimeStep   20.0            #
 
-#MD.CG.Tolerance         0.0001 'har/bohr'    #
 #MD.CG.StepMax                0.01 bohr       #
 #MD.CG.FixedkplusGTol    0.05 'har/bohr'      #
 

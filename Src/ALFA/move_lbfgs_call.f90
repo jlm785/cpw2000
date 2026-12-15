@@ -43,6 +43,8 @@ subroutine move_lbfgs_call(energy, rat, force, adot, stress,             &
 ! strtol, separate criterion for the stress (MD.CG.StressTol). 14 December 2026. JLM+claude
 ! lnewener, change of the meshes without losing the information about the
 ! second derivatives. 14 December 2026. JLM+claude   WARNING NEW API
+! lbfgs renamed move_lbfgs_driver, cntrol replaced by the integer icntrl.
+! 14 December 2026. JLM+claude
 
 
   implicit none
@@ -99,7 +101,7 @@ subroutine move_lbfgs_call(energy, rat, force, adot, stress,             &
   real(REAL64)         ::  strimb(3,3),temp(3,3)
   real(REAL64)         :: adotnew(3,3)
   logical              :: lmetric
-  real(REAL64), save   :: cntrol
+  integer, save        ::  icntrl                                        !  control of move_lbfgs_driver
   real(REAL64), save   :: a0(3,3),b0(3,3),ad33
 
   integer              ::  jat                                           !  number of variables of the atomic positions
@@ -144,9 +146,9 @@ subroutine move_lbfgs_call(energy, rat, force, adot, stress,             &
 
     if(allocated(wa)) deallocate(wa)
     if(allocated(iwa)) deallocate(iwa)
-    allocate(wa( (2*mkeep+9)*(3*mxdtyp*mxdatm+9)                         &
+    allocate(wa( (2*mkeep+6)*(3*mxdtyp*mxdatm+9)                         &
                      + 11*mkeep*mkeep+8*mkeep ))
-    allocate(iwa(4*(3*mxdtyp*mxdatm+9)))
+    allocate(iwa(3*(3*mxdtyp*mxdatm+9)))
 
   endif
 
@@ -302,14 +304,14 @@ subroutine move_lbfgs_call(energy, rat, force, adot, stress,             &
 
 !  write(6,*) 'istmin', istmin
 
-  if (istmin == 0) cntrol = ZERO
+  if (istmin == 0) icntrl = 0
 
-  call lbfgs(ndav, mkeep, xdav, gdav, entpy,                             &
-      wa(1), wa(ndav+1), cntrol, wa(2*ndav+1), iwa)
+  call move_lbfgs_driver(ndav, mkeep, xdav, gdav, entpy,                 &
+      wa(1), wa(ndav+1), icntrl, wa(2*ndav+1), iwa)
 
   iconv = -1
-  if(nint(cntrol) == 0) iconv=1
-  if(nint(cntrol) == 1) iconv=0
+  if(icntrl == 0) iconv=1
+  if(icntrl == 1) iconv=0
 
 ! converts back
 

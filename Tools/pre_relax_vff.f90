@@ -31,6 +31,7 @@ program pre_relax_vff
 ! Commented code for the old PW.DAT format removed. 18 October 2026. JLM+claude
 ! Full kgrid_Monkhorst_Pack (mpgrid, mpshift) passed to cpw.out. 19 November 2026. JLM+claude
 ! strtol, criterion for the stress, new API of read_esdf_md and move_lbfgs_call. 14 December 2026. JLM+claude
+! factor of pgtol 0.01, its default is 10 times smaller. 14 December 2026. JLM+claude
 
   implicit none
   integer, parameter          :: REAL64 = selected_real_kind(12)
@@ -148,7 +149,7 @@ program pre_relax_vff
 
 ! use higher accuracy
 
-  pgtol = 0.001_REAL64*pgtol
+  pgtol = 0.01_REAL64*pgtol
   strtol = 0.001_REAL64*strtol
 
 
