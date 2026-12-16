@@ -155,7 +155,12 @@ subroutine h_kb_kdotp_var(emax, rkpt, neig, mtxd0, isort0, psi0,         &
 
   call diag_c16(neig, hred, ei, vec, neig, info)
 
-  if(info /= 0) stop 72
+  if(info /= 0) then
+    write(6,*) '  Stopped in h_kb_kdotp_var:  diag_c16 failed'
+
+    stop 72
+
+  endif
 
 
   call zgemm('n','n', mtxd, neig, neig, C_UM, psi_lk, mxddim,            &

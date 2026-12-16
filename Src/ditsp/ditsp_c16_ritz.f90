@@ -214,7 +214,12 @@ subroutine ditsp_c16_ritz(lsafe, ipr, ihkp, epsa, iseed, lnewanl,        &
   call diag_c16(nsize, hamsm, eg, vsm, mxdsml, info)
 
 
-  if(info /= 0) stop 14
+  if(info /= 0) then
+    write(6,*) '  Stopped in ditsp_c16_ritz:  diag_c16 failed'
+
+    stop 14
+
+  endif
 
 
   deallocate(hamsm)

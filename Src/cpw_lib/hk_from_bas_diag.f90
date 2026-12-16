@@ -101,7 +101,12 @@ subroutine hk_from_bas_diag(mtxd, nbasorb, neig, ndeg,                   &
     call diag_c16(nbasorb, hamsm, eg, vec, mxdorb, info)
 
 
-    if(info /= 0) stop 43
+    if(info /= 0) then
+      write(6,*) '  Stopped in hk_from_bas_diag:  diag_c16 failed'
+
+      stop 43
+
+    endif
 
   else
     allocate(ovsm(mxdorb,mxdorb))
@@ -111,7 +116,12 @@ subroutine hk_from_bas_diag(mtxd, nbasorb, neig, ndeg,                   &
     call diag_c16_gen(nbasorb, hamsm, ovsm, eg, vec, mxdorb, info)
 
 
-    if(info /= 0) stop 44
+    if(info /= 0) then
+      write(6,*) '  Stopped in hk_from_bas_diag:  diag_c16_gen failed'
+
+      stop 44
+
+    endif
 
    deallocate(ovsm)
   endif

@@ -128,7 +128,12 @@ subroutine ditsp_c16_start(ipr, iguess, epspsi, epsa,                    &
   call diag_c16(mtxds, hamsm, et, tvec, mxdsml, info)
 
 
-  if(info /= 0) stop 15
+  if(info /= 0) then
+    write(6,*) '  Stopped in ditsp_c16_start:  diag_c16 failed'
+
+    stop 15
+
+  endif
 
 
   if(ipr > 2) write(6,'("  results of small matrix ",               &

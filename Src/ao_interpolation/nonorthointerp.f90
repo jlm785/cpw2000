@@ -351,7 +351,12 @@ module NonOrthoInterp
     call diag_c16_gen(this%nband,this%Hao_tr,this%Uao,ev,this%wrk,this%nband,info)
 
 
-    if(info /= 0) stop 11
+    if(info /= 0) then
+      write(6,*) '  Stopped in NonOrthoInterpRun:  diag_c16_gen failed'
+
+      stop 11
+
+    endif
 
 
     end subroutine NonOrthoInterpRun

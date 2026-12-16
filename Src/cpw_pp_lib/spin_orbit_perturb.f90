@@ -173,7 +173,12 @@ subroutine spin_orbit_perturb(rkpt, mtxd, isort,                         &
   call diag_c16(2*neig, h_so, ei_so, vec_so, 2*neig, info)
 
 
-  if(info /= 0) stop 79
+  if(info /= 0) then
+    write(6,*) '  Stopped in spin_orbit_perturb:  diag_c16 failed'
+
+    stop 79
+
+  endif
 
 
   if(lpsiso) then
