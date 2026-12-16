@@ -18,12 +18,13 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         19 November 2026.
+!>  \date         19 November 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine kgrid_box(mpgrid, mpshift, nx, ny, nz, sx, sy, sz, kmat)
 
 ! Written 19 November 2026. claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 ! The supercell vectors are  A_i = sum_j mpgrid(i,j) a_j  and the mesh
 ! points are  k = sum_i (n_i + mpshift(i)) B_i,  B_i the reciprocal
@@ -128,7 +129,7 @@ subroutine kgrid_box(mpgrid, mpshift, nx, ny, nz, sx, sy, sz, kmat)
           write(6,'(3x,3i6)') (mpgrid(3,j),j=1,3)
           write(6,*)
 
-          stop
+          stop 48
 
         endif
 
@@ -190,7 +191,7 @@ subroutine kgrid_box(mpgrid, mpshift, nx, ny, nz, sx, sy, sz, kmat)
         write(6,*) '   STOPPED in kgrid_box:  no convergence'
         write(6,*)
 
-        stop
+        stop 49
 
       endif
 

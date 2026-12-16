@@ -16,7 +16,7 @@
 !>
 !>  \author       Álvaro Ladeira, José Luís Martins
 !>  \version      5.13
-!>  \date         1999, 3 June 2014.
+!>  \date         1999, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine metric_niggli(iGin, iG, Mtotal)
@@ -28,6 +28,7 @@ subroutine metric_niggli(iGin, iG, Mtotal)
 ! modified, f90, 3 June 2014, f90. JLM
 ! modified documentation August 2019. JLM
 ! Indentation. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
 
@@ -111,7 +112,7 @@ subroutine metric_niggli(iGin, iG, Mtotal)
      write(6,*) ' metric_niggli'
      write(6,*) 'Metric non simmetric! '
 
-     stop
+     stop 61
 
   EndIf
 
@@ -126,7 +127,7 @@ subroutine metric_niggli(iGin, iG, Mtotal)
      write(6,*) 'Metric diagonal elements must be positive!',            &
                   iG(1,1),iG(2,2),iG(3,3)
 
-     stop
+     stop 62
 
   EndIf
 
@@ -141,7 +142,7 @@ subroutine metric_niggli(iGin, iG, Mtotal)
      write(6,*) 'Metric diagonal elements are larger than 2**60!',       &
                   iG(1,1),iG(2,2),iG(3,3)
 
-     stop
+     stop 63
 
   EndIf
 
@@ -194,7 +195,7 @@ subroutine metric_niggli(iGin, iG, Mtotal)
        write(6,*) ' metric_niggli'
        write(6,*) ' Minor ',k, 'is negative'
 
-       stop
+       stop 64
 
      endif
    enddo
@@ -251,7 +252,7 @@ subroutine metric_niggli(iGin, iG, Mtotal)
      write(6,*) ' metric_niggli'
      write(6,*) ' determinant is non-positive '
 
-     stop
+     stop 65
 
    endif
 
@@ -434,7 +435,7 @@ subroutine metric_niggli(iGin, iG, Mtotal)
     write(6,*) ' metric_ident'
     write(6,*) ' loop sizes were too small to reach Buerger cell'
 
-    stop
+    stop 66
 
   endif
 

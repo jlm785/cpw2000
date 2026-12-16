@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins, Carlos Loia Reis
 !>  \version      5.11 (1.7 of md)
-!>  \date         November 2020.  5 June 2024.
+!>  \date         November 2020.  15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine vff_check(iowrite, nbond, ibond, nangl, iangl,                &
@@ -24,6 +24,7 @@ subroutine vff_check(iowrite, nbond, ibond, nangl, iangl,                &
 ! Written November 2020. J.L.Martins, C.S.Loia
 ! Indentation, 5 June 2024. JLM
 ! Documentation, missing or incomplete argument description. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -76,7 +77,7 @@ subroutine vff_check(iowrite, nbond, ibond, nangl, iangl,                &
       write(iowrite,'(3x,a2," and ",a2," are not parametrized")')        &
               nameat(itia), nameat(itja)
 
-      stop
+      stop 72
 
     endif
 
@@ -115,7 +116,7 @@ subroutine vff_check(iowrite, nbond, ibond, nangl, iangl,                &
       write(iowrite,'(2x,a2," and ",a2," are not parametrized")')        &
               nameat(itia), nameat(itja)
 
-      stop
+      stop 73
 
     endif
 
@@ -126,7 +127,7 @@ subroutine vff_check(iowrite, nbond, ibond, nangl, iangl,                &
       write(iowrite,'(2x,a2," and ",a2," are not parametrized")')        &
               nameat(itia), nameat(itka)
 
-      stop
+      stop 74
 
     endif
 

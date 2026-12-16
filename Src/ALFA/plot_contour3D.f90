@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins, Carlos Loia Reis
 !>  \version      5.13
-!>  \date         4 February 2021, 3 October 2026.
+!>  \date         4 February 2021, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine plot_contour3D(ioreplay, func,                                &
@@ -31,6 +31,7 @@ subroutine plot_contour3D(ioreplay, func,                                &
 ! Modified to use calls to write_xsf, etc.., 1-4 February 2021. JLM
 ! Modified, kmscr renamed to kmfft. 22 September 2026. JLM
 ! Constants updated to CODATA 2022 (BOHR). 3 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -218,7 +219,7 @@ subroutine plot_contour3D(ioreplay, func,                                &
 
     write(6,'("  stopped:  complex function ")')
 
-    stop
+    stop 27
 
   endif
 

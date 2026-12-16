@@ -16,7 +16,7 @@
 !>
 !>  \author       Carlos Loia Reis, José Luís Martins
 !>  \version      5.12
-!>  \date         2 October 2015, 25 November 2025.
+!>  \date         2 October 2015, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine tau_by_fft(tauk, mtxd, neig, occ_x_wgk, isort, psi,           &
@@ -34,6 +34,7 @@ subroutine tau_by_fft(tauk, mtxd, neig, occ_x_wgk, isort, psi,           &
 ! renamed occp to occ_x_wgk. 28 September 2026. JLM+claude
 ! lattice coordinates and the metric bdot instead of cartesian coordinates,
 ! as in tau_by_fft_stress. 1 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -167,7 +168,7 @@ subroutine tau_by_fft(tauk, mtxd, neig, occ_x_wgk, isort, psi,           &
         write(6,'("     STOPPED in tau_by_fft.  size of matrix:    ",    &
            &      i7," fft mesh ",3i5)') mtxd,n1,n2,n3
 
-        stop
+        stop 71
 
       endif
 

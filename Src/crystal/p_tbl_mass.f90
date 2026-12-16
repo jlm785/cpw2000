@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.10
-!>  \date         23 October 93, 29 December 2023.
+!>  \date         23 October 93, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine p_tbl_mass(name,atmass)
@@ -23,6 +23,7 @@ subroutine p_tbl_mass(name,atmass)
 ! Written 23 October 93. JLM
 ! Modified for f90, 8 June 2014. JLM
 ! Indentation, ZZ element. 29 December 2023. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -254,7 +255,7 @@ subroutine p_tbl_mass(name,atmass)
   else
     write(6,'("  STOPPED in p_tbl_mass, element ",a2," unknown")') name
 
-    stop
+    stop 91
 
   endif
 

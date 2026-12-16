@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      4.99
-!>  \date         1989-2021
+!>  \date         1989-2021, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine g_space(ipr, emax,                                            &
@@ -33,6 +33,7 @@ subroutine g_space(ipr, emax,                                            &
 ! modified for f90 and cleaned, 8 January 2014. JLM
 ! Modified, documentation, January 2020. JLM
 ! Modifiied ng = sum mstar check, delta. 9 March 2021. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 ! copyright INESC-MN/Jose Luis Martins
 
   implicit none
@@ -142,7 +143,7 @@ subroutine g_space(ipr, emax,                                            &
         write(6,'("    try  mxdgve of the order of ",i9)')               &
                     int(0.017*vcell*gmax*gmax*gmax)
 
-        stop
+        stop 31
 
       endif
 
@@ -162,7 +163,7 @@ subroutine g_space(ipr, emax,                                            &
     write(6,'("  STOPPED in g_space  gmax = ",e10.3,                      &
             & "  no. of g-vec.= ",i6)') gmax,ng
 
-    stop
+    stop 32
 
   endif
 
@@ -311,7 +312,7 @@ subroutine g_space(ipr, emax,                                            &
            & "   mxdnst = ",i8)') gm(iprot),mxdnst
         write(6,'("   try mxdnst of order ",i8)') ng/ntrans
 
-        stop
+        stop 33
 
       endif
 
@@ -544,7 +545,7 @@ subroutine g_space(ipr, emax,                                            &
     write(6,*) '  Congratulations you are tackling a huge problem'
     write(6,*) '  Change the kind of nc, ncmax, nckeep'
 
-    stop
+    stop 34
 
   endif
 
@@ -566,7 +567,7 @@ subroutine g_space(ipr, emax,                                            &
     write(6,'("   STOPPED in gspace  change mxdcub",                     &
          & " to at least  ",i9)') ktot
 
-    stop
+    stop 35
 
   endif
 
@@ -606,7 +607,7 @@ subroutine g_space(ipr, emax,                                            &
     write(6,'("  STOPPED in g_space. Number of G-vectors in stars ",i9,  &
             & "  inconsistent with total number ",i9)') ncount,ng
 
-        stop
+        stop 36
   endif
 
   if (ipr > 0) then

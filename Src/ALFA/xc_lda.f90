@@ -18,7 +18,7 @@
 !>
 !>  \author       J. L. Martins, L.C. Balbas, J.M. Soler, J.M. Pacheco
 !>  \version      5.13
-!>  \date         23 February 1999. 8 December 2026.
+!>  \date         23 February 1999. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_lda(author, rho, epsx, epsc, vx, vc)
@@ -29,6 +29,7 @@ subroutine xc_lda(author, rho, epsx, epsc, vx, vc)
 ! New parameters to reproduce libxc resuts. Bug in Wigner. 13 November 2025. JLM
 ! PZ parameters continuous at rs = 1 (libxc LDA_C_PZ_MOD). 4 December 2026. JLM+claude
 ! author compared with == (in capitals, no leading blanks), not chrsameinfo at each point. 8 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -100,7 +101,7 @@ subroutine xc_lda(author, rho, epsx, epsc, vx, vc)
       write(6,'("  STOPPED  in xc_lda:   unknown correlation")')
       write(6,*) '     ',author
 
-      stop
+      stop 80
 
     endif
 

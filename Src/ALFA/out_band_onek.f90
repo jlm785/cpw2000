@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         8 May 2004. 16 October 2026.
+!>  \date         8 May 2004. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine out_band_onek(ioreplay,                                       &
@@ -53,6 +53,7 @@ subroutine out_band_onek(ioreplay,                                       &
 ! pot_local with name of the quantity (printing). 12 October 2026. JLM+claude
 ! esmear = 0 in h_kb_dia_all (no kinetic energy smearing in post-processing). 15 October 2026. JLM+claude
 ! Several atomic basis sets, n_bsets, jbset, mxdset. 16 October 2026. JLM+claude WARNING NEW API
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -755,8 +756,12 @@ subroutine out_band_onek(ioreplay,                                       &
       call diag_c16(2*neig, hso0, ei_so, vec_so, 2*mxdbnd, info)
 
 
-      if(info /= 0) stop
+      if(info /= 0) then
+        write(6,*) '  Stopped in out_band_onek:  diag_c16 failed'
 
+        stop 88
+
+      endif
 
       do k = 1,3
 

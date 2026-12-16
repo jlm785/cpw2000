@@ -16,7 +16,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         19 November 2013, 3 October 2026.
+!>  \date         19 November 2013, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine dos_bands_rough(el, nrk, nband, ztot, ispin,                  &
@@ -28,6 +28,7 @@ subroutine dos_bands_rough(el, nrk, nband, ztot, ispin,                  &
 ! Modified, documentation, 19 September 2020. JLM
 ! Indentation. 28 September 2026. JLM+claude
 ! Constants updated to CODATA 2022 (HARTREE). 3 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -82,7 +83,7 @@ subroutine dos_bands_rough(el, nrk, nband, ztot, ispin,                  &
     write(6,'("  stopped    number of bands ",i6," smaller than",   &
         &    " half the number of electrons",i6," / 2")') neig,nint(ztot)
 
-    stop
+    stop 27
 
   endif
 

@@ -17,7 +17,7 @@
 !>
 !>  \author       Sverre Froyen, José Luís Martins
 !>  \version      5.13
-!>  \date         29 May 1987, 20 March 1999.
+!>  \date         29 May 1987, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine structure_factor(sfact, icmplx,                               &
@@ -31,6 +31,7 @@ subroutine structure_factor(sfact, icmplx,                               &
 ! modified (conj) 20 March 1999. jlm
 ! Modified documentation, January 2020. JLM
 ! Indentation. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -130,7 +131,7 @@ subroutine structure_factor(sfact, icmplx,                               &
         &       "and phase factors do not agree.")')
     write(6,'("   Max error = ",e14.6)') errmax
 
-    stop
+    stop 63
 
   endif
 

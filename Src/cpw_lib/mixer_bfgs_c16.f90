@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         May 20,1999. 15 October 2026.
+!>  \date         May 20,1999. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 
@@ -46,6 +46,7 @@ subroutine mixer_bfgs_c16(itmix, lexccalc, adot, ztot,                   &
 ! Modified, reallocate on restart (for kinetic energy functionals). 25 November 2025. JLM
 ! Cleanup of allocations, 12 February 2026. JLM
 ! Default mixing coefficients only for itmix = 1, reduction on restarts is cumulative. 15 October 2026. JLM+claude
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -126,7 +127,10 @@ subroutine mixer_bfgs_c16(itmix, lexccalc, adot, ztot,                   &
 
 ! paranoid check, stops complaint about unused ng...
 
-  if(ng > mxdgve) stop
+  if(ng > mxdgve) then
+    write(6,*) '   STOPPED in mixer_bfgs_c16:  ng > mxdgve'
+    stop 50
+  endif
 
 ! cleanup
 

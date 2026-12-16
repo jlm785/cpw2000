@@ -17,7 +17,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         August 14 1987,  10 March 2026.
+!>  \date         August 14 1987,  15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine charge_by_fft(mtxd, neig, occ_x_wgk, isort, psi, denk,        &
@@ -35,6 +35,7 @@ subroutine charge_by_fft(mtxd, neig, occ_x_wgk, isort, psi, denk,        &
 ! Modified, initialization of denk, 29 November 2021. JLM
 ! Indentation, name of mesh_fold, star_of_g. 10 March 2026. JLM
 ! Renamed occp to occ_x_wgk. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -159,7 +160,7 @@ subroutine charge_by_fft(mtxd, neig, occ_x_wgk, isort, psi, denk,        &
         write(6,'("     STOPPED in charge_by_fft      ",                 &
              &  "size of matrix ",i7," fft mesh ",3i5)') mtxd,n1,n2,n3
 
-        stop
+        stop 24
 
       endif
 

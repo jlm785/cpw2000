@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.12
-!>  \date         2017-2021, 8 July 2025, 28 October 2026.
+!>  \date         2017-2021, 8 July 2025, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine read_esdf_crystal(ipr,                                        &
@@ -30,6 +30,7 @@ subroutine read_esdf_crystal(ipr,                                        &
 ! Modified, prints reciprocal lattice vectors, 16 April 2021. JLM
 ! Modified to allow "negative" volumes. 8 July 2025. JLM
 ! nat_1 initialized, consistency check only if lgeom. 28 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   use esdf
@@ -146,7 +147,7 @@ subroutine read_esdf_crystal(ipr,                                        &
       write(6,*) '  Stopped in read_esdf_crystal  '
       write(6,*) '  Wrong Number of Lines in LatticeVectors!'
 
-      stop
+      stop 90
 
     endif
 
@@ -159,7 +160,7 @@ subroutine read_esdf_crystal(ipr,                                        &
         write(6,*) '    Stopped in read_esdf_crystal'
         write(6,*) '    error reading LatticeVectors'
 
-        stop
+        stop 91
 
       endif
 
@@ -240,7 +241,7 @@ subroutine read_esdf_crystal(ipr,                                        &
       write(6,'("    STOPPED in read_esdf_crystal.    Cell volume ",     &
         & "squared= ",e12.4)') vcell
 
-      stop
+      stop 92
 
     endif
 
@@ -312,7 +313,7 @@ subroutine read_esdf_crystal(ipr,                                        &
       write(6,'("   The number of species ",i5," is larger than",        &
         & "  the allocated dimension",i5)') ntype,mxdtyp
 
-      stop
+      stop 93
 
     endif
 
@@ -353,7 +354,7 @@ subroutine read_esdf_crystal(ipr,                                        &
         write(6,'("   Stopped in read_esdf_crystal:")')
         write(6,'("   Insuficient allocated space. Set ntype")')
 
-        stop
+        stop 94
 
       endif
       ntype = nlines
@@ -365,7 +366,7 @@ subroutine read_esdf_crystal(ipr,                                        &
       write(6,*) '  Wrong Number of Linesin Chemical_Species_Label!'
       write(6,*) '  '
 
-      stop
+      stop 95
 
     endif
 
@@ -379,7 +380,7 @@ subroutine read_esdf_crystal(ipr,                                        &
         write(6,*) '    Stopped in read_esdf_crystal,'
         write(6,*) '    error reading Chemical_Species_Label.'
 
-        stop
+        stop 96
 
       endif
 
@@ -394,7 +395,7 @@ subroutine read_esdf_crystal(ipr,                                        &
       write(6,*) '  Stopped in read_esdf_crystal.'
       write(6,*) '  Wrong species indexin Chemical_Species_Label!'
 
-      stop
+      stop 97
 
     endif
 
@@ -444,7 +445,7 @@ subroutine read_esdf_crystal(ipr,                                        &
         write(6,*) '    error reading AtomicCoordinates'
         write(6,*) '    in line ',i,' of that block'
 
-        stop
+        stop 98
 
       endif
 
@@ -454,7 +455,7 @@ subroutine read_esdf_crystal(ipr,                                        &
         write(6,'("  There is an atom of type ",i5," but maximum",       &
            & " allowed value is ",i5)') nt,mxdtyp
 
-        stop
+        stop 99
 
       endif
       natom(nt) = natom(nt) + 1
@@ -464,7 +465,7 @@ subroutine read_esdf_crystal(ipr,                                        &
         write(6,'("  There are at least ",i5," atoms of ",a2,            &
           & " but mxdatm is ",i5)') natom(nt),nameat(nt),mxdatm
 
-        stop
+        stop 10
 
       endif
 
@@ -490,7 +491,7 @@ subroutine read_esdf_crystal(ipr,                                        &
         write(6,*) '    Could not find coordinates for atom type ', nameat(nt)
         write(6,*)
 
-        stop
+        stop 11
 
       endif
       nat_2 = nat_2 + natom(nt)
@@ -511,7 +512,7 @@ subroutine read_esdf_crystal(ipr,                                        &
       write(6,*) '    Expected nymber of atoms: ',nat_1
       write(6,*)
 
-      stop
+      stop 12
 
     endif
 

@@ -18,7 +18,7 @@
 !>
 !>  \author       Alvaro Ladeira, Jose Luis Martins
 !>  \version      4.94
-!>  \date         1999, 2004, 18 August 2026.
+!>  \date         1999, 2004, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine metric_ident(Gin, G, Gout, bravais, Mtotal, avec, aconv,      &
@@ -32,6 +32,7 @@ subroutine metric_ident(Gin, G, Gout, bravais, Mtotal, avec, aconv,      &
 ! in the niggli recognition. April 2004
 ! modified documentation August 2019. JLM
 ! indentation, remove dble, 18 August 2026. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -116,8 +117,12 @@ subroutine metric_ident(Gin, G, Gout, bravais, Mtotal, avec, aconv,      &
   call  metric_test_g(G,lmetric)
 
 
-  if(.NOT. lmetric) stop
+  if(.NOT. lmetric) then
+    write(6,*) '  Stopped in metric_ident:  G is not a metric'
 
+    stop 56
+
+  endif
 
   scal = ZERO
   do i=1,3
@@ -156,7 +161,7 @@ subroutine metric_ident(Gin, G, Gout, bravais, Mtotal, avec, aconv,      &
      write(6,*) ' det(G),scale,tol ',detG,scal,scltol
      write(6,*) 'The cell is too skewed for the choice of tol'
 
-     stop
+     stop 57
 
   endif
 
@@ -1473,7 +1478,7 @@ subroutine metric_ident(Gin, G, Gout, bravais, Mtotal, avec, aconv,      &
     write(6,*) ' metric_ident'
     write(6,*) ' determinant of Mtotal is ', icount
 
-    stop
+    stop 58
   endif
 
 !CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
@@ -1518,7 +1523,7 @@ subroutine metric_ident(Gin, G, Gout, bravais, Mtotal, avec, aconv,      &
 
     write(6,*) error,scltol,skew,'error,scltol'
 
-    stop
+    stop 59
 
   endif
 
@@ -1546,7 +1551,7 @@ subroutine metric_ident(Gin, G, Gout, bravais, Mtotal, avec, aconv,      &
 
     write(6,*) error,scltol,skew,'error,scltol'
 
-    stop
+    stop 60
 
   endif
 

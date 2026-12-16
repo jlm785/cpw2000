@@ -19,7 +19,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         8 may 2004, 16 October 2026.
+!>  \date         8 may 2004, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine out_band_glk(title, subtitle,                                 &
@@ -60,6 +60,7 @@ subroutine out_band_glk(title, subtitle,                                 &
 ! pot_local with name of the quantity (printing). 12 October 2026. JLM+claude
 ! esmear = 0 in h_kb_dia_all (no kinetic energy smearing in post-processing). 15 October 2026. JLM+claude
 ! Several atomic basis sets, n_bsets, jbset, mxdset. 16 October 2026. JLM+claude WARNING NEW API
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
 
@@ -377,7 +378,7 @@ subroutine out_band_glk(title, subtitle,                                 &
      write(6,*) '  number of bands is: ',neig
      write(6,*)
 
-     stop
+     stop 87
 
    endif
 

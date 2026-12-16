@@ -16,7 +16,7 @@
 !>
 !>  \author       José Luís Martins, Ivo Souza, Carlos Loia Reis
 !>  \version      5.13
-!>  \date         15 October 1993, 20 October 2015.
+!>  \date         15 October 1993, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine print_crystal(ipr, adot, ntype, natom, nameat, rat,           &
@@ -30,6 +30,7 @@ subroutine print_crystal(ipr, adot, ntype, natom, nameat, rat,           &
 ! Moved CLR modifications to another subroutine, 20 October 2015. JLM
 ! Modified, documentation June 2019.
 ! Indentation. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -76,7 +77,7 @@ subroutine print_crystal(ipr, adot, ntype, natom, nameat, rat,           &
     write(6,'("  adot(",i1,",",i1,") - adot(",i1,",",i1,") = ",     &
         &      e12.4)') 1,2,2,1,adot(1,2)-adot(2,1)
 
-    stop
+    stop 76
 
   endif
 
@@ -86,7 +87,7 @@ subroutine print_crystal(ipr, adot, ntype, natom, nameat, rat,           &
     write(6,'("  adot(",i1,",",i1,") - adot(",i1,",",i1,") = ",     &
         &      e12.4)') 1,3,3,1,adot(1,3)-adot(3,1)
 
-    stop
+    stop 77
 
   endif
 
@@ -96,7 +97,7 @@ subroutine print_crystal(ipr, adot, ntype, natom, nameat, rat,           &
     write(6,'("  adot(",i1,",",i1,") - adot(",i1,",",i1,") = ",     &
         &      e12.4)') 2,3,3,2,adot(2,3)-adot(3,2)
 
-    stop
+    stop 78
 
   endif
 

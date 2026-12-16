@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins, Carlos Loia Reis
 !>  \version      5.11 (1.7 of md)
-!>  \date         Before january 2013.  5 June 2024.
+!>  \date         Before january 2013.  15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine vff_bond(iprint, iowrite,                                     &
@@ -26,6 +26,7 @@ subroutine vff_bond(iprint, iowrite,                                     &
 ! Modified, documentation, details, printing, December 2019. JLM
 ! Modified, bug of translation symmetry, 28 June 2020. JLM
 ! Indentation, 5 June 2024. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -191,7 +192,7 @@ subroutine vff_bond(iprint, iowrite,                                     &
     enddo
     enddo
 
-    stop
+    stop 71
 
   endif
 

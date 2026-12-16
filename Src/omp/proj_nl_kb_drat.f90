@@ -19,7 +19,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.1.3
-!>  \date         7 December 2021, 14 December 2026.
+!>  \date         7 December 2021, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
@@ -33,6 +33,7 @@ subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
 ! 5 point interpolation of the tables (table_interp_5). 8 December 2026. JLM+claude
 ! parallel and do in separate directives, with "parallel do default(private)" flang-new 18
 !   only makes the loop indices private. 14 December 2026. JLM+claude
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -116,7 +117,10 @@ subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
 
 ! paranoid check, stops complaint about unused ng...
 
-  if(ng > mxdgve) stop
+  if(ng > mxdgve) then
+    write(6,*) '   STOPPED in proj_nl_kb_drat:  ng > mxdgve'
+    stop 51
+  endif
 
   allocate(st(mxdatm,mxdtyp))
   allocate(dstdrat(3,mxdatm,mxdtyp))
@@ -147,7 +151,7 @@ subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
     write(6,'("  proj_nl_kb:    inconsistent value of nanl ",i8,         &
            &  " should be ",2i8)')  nanl, ind, ng
 
-    stop
+    stop 52
 
   endif
 
@@ -155,7 +159,7 @@ subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
     write(6,'("  proj_nl_kb:    increase mxdanl from ",i8," to ",i8)')   &
                mxdanl,nanl
 
-    stop
+    stop 53
 
   endif
 
@@ -163,7 +167,7 @@ subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
     write(6,'("  proj_nl_kb:    lmx = ",i8,                               &
            &  " > ",i3," (max allowed in code)")')  lmx, LMAX
 
-    stop
+    stop 54
 
   endif
 

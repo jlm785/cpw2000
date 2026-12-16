@@ -26,13 +26,14 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         10 October 2026. 23 October 2026.
+!>  \date         10 October 2026. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine metric_buerger(adot, adotb, mtb)
 
 ! Written 10 October 2026. claude
 ! Pairwise reduction only when strictly shorter (fcc looped). 23 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -138,7 +139,7 @@ subroutine metric_buerger(adot, adotb, mtb)
          &    i8," iterations")') MXITER
     write(6,*)
 
-    stop
+    stop 86
 
   endif
 
@@ -155,7 +156,7 @@ subroutine metric_buerger(adot, adotb, mtb)
     write(6,'("   STOPPED in metric_buerger:  singular transformation")')
     write(6,*)
 
-    stop
+    stop 87
 
   endif
 

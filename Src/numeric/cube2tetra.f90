@@ -18,13 +18,14 @@
 !>
 !>  \author       José Luís Martins, Carlos Loia Reis
 !>  \version      5.13
-!>  \date         2 April 2019.
+!>  \date         2 April 2019, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine cube2tetra(y, z, iq)
 
 ! written  2 April 2019.
 ! Indentation. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -61,7 +62,7 @@ subroutine cube2tetra(y, z, iq)
       write(6,'(4x,"stopped in cube2tetra, y(",i1,") = ",e25.17)')       &
               j, y(j)
 
-      stop
+      stop 98
 
     endif
   enddo
@@ -172,7 +173,7 @@ subroutine cube2tetra(y, z, iq)
       write(6,'(4x,"stopped in cube2tetra, z(",i1,") = ",e25.17)')       &
               j, z(j)
 
-      stop
+      stop 99
 
     endif
 

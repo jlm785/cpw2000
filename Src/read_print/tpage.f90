@@ -15,7 +15,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         29 May 1987, 21 February 2019.
+!>  \date         29 May 1987, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine tpage(vdriv)
@@ -30,6 +30,7 @@ subroutine tpage(vdriv)
 ! Removed title, 16 June 2017.  JLM
 ! Split in 2, 21 February 2019. JLM
 ! Indentation. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -54,7 +55,7 @@ subroutine tpage(vdriv)
       write(6,'("  library version ",a4,"  main program version ",  &
           &               a4)') vers,vdriv
 
-      stop
+      stop 18
 
     endif
   else
@@ -63,7 +64,7 @@ subroutine tpage(vdriv)
       write(6,'("  library version ",a4,"  main program version ",  &
           &               a4)') vers,vdriv
 
-      stop
+      stop 19
 
     endif
 

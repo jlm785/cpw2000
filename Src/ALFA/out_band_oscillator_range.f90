@@ -17,7 +17,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.11
-!>  \date         14 May 2025.
+!>  \date         14 May 2025, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine out_band_oscillator_range(ioreplay, lso,                      &
@@ -27,6 +27,7 @@ subroutine out_band_oscillator_range(ioreplay, lso,                      &
 
 ! Written July 2, 2014. JLM
 ! Documentation, one argument per declaration. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -71,7 +72,7 @@ subroutine out_band_oscillator_range(ioreplay, lso,                      &
     write(6,*) '   Inconsistent nvbm, neig, mxdbnd',nvbm, neig, mxdbnd
     write(6,*)
 
-    stop
+    stop 89
 
   endif
 

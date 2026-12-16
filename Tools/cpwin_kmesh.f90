@@ -19,7 +19,7 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         20 November 2026, 22 November 2026, 23 November 2026.
+!>  \date         20 November 2026, 22 November 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 program cpwin_kmesh
@@ -38,6 +38,7 @@ program cpwin_kmesh
 ! chains at 1/sqrt(2) of their length (k-point errors of Si). 23 November 2026. JLM+claude
 ! The invariance of the block in the primitive cell of Rede.Superlattice is
 ! ranked after the number of k-points (was before R_cc). 23 November 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 ! The mesh with supercell  A_i = sum_j mpgrid(i,j) a_j  and shift s
 ! averages exp(i k.R) to  w(R) = cos(2 pi s.m)  if  R = sum_i m_i A_i,
@@ -268,7 +269,7 @@ program cpwin_kmesh
     write(6,*) '  STOPPED in cpwin_kmesh:  file ',trim(fcpwin),' does not exist'
     write(6,*)
 
-    stop
+    stop 111
 
   endif
 
@@ -283,7 +284,7 @@ program cpwin_kmesh
     write(6,*) '  from ',trim(fcpwin)
     write(6,*)
 
-    stop
+    stop 112
 
   endif
 
@@ -329,7 +330,7 @@ program cpwin_kmesh
     write(6,*) '  from ',trim(fcpwin)
     write(6,*)
 
-    stop
+    stop 113
 
   endif
 
@@ -569,7 +570,7 @@ program cpwin_kmesh
       write(6,*) '  STOPPED in cpwin_kmesh:  the target must be positive'
       write(6,*)
 
-      stop
+      stop 114
 
     endif
   endif
@@ -589,7 +590,7 @@ program cpwin_kmesh
     write(6,*) '  cpw.out not written'
     write(6,*)
 
-    stop
+    stop 115
 
   endif
 
@@ -896,6 +897,7 @@ end program cpwin_kmesh
 subroutine cpwin_kmesh_parent(adot, delta, nh, dh, strain)
 
 ! Written 20 November 2026. claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -1026,7 +1028,7 @@ subroutine cpwin_kmesh_parent(adot, delta, nh, dh, strain)
       write(6,*) '  decrease delta'
       write(6,*)
 
-      stop
+      stop 116
 
     endif
 

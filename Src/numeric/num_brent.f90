@@ -42,7 +42,7 @@
 !>
 !>  \author       R. P. Brent + claude + JLM
 !>  \version      5.13
-!>  \date         3 October 2026.
+!>  \date         3 October 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine num_brent(xval, fval, ax, bx, tol, iflag)
@@ -50,6 +50,7 @@ subroutine num_brent(xval, fval, ax, bx, tol, iflag)
 ! Prefix eqst_ for all subroutines and functions, split from eqst.f90. 3 October 2026. JLM+claude
 ! Rewritten from fmin with a reverse communication interface. 3 October 2026. JLM+claude
 ! Renamed num_brent, pure numerical routine. 3 October 2026. JLM+claude
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
   integer, parameter  :: REAL64 = selected_real_kind(12)
@@ -161,7 +162,10 @@ subroutine num_brent(xval, fval, ax, bx, tol, iflag)
   endif
 
   iter = iter + 1
-  if(iter > ITMAX) stop 'num_brent exceeded maximum iterations'
+  if(iter > ITMAX) then
+    write(6,*) '   STOPPED in num_brent:  exceeded maximum iterations'
+    stop 18
+  endif
 
 ! check stopping criterion
 

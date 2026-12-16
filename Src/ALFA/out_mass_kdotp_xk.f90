@@ -16,13 +16,15 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.08
-!>  \date         8 November 2023.
+!>  \date         8 November 2023, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine out_mass_kdotp_xk(rkpt, xk, nmodel, npt, delta,               &
        deidk, d2eidk2,                                                   &
        adot, h0, dh0drk, d2h0drk2,                                       &
        mxdbnd)
+
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
 ! Extracted from out_effective_mass when it was converted to out_mass_kdotp
@@ -97,7 +99,7 @@ subroutine out_mass_kdotp_xk(rkpt, xk, nmodel, npt, delta,               &
     write(6,*) '   stopped in out_mass_kdotp_xk, xknorm = ', xknorm
     write(6,*)
 
-    stop
+    stop 19
 
   endif
 

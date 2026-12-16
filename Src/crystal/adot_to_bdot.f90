@@ -15,7 +15,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         15 January 1999, 16 January 2014.
+!>  \date         15 January 1999, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine adot_to_bdot(adot, vcell, bdot)
@@ -23,6 +23,7 @@ subroutine adot_to_bdot(adot, vcell, bdot)
 ! Written 15 January 1999. jlm
 ! modified 16 January 2014 (f90). jlm
 ! Indentation. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -66,7 +67,7 @@ subroutine adot_to_bdot(adot, vcell, bdot)
     write(6,'("    STOPPED in adot_to_bdot.    Cell volume ",       &
         &      "squared= ",e12.4)') vcell
 
-    stop
+    stop 85
 
   endif
 

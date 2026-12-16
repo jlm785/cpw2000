@@ -43,6 +43,7 @@ subroutine out_qgeom(ioreplay,                                           &
 ! esmear = 0 in h_kb_dia_all (no kinetic energy smearing in post-processing). 15 October 2026. JLM+claude
 ! Several atomic basis sets, n_bsets, jbset, mxdset. 16 October 2026. JLM+claude WARNING NEW API
 ! 1 + vtau positive definite with spin components (xc_vtau_spin_min). 15 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -379,7 +380,7 @@ subroutine out_qgeom(ioreplay,                                           &
            &      "definite, smallest eigenvalue of vtau = ",f14.6)') vtsmin
         write(6,*)
 
-        stop
+        stop 23
 
       endif
 
@@ -406,7 +407,7 @@ subroutine out_qgeom(ioreplay,                                           &
         write(6,*) '   Stopped in out_qgeom.  Failed diagonalization'
         write(6,*) '   info = ',info
 
-        stop
+        stop 24
 
       endif
 
@@ -446,7 +447,7 @@ subroutine out_qgeom(ioreplay,                                           &
 
       write(6,*) '   Stopped in out_qgeom.  paranoid check!'
 
-      stop
+      stop 25
 
     endif
 

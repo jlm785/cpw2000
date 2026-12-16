@@ -16,7 +16,7 @@
 !>
 !>  \author       Sverre Froyen, José Luís Martins
 !>  \version      5.13
-!>  \date         18 January 1988, December 2016.
+!>  \date         18 January 1988, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine for_str_sym(funsym, sunsym, fsym, ssym,                       &
@@ -29,6 +29,7 @@ subroutine for_str_sym(funsym, sunsym, fsym, ssym,                       &
 ! Modified December 2016, f90. JLM
 ! Modified, documentation, January 2020. JLM
 ! Indentation. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -124,7 +125,7 @@ subroutine for_str_sym(funsym, sunsym, fsym, ssym,                       &
      &            "operation = ",i3," type of atom = ",i5,               &
               &            "  atom = ",i5)') i, j, k
 
-          stop
+          stop 46
 
         endif
 

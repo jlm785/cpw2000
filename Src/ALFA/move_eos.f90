@@ -21,7 +21,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         31 March 2026, 11 November 2026.
+!>  \date         31 March 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine  move_eos(energy, adot, lepi, lfinisheos)
@@ -35,6 +35,7 @@ subroutine  move_eos(energy, adot, lepi, lfinisheos)
 ! Fits the Birch equation of state with eqst_fit and prints the results. 5 October 2026. JLM+claude
 ! The prediction is a trial point, the bracket is updated after comparing
 ! its energy with the best point a3, the scan is centred on the prediction. 11 November 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -239,7 +240,7 @@ subroutine  move_eos(energy, adot, lepi, lfinisheos)
         write(6,*) '    of energy (nstatus = 3)'
         write(6,*)
 
-        stop
+        stop 67
 
       endif
 
@@ -254,7 +255,7 @@ subroutine  move_eos(energy, adot, lepi, lfinisheos)
         write(6,'("     of lattice constant (nstatus = 3), curvature = ",e12.4)') curv
         write(6,*)
 
-        stop
+        stop 68
 
       endif
 
@@ -291,7 +292,7 @@ subroutine  move_eos(energy, adot, lepi, lfinisheos)
         write(6,'("  a1, a2 , a3, apred = ",4f14.5 )') a1, a2 , a3, apred
         write(6,*)
 
-        stop
+        stop 69
 
       endif
 
@@ -353,7 +354,7 @@ subroutine  move_eos(energy, adot, lepi, lfinisheos)
       write(6,*) '    of energy (nstatus = 4)'
       write(6,*)
 
-      stop
+      stop 70
 
     endif
 
@@ -370,7 +371,7 @@ subroutine  move_eos(energy, adot, lepi, lfinisheos)
       write(6,'("     of lattice constant (nstatus = 4), curvature = ",e12.4)') curv
       write(6,*)
 
-      stop
+      stop 71
 
     endif
 

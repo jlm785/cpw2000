@@ -17,7 +17,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         18 october 1993. 5 December 2026.
+!>  \date         18 october 1993. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 
@@ -60,6 +60,7 @@ subroutine h_kb_dia_ao(emax, esmear, rkpt, neig, flgpsd, flgscf, ipr,    &
 ! neig returns the number of eigenvectors including the degeneracy of the last level (within mxdbnd). 24 October 2026. JLM+claude
 ! eiao, eigenvalues in the atomic basis before the Jacobi correction. 5 December 2026. JLM+claude WARNING NEW API
 ! ipr, prints the conditioning of the overlap matrix. 31 October 2026. JLM+claude WARNING NEW API
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -173,7 +174,7 @@ subroutine h_kb_dia_ao(emax, esmear, rkpt, neig, flgpsd, flgscf, ipr,    &
     write(6,*)
     write(6,'("   STOPPED in h_kb_dia_ao   wrong pseudo ",a6)') flgpsd
 
-    stop
+    stop 40
 
   endif
 
@@ -183,7 +184,7 @@ subroutine h_kb_dia_ao(emax, esmear, rkpt, neig, flgpsd, flgscf, ipr,    &
     write(6,'("   STOPPED in h_kb_dia_ao: not an AO calculation ", a6)') &
           flgscf
 
-    stop
+    stop 41
 
   endif
 
@@ -252,7 +253,7 @@ subroutine h_kb_dia_ao(emax, esmear, rkpt, neig, flgpsd, flgscf, ipr,    &
     write(6,'("   STOPPED in h_kb_dia_ao   number of orbitals ",         &
       & "is smaller than number of eigenvectors",2i8)') nbasorb,neig
 
-    stop
+    stop 42
 
   endif
 

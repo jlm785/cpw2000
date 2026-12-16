@@ -25,7 +25,7 @@
 !>
 !>  \author       Carlos Loia Reis
 !>  \version      5.13
-!>  \date         2014. 19 November 2026.
+!>  \date         2014. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 
@@ -73,6 +73,7 @@ subroutine ao_interpolation_prepare(noiData, nk1, nk2, nk3,              &
 ! ioreplay removed), symmetry check in ao_int_sym_check. 23 October 2026. JLM+claude WARNING NEW API
 ! copy norb_k of norb_ao passed to h_kb_dia_all (intent(inout) neig). 24 October 2026. JLM+claude
 ! kmat (identity) in int_pnt. 19 November 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   use NonOrthoInterp
@@ -601,7 +602,7 @@ subroutine ao_interpolation_prepare(noiData, nk1, nk2, nk3,              &
           write(6,*) '   STOPPED in ao_interpolation_prepare:  wrong symmetry operation ', jsym
           write(6,*)
 
-          stop
+          stop 94
 
         endif
 
@@ -622,7 +623,7 @@ subroutine ao_interpolation_prepare(noiData, nk1, nk2, nk3,              &
                 &     3f10.5)') rk_grid(:,ikg), rkr(:)
             write(6,*)
 
-            stop
+            stop 95
 
           endif
         enddo
@@ -648,7 +649,7 @@ subroutine ao_interpolation_prepare(noiData, nk1, nk2, nk3,              &
             write(6,*) '   STOPPED in ao_interpolation_prepare:  rotated G-vector not found'
             write(6,*)
 
-            stop
+            stop 96
 
           endif
         enddo
@@ -754,7 +755,7 @@ subroutine ao_interpolation_prepare(noiData, nk1, nk2, nk3,              &
               &     "difference ",e12.4)') rk_grid(:,ikg), xdiff
           write(6,*)
 
-          stop
+          stop 97
 
         endif
 
@@ -782,7 +783,7 @@ subroutine ao_interpolation_prepare(noiData, nk1, nk2, nk3,              &
       write(6,*) '   STOPPED in ao_interpolation_prepare:  grid points missing ', ndone, nkpt
       write(6,*)
 
-      stop
+      stop 98
 
     endif
 

@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.12
-!>  \date         February 18, 2014. 4 November 2025.
+!>  \date         February 18, 2014. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine hk_psi_kin_c16(mtxd, neig, psi, hpsi, ekpg, ladd, nspin,      &
@@ -27,6 +27,7 @@ subroutine hk_psi_kin_c16(mtxd, neig, psi, hpsi, ekpg, ladd, nspin,      &
 ! Modified, documentation, 26 January 2020. JLM
 ! Modified, qmod-->ekpg in hk_psi. 13 February 2021. JLM
 ! Added spin polarization option, 4 November 2025. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -61,7 +62,7 @@ subroutine hk_psi_kin_c16(mtxd, neig, psi, hpsi, ekpg, ladd, nspin,      &
     write(6,*) '    STOPPED in hk_psi_kin_c16, nspin = ', nspin
     write(6,*)
 
-    STOP
+    STOP 35
 
   endif
 

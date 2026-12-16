@@ -17,7 +17,7 @@
 !>
 !>  \author       Carlos Loia reis, Jose Luis Martins
 !>  \version      5.13
-!>  \date         8 May 2004. 18 October 2026.
+!>  \date         8 May 2004. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine out_band_fold(diag_type, lworkers,                            &
@@ -56,6 +56,7 @@ subroutine out_band_fold(diag_type, lworkers,                            &
 ! Several atomic basis sets, n_bsets, jbset, mxdset. 16 October 2026. JLM+claude WARNING NEW API
 ! Fallback to the old PW.DAT for the superlattice information removed. 18 October 2026. JLM+claude
 ! Singular superlattice matrix (zero determinant) means no unfolding. 18 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -503,7 +504,7 @@ subroutine out_band_fold(diag_type, lworkers,                            &
         if(ifail < 3) then
           write(6,'("   stopped in out_band_dos:  failed diagon.",       &
              &     " number of accurate digits = ",i5)') ifail
-          stop
+          stop 80
         else
           write(6,*)
           write(6,*) "  WARNING,  number of accurate digits = ",ifail

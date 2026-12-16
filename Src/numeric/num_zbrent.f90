@@ -43,7 +43,7 @@
 !>
 !>  \author       R. P. Brent + claude + JLM
 !>  \version      5.13
-!>  \date         3 October 2026. 12 October 2026.
+!>  \date         3 October 2026. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine num_zbrent(xval, fval, ax, bx, tol, iflag)
@@ -52,6 +52,7 @@ subroutine num_zbrent(xval, fval, ax, bx, tol, iflag)
 ! Rewritten from zeroin with a reverse communication interface. 3 October 2026. JLM+claude
 ! Renamed num_zbrent, pure numerical routine. 3 October 2026. JLM+claude
 ! Logical assignments written as if statements. 12 October 2026. JLM+claude
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
   integer, parameter  :: REAL64 = selected_real_kind(12)
@@ -123,7 +124,10 @@ subroutine num_zbrent(xval, fval, ax, bx, tol, iflag)
 
     fb = fval
 
-    if(fa*fb > ZERO) stop 'root must be bracketed for num_zbrent'
+    if(fa*fb > ZERO) then
+      write(6,*) '   STOPPED in num_zbrent:  root must be bracketed'
+      stop 20
+    endif
 
     iter = 0
     lnewc = .TRUE.
@@ -137,7 +141,10 @@ subroutine num_zbrent(xval, fval, ax, bx, tol, iflag)
   endif
 
   iter = iter + 1
-  if(iter > ITMAX) stop 'num_zbrent exceeded maximum iterations'
+  if(iter > ITMAX) then
+    write(6,*) '   STOPPED in num_zbrent:  exceeded maximum iterations'
+    stop 21
+  endif
 
 ! begin step
 

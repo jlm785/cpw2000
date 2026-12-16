@@ -210,6 +210,7 @@ Module esdf
   !jlm  conversion factors updated to CODATA 2022 (exact SI constants since 2019),
   !jlm  digits within the uncertainty are not included. 3 October 2026. JLM+claude
   !jlm  REAL64 and REAL32 instead of DP and SP, literals with _REAL64. 4 October 2026. JLM+claude
+  !jlm  Exit code in stop (101 to 105). 15 December 2026. claude+JLM+Lukas Bauer
 
   Data phy(1)%d /'m'/;Data phy(1)%n /'kg'/;Data phy(1)%u /1.0_REAL64/
   Data phy(2)%d /'m'/;Data phy(2)%n /'g'/;Data phy(2)%u /1.0E-3_REAL64/
@@ -1141,7 +1142,7 @@ Contains
 
           End If
        End Do
-       Stop
+       Stop 101
 
 
     Endif
@@ -1162,7 +1163,7 @@ Contains
 
           End If
        End Do
-       Stop
+       Stop 102
     End If
 
     ! All specific levels of keywords
@@ -1189,7 +1190,7 @@ Contains
 
           End If
        End Do
-       Stop
+       Stop 103
     End If
 
     ! More information about a specific keyword
@@ -1244,7 +1245,7 @@ Contains
        End If
     End Do
 
-    Stop
+    Stop 104
 
   End Subroutine esdf_help
 
@@ -1256,7 +1257,7 @@ Contains
     Character(*), Intent(in) :: string
     Write (*,'(a,a)') ' ESDF ERROR: ',Trim(string)
     Write (*,'(a)') ' Stopping now'
-    Stop    
+    Stop 105    
   End Subroutine esdf_die
 
   ! 

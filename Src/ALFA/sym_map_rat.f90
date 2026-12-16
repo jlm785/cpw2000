@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.06
-!>  \date         27 November 2022.
+!>  \date         27 November 2022, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine sym_map_rat(adot, map_sr, map_stau,                           &
@@ -26,6 +26,7 @@ subroutine sym_map_rat(adot, map_sr, map_stau,                           &
 
 ! Adapted from other sym subroutines. 27 November 2022. JLM
 ! Removed unused redefinition of bdot. 1 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -99,7 +100,7 @@ subroutine sym_map_rat(adot, map_sr, map_stau,                           &
       write(6,*) '    STOPPED in sym_map_rat'
       write(6,*) '    determinant = ',idet
 
-      stop
+      stop 69
 
     endif
 

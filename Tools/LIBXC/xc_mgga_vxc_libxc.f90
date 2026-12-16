@@ -21,7 +21,7 @@
 !>
 !>  \author       Carlos Loia Reis, José Luís Martins
 !>  \version      5.13
-!>  \date         30 September 2022. 8 December 2026.
+!>  \date         30 September 2022. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_mgga_vxc(author_x, author_c, rho, grho, lap_rho, tau,      &
@@ -32,6 +32,7 @@ subroutine xc_mgga_vxc(author_x, author_c, rho, grho, lap_rho, tau,      &
 !  Was xc_mgga, interface of xc_mgga_vxc in Src (tau instead of twotau),
 !  both libxc parameters of TB09, BR. 10 November 2026. JLM+claude
 !  author compared with == (in capitals, no leading blanks, as in Src), not chrsameinfo. 8 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
 ! The Becke-Roussel hole potential is obtained from the
@@ -119,7 +120,7 @@ subroutine xc_mgga_vxc(author_x, author_c, rho, grho, lap_rho, tau,      &
       write(6,'("  STOPPED  in xc_mgga_vxc (libxc):   unknown exchange-correlation")')
       write(6,*) '     ',author_x,'  ', author_c
 
-      stop
+      stop 123
 
     endif
 

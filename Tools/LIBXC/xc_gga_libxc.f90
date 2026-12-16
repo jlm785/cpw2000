@@ -24,7 +24,7 @@
 !>
 !>  \author       Carlos Loia Reis, José Luís Martins
 !>  \version      5.13
-!>  \date         29 September 2022. 8 December 2026.
+!>  \date         29 September 2022. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_gga( author, rho, grho,                                    &
@@ -36,6 +36,7 @@ subroutine xc_gga( author, rho, grho,                                    &
 ! Jorge Pacheco, Jose Luis Martins
 !  chrsameinfo, rho < EPS and grho < 0 as in Src. 10 November 2026. JLM+claude
 !  author compared with == (in capitals, no leading blanks, as in Src), not chrsameinfo. 8 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   use xc_f03_lib_m
 
@@ -102,7 +103,7 @@ subroutine xc_gga( author, rho, grho,                                    &
       write(6,'("   STOPPED in xc_gga (libxc):   unknown correlation")')
       write(6,*) '     ',author
 
-      stop
+      stop 121
 
     endif
 

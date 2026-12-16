@@ -17,7 +17,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.12
-!>  \date         30 October 2023. 9 November 2026.
+!>  \date         30 October 2023. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine psi_orient_xyz(rkpt, adot, mtxd, neig, isort,                 &
@@ -29,6 +29,7 @@ subroutine psi_orient_xyz(rkpt, adot, mtxd, neig, isort,                 &
 ! Modified TOL, coeficients, overwrites psi. 10 April 2024. JLM
 ! Modified interface to psi_kin_psi, 4 November 2025. JLM
 ! Phase applied to psi(1:mtxd,n) only (rest of the column is undefined). 9 November 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
 
@@ -174,7 +175,7 @@ subroutine psi_orient_xyz(rkpt, adot, mtxd, neig, isort,                 &
 
         write(6,*) "   STOPPED in psi_orient_xyz  info = ",info
 
-        stop
+        stop 38
 
       endif
 

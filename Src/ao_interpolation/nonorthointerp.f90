@@ -337,6 +337,8 @@ module NonOrthoInterp
   end subroutine NonOrthoInterpFinishSetup
 
    subroutine NonOrthoInterpRun(this,rkpt,ev)
+
+   ! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
     implicit none
     type(noiData_t) :: this
     real(REAL64) rkpt(3)
@@ -349,7 +351,7 @@ module NonOrthoInterp
     call diag_c16_gen(this%nband,this%Hao_tr,this%Uao,ev,this%wrk,this%nband,info)
 
 
-    if(info /= 0) stop
+    if(info /= 0) stop 11
 
 
     end subroutine NonOrthoInterpRun

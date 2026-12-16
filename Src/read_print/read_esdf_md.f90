@@ -16,7 +16,7 @@
 !>
 !>  \author       José Luís Martins, Carlos Loia Reis
 !>  \version      5.13
-!>  \date         17 June 2017, 14 December 2026.
+!>  \date         17 June 2017, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine read_esdf_md(ipr,                                             &
@@ -31,6 +31,7 @@ subroutine read_esdf_md(ipr,                                             &
 ! epskplusg default 0.05 instead of 0.01, see cpw_fix_mesh, flgkplusg printed in read_esdf. 4 December 2026. JLM+claude
 ! strtol, criterion for the stress, MD.CG.StressTol. 14 December 2026. JLM+claude WARNING NEW API
 ! MD.CG.StepMax limits all the steps of lbfgs, default 0.1 instead of 0.01, default pgtol 0.00001. 14 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   use esdf
@@ -330,7 +331,7 @@ subroutine read_esdf_md(ipr,                                             &
        write(6,*) '  Stopped in read_esdf_md  '
        write(6,*) '  Wrong Number of Lines in Stress Block!'
 
-       stop
+       stop 14
 
     endif
 
@@ -344,7 +345,7 @@ subroutine read_esdf_md(ipr,                                             &
         write(6,*) '    Stopped in read_esdf_md'
         write(6,*) '    error reading MD.TargetStress'
 
-        stop
+        stop 15
 
       endif
 

@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      4.94
-!>  \date         8 February 1990, 7 December 2026.
+!>  \date         8 February 1990, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine hamilt_struct(emax, rkpt, mtxd, isort, qmod, ekpg, lkplusg,   &
@@ -32,6 +32,7 @@ subroutine hamilt_struct(emax, rkpt, mtxd, isort, qmod, ekpg, lkplusg,   &
 ! Modified lkplusg, October 2018. JLM
 ! Modified documentation, August 2019. JLM
 ! sort_below, only the k+G with kinetic energy <= emax are sorted. 7 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -133,7 +134,7 @@ subroutine hamilt_struct(emax, rkpt, mtxd, isort, qmod, ekpg, lkplusg,   &
     write(6,'("   STOPPED in hamilt_struct:    Try to increase",    &
        &      " mxddim to about",i8)') mtry
 
-    stop
+    stop 49
 
   endif
   if(mtxd == ng) then
@@ -141,7 +142,7 @@ subroutine hamilt_struct(emax, rkpt, mtxd, isort, qmod, ekpg, lkplusg,   &
        &      " wrong, the size of g-space",i8," is the same as the",     &
        &      " hamiltonian size")') ng
 
-    stop
+    stop 50
 
   endif
 

@@ -15,7 +15,7 @@
 !>
 !>  \author       Carlos, Loia Reis, Jose Luis Martins
 !>  \version      5.13
-!>  \date         8 may 2004, 23 October 2026.
+!>  \date         8 may 2004, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine out_band_atom_info_fold(diag_type, lworkers,                  &
@@ -52,6 +52,7 @@ subroutine out_band_atom_info_fold(diag_type, lworkers,                  &
 ! Fallback to the old PW.DAT for the superlattice information removed. 18 October 2026. JLM+claude
 ! Singular superlattice matrix (zero determinant) means no unfolding. 18 October 2026. JLM+claude
 ! atomic_orbital_c16 without icmplx (no inversion symmetric combinations). 23 October 2026. JLM+claude
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -691,7 +692,9 @@ subroutine out_band_atom_info_fold(diag_type, lworkers,                  &
     write(*,*) 'Generating band structure files!'
   else
     close(io62)
-    stop "this worker is done. run again when all workers are done to see results."
+    write(6,*) "this worker is done. run again when all workers ",        &
+               "are done to see results.", iworker
+    stop
   endif
 
   n = min(nint(0.5*ztot + 0.01),neig)

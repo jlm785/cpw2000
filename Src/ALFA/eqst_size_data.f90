@@ -17,12 +17,13 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         3 October 2026.
+!>  \date         3 October 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine eqst_size_data(iodata, datafile, mxdstr, mxdnpt)
 
 ! Written from eqst_read_data. 3 October 2026. claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -70,7 +71,7 @@ subroutine eqst_size_data(iodata, datafile, mxdstr, mxdnpt)
       write(6,*) '  STOPPED in eqst_size_data:  file ',trim(datafile),' not found'
       write(6,*)
 
-      stop
+      stop 42
 
     endif
   endif
@@ -93,7 +94,7 @@ subroutine eqst_size_data(iodata, datafile, mxdstr, mxdnpt)
     write(6,*) '  STOPPED in eqst_size_data:  number of structures = ',nstr
     write(6,*)
 
-    stop
+    stop 43
 
   endif
 
@@ -110,7 +111,7 @@ subroutine eqst_size_data(iodata, datafile, mxdstr, mxdnpt)
       write(6,*) '  At least 4 are needed for the fit.'
       write(6,*)
 
-      stop
+      stop 44
 
     endif
 
@@ -145,6 +146,8 @@ contains
 
   subroutine eqst_size_data_stop(what, nst)
 
+  ! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
+
     implicit none
 
     character(len=*), intent(in)        ::  what                         !<  what was being read
@@ -156,7 +159,7 @@ contains
     write(6,*) '  in file ',trim(datafile)
     write(6,*)
 
-    stop
+    stop 45
 
   end subroutine eqst_size_data_stop
 

@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins and Carlos Loia Reis
 !>  \version      5.13
-!>  \date         5 August 2002, 14 December 2026.
+!>  \date         5 August 2002, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
@@ -57,6 +57,7 @@ subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
 ! author without leading blanks (adjustl) and in capitals, as the xc routines compare it with ==. 8 December 2026. JLM+claude
 ! strtol, criterion for the stress, MD.CG.StressTol. 14 December 2026. JLM+claude WARNING NEW API
 ! flgold passed to read_esdf_options (default of ScfTolerance). 14 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   use esdf
@@ -179,7 +180,7 @@ subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
           & " because it was called from a cpw version ",a4)')           &
             vdrloc,vdriv
 
-      stop
+      stop 81
 
     endif
 
@@ -191,7 +192,7 @@ subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
           & " because it was called from a cpw version ",a4)')           &
             vdrloc,vdriv
 
-      stop
+      stop 82
 
     endif
 
@@ -310,7 +311,7 @@ subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
        &      "convert it with Tools/pwdat2cpwin.f90")')
     write(6,*)
 
-    stop
+    stop 83
 
   endif
 
@@ -336,7 +337,7 @@ subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
                 adjustl(trim(file_restart))
       write(6,*)
 
-      stop
+      stop 84
 
     endif
     close(unit = iotape_restart)
@@ -367,7 +368,7 @@ subroutine read_esdf(fname, vdriv, flgcal, flgold, flgkeat,              &
               esmear
     write(6,*)
 
-    stop
+    stop 85
 
   endif
 

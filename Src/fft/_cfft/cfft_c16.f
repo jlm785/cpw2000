@@ -54,6 +54,7 @@ C      WRITTEN 26 JULY 2002. JLM
 C      MODIFIED 23 FEBRUARY 2006. JLM
 C      WORK ARRAY OF EACH THREAD ALLOCATED IN THE PARALLEL REGIONS,
 C      nvfortran LEAKS THE PRIVATE COPY. 13 DECEMBER 2026. JLM+claude
+C      EXIT CODE IN STOP. 15 DECEMBER 2026. claude+JLM+Lukas Bauer
 C      COPYRIGHT INESC-MN/JOSE LUIS MARTINS
 C
 C      VERSION 4.44
@@ -90,19 +91,19 @@ C
 C
        IF(MODE .NE. 1 .AND. MODE .NE. -1) THEN
          WRITE(6,301) MODE
-         STOP
+         STOP 17
        ENDIF
        IF(N1 .GT. NMFFT .OR. N2 .GT. NMFFT .OR. N3 .GT. NMFFT) THEN
          WRITE(6,300) N1,N2,N3,NMFFT
-         STOP
+         STOP 18
        ENDIF
        IF(N1 .LT. 2 .OR. N2 .LT. 2 .OR. N3 .LT. 2) THEN
          WRITE(6,302) N1,N2,N3
-         STOP
+         STOP 19
        ENDIF
        IF(2*MAX(N1*N2,N1*N3,N2*N3) .GT. MXDWRK) THEN
          WRITE(6,303) MXDWRK,2*N1*N2,2*N1*N3,2*N2*N3
-         STOP
+         STOP 20
        ENDIF
 C
        FAC = UM / REAL(N1*N2*N3)

@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.11
-!>  \date         4 November 2023. 5 March 2024.
+!>  \date         4 November 2023. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine berry_effective_mass(xk, adot, psidhdkpsi, tmass,             &
@@ -26,6 +26,7 @@ subroutine berry_effective_mass(xk, adot, psidhdkpsi, tmass,             &
 
 ! Written 4 November 2023. JLM
 ! Modified, first order perturbation must be diagonalized.  5 March 2024. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -109,7 +110,7 @@ subroutine berry_effective_mass(xk, adot, psidhdkpsi, tmass,             &
     write(6,*) "   STOPPED in berry_efective_mass, null direction  ",xk(1),xk(2),xk(3)
     write(6,*)
 
-    stop
+    stop 16
 
   endif
 
@@ -167,7 +168,7 @@ subroutine berry_effective_mass(xk, adot, psidhdkpsi, tmass,             &
 
         write(6,*) "   STOPPED in berry_effective_mass first order  info = ",info
 
-        stop
+        stop 17
 
       endif
 
@@ -222,7 +223,7 @@ subroutine berry_effective_mass(xk, adot, psidhdkpsi, tmass,             &
 
             write(6,*) "   STOPPED in berry_effective_mass second order  info = ",info
 
-            stop
+            stop 18
 
           endif
 

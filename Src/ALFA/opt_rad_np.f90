@@ -18,6 +18,7 @@ subroutine opt_rad_np(xnp, egap, tau, adot, evbmez, ehist, dhist, nhist)
 
 ! Written 16 October 2020. JLM
 ! lmetal and istart initialized (egap, xnp were undefined), dhist(istart), ivbm, icbm printed. 9 November 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 ! copyright  Jose Luis Martins/INESC-MN
 
 ! version 4.98
@@ -81,7 +82,7 @@ subroutine opt_rad_np(xnp, egap, tau, adot, evbmez, ehist, dhist, nhist)
   if(istart == 0) then
     write(6,'("   STOPPED in opt_rad_np :  mid of the gap above histogram range.")')
 
-    stop
+    stop 75
 
   endif
 
@@ -118,7 +119,7 @@ subroutine opt_rad_np(xnp, egap, tau, adot, evbmez, ehist, dhist, nhist)
     if(ivbm > icbm) then
       write(6,'("  opt_rad_np:  ivbm, icbm = ",2i8)') ivbm, icbm
 
-      stop
+      stop 76
 
     endif
 

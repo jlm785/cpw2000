@@ -16,7 +16,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.09
-!>  \date         4 February 2014. 30 November 2023.
+!>  \date         4 February 2014. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine spin_orbit_perturb(rkpt, mtxd, isort,                         &
@@ -31,6 +31,7 @@ subroutine spin_orbit_perturb(rkpt, mtxd, isort,                         &
 ! modified, dimensions vkb, March 31, 2014. jlm
 ! modified, less memory, faster, 13 January 2020. JLM
 ! indentation, anlspin -> anlnoso, 4 December 2023. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -172,7 +173,7 @@ subroutine spin_orbit_perturb(rkpt, mtxd, isort,                         &
   call diag_c16(2*neig, h_so, ei_so, vec_so, 2*neig, info)
 
 
-  if(info /= 0) stop
+  if(info /= 0) stop 79
 
 
   if(lpsiso) then

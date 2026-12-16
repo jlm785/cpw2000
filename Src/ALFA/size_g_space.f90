@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      4.99
-!>  \date         2013-2021
+!>  \date         2013-2021, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine size_g_space(emax, adot, ntrans, mtrx,                        &
@@ -24,6 +24,7 @@ subroutine size_g_space(emax, adot, ntrans, mtrx,                        &
 ! Written December 18, 2013 from the g_space.f subroutine. jlm
 ! Modified, documentation, January 2020. JLM
 ! Modified, same ordering as g_space, delta. 11 March 2021. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 ! copyright  Jose Luis Martins/INESC-MN
 
   implicit none
@@ -126,7 +127,7 @@ subroutine size_g_space(emax, adot, ntrans, mtrx,                        &
     write(6,'("  stopped in size_g_space  gmax = ",e10.3,           &
              & "  no. of g-vec.= ",i6)') gmax,ng
 
-    stop
+    stop 57
 
   endif
 
@@ -411,7 +412,7 @@ subroutine size_g_space(emax, adot, ntrans, mtrx,                        &
     write(6,*) '  Congratulations you are tackling a huge problem'
     write(6,*) '  Change the kind of nc, ncmax, nckeep'
 
-    stop
+    stop 58
 
   endif
 

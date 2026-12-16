@@ -17,7 +17,7 @@
 !>
 !>  \author       Sverre Froyen,  Jose Luis Martins
 !>  \version      5.13
-!>  \date         1980s, 1987, 6 October 2026.
+!>  \date         1980s, 1987, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine total_ks_energy(ipr, icmplx, iter, itmix, eharrfou,           &
@@ -39,6 +39,7 @@ subroutine total_ks_energy(ipr, icmplx, iter, itmix, eharrfou,           &
 ! Modified, itmix,errvhxc,eharrfou,printing, 2 December 2020. JLM
 ! Modified, stops if error in charge is large, 29 November 2021. JLM
 ! etauv, generalized Kohn-Sham meta-GGA. 6 October 2026. JLM+claude
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -109,7 +110,10 @@ subroutine total_ks_energy(ipr, icmplx, iter, itmix, eharrfou,           &
 
 ! paranoid check, stops complaint about unused ng...
 
-  if(ng > mxdgve) stop
+  if(ng > mxdgve) then
+    write(6,*) '   STOPPED in total_ks_energy:  ng > mxdgve'
+    stop 64
+  endif
 
   call adot_to_bdot(adot,vcell,bdot)
 
@@ -305,7 +309,7 @@ subroutine total_ks_energy(ipr, icmplx, iter, itmix, eharrfou,           &
     write(6,*)
     write(6,'("     STOPPED in total_ks_energy:  error is too large")')
 
-    stop
+    stop 65
 
   endif
 

@@ -16,7 +16,7 @@
 !>
 !>  \author       Carlos Loia Reis
 !>  \version      5.13
-!>  \date         September 2015, 8 December 2026.
+!>  \date         September 2015, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_mgga_vxc(author_x, author_c, rho, grho, lap_rho, tau,      &
@@ -24,6 +24,7 @@ subroutine xc_mgga_vxc(author_x, author_c, rho, grho, lap_rho, tau,      &
 
 !
 ! author compared with == (in capitals, no leading blanks), not chrsameinfo at each point. 8 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -78,7 +79,7 @@ subroutine xc_mgga_vxc(author_x, author_c, rho, grho, lap_rho, tau,      &
       write(6,'("  STOPPED  in xc_mgga_vxc:   unknown exchange-correlation")')
       write(6,*) '     ',author_x,'  ', author_c
 
-      stop
+      stop 82
 
     endif
 
@@ -214,12 +215,13 @@ end subroutine xc_mgga_x_br89
 !>
 !>  \author       Carlos Loia Reis
 !>  \version      5.04
-!>  \date         September 2015, 22 September 2022.
+!>  \date         September 2015, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_mgga_num_br_find_x(br_Q,br_x)
 ! libxc 1.2.0
 ! Modified, documentation, December 2019, 24 September 2022. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -261,7 +263,7 @@ subroutine xc_mgga_num_br_find_x(br_Q,br_x)
        write(6,*) '  rhs:      ', rhs
        write(6,*) '  residual: ', res
 
-       stop
+       stop 83
 
      endif
   endif

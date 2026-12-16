@@ -24,12 +24,14 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         23 October 2026.
+!>  \date         23 October 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine near_dist_image_all(nimg, itrans, distmin,                    &
     adotb, mtb, dr, tol,                                                 &
     mxdimg)
+
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 ! Written 23 October 2026 from near_dist_image. claude
 
@@ -142,7 +144,7 @@ subroutine near_dist_image_all(nimg, itrans, distmin,                    &
          &    "after ",i8," iterations")') MXITER
     write(6,*)
 
-    stop
+    stop 89
 
   endif
 
@@ -177,7 +179,7 @@ subroutine near_dist_image_all(nimg, itrans, distmin,                    &
              &    i5," images, increase mxdimg")') mxdimg
         write(6,*)
 
-        stop
+        stop 90
 
       endif
 

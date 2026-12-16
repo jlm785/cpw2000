@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.11
-!>  \date         20 April 2024, 13 January 2025.
+!>  \date         20 April 2024, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine berry_tensor_print(levdegnl, adot, t_lat, csym, cident, nlev, &
@@ -24,6 +24,7 @@ subroutine berry_tensor_print(levdegnl, adot, t_lat, csym, cident, nlev, &
 ! Extracted and modified from out_qgeom_print 20 April 2024. JLM
 ! dimensions t_lat. 23 November 2024. JLM
 ! improve printing for better greping, 13 January 2025. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -76,7 +77,7 @@ subroutine berry_tensor_print(levdegnl, adot, t_lat, csym, cident, nlev, &
     write(6,*) '   degenearcy is not a positive number: ',levdegnl
     write(6,*)
 
-    stop
+    stop 26
 
   endif
 

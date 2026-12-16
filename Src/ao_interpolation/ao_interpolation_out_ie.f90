@@ -19,7 +19,7 @@
 !>
 !>  \author       Carlos Loia Reis
 !>  \version      5.13
-!>  \date         November 2018, 19 November 2026.
+!>  \date         November 2018, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine ao_interpolation_out_ie(noiData,ztot,adot,ntrans,mtrx)
@@ -31,6 +31,7 @@ subroutine ao_interpolation_out_ie(noiData,ztot,adot,ntrans,mtrx)
 ! Constants updated to CODATA 2022 (HARTREE). 3 October 2026. JLM+claude
 ! Progress print commented. 4 October 2026. JLM+claude
 ! kmat (identity) in int_pnt. 19 November 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   use NonOrthoInterp
@@ -293,7 +294,7 @@ subroutine ao_interpolation_out_ie(noiData,ztot,adot,ntrans,mtrx)
       write(6,*) '    Could not diagonalize hk, info = ',info
       write(6,*)
 
-      stop
+      stop 93
 
     endif
 

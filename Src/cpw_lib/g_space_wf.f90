@@ -17,7 +17,7 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         27 November 2026.
+!>  \date         27 November 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine g_space_wf(emax,                                              &
@@ -26,6 +26,7 @@ subroutine g_space_wf(emax,                                              &
     mxdgve, mxdnst)
 
 ! Written 27 November 2026. claude+JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 ! The products of two wave-functions (charge density, kinetic energy
 ! density) and the matrix elements of the local potential between
@@ -103,7 +104,7 @@ subroutine g_space_wf(emax,                                              &
          &      "ordered by stars, n = ",i10," star ",i10)') n, inds(n)
       write(6,*)
 
-      stop
+      stop 37
 
     endif
   enddo

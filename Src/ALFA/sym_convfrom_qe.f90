@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.06
-!>  \date         27 November 2022.
+!>  \date         27 November 2022, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine sym_convfrom_qe(adot, nat_qe, uvec, vpol,                     &
@@ -24,6 +24,7 @@ subroutine sym_convfrom_qe(adot, nat_qe, uvec, vpol,                     &
       mxdtyp, mxdatm)
 
 ! Adapted from other sym subroutines. 27 November 2022. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 ! Adapts some code from Quantum Espresso set_iss_new.f90
 
 
@@ -118,7 +119,7 @@ subroutine sym_convfrom_qe(adot, nat_qe, uvec, vpol,                     &
     write(6,*) '   stopped in sym_convfrom_qe'
     write(6,*) '   nq, nat_qe = ', nq, nat_qe
 
-    STOP
+    STOP 63
 
   endif
 

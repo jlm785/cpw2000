@@ -22,7 +22,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      4.99
-!>  \date         February 2, 1990, 13 February 2021.
+!>  \date         February 2, 1990, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
@@ -39,6 +39,7 @@ subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
 ! Modified kmscr, 28 October 2015. JLM
 ! Modified, documentation, January 2020. JLM
 ! Replaced qmod with ekpg.  13 February 2021. JLM         WARNING  API modification
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -105,7 +106,10 @@ subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
 ! find n for fast fourier transform
 ! ni is the number of points used in direction i.
 
-  if(ng > mxdgve) stop
+  if(ng > mxdgve) then
+    write(6,*) '   STOPPED in hk_psi_c16:  ng > mxdgve'
+    stop 68
+  endif
 
   call size_fft(kmscr, nsfft, mxdfft, mxdwrk)
 
@@ -114,7 +118,7 @@ subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
     write(6,'("   STOPPED in hk_psi_c16.  mxdwrk = ",i8,                 &
            &  " is greater than mxdscr = ",2i8)') mxdwrk, mxdscr, ng
 
-    stop
+    stop 69
 
   endif
 
@@ -167,7 +171,7 @@ subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
     write(6,*) ' You are probably using the dual approximation'
     write(6,*) ' with a k-point far away from the Brillouin zone'
 
-    stop
+    stop 70
 
   endif
 

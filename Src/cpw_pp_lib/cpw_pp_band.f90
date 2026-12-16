@@ -15,7 +15,7 @@
 !>
 !>  \author       Carlos Loia Reis, Jose Luis Martins
 !>  \version      5.13
-!>  \date         20 January 2022. 20 October 2026.
+!>  \date         20 January 2022. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine cpw_pp_band(ioreplay,                                         &
@@ -32,6 +32,7 @@ subroutine cpw_pp_band(ioreplay,                                         &
 ! pseudo_%nq, pseudo_%delq, pseudo_%vkb renamed nqnl, delqnl, vkbraw. 14 October 2026. JLM+claude
 ! atorb_%n_bsets, atorb_%jbset, dims_%mxdset (several atomic basis sets). 16 October 2026. JLM+claude
 ! Option 8, band structure in the atomic orbital basis (out_band with diag_type). 20 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   use cpw_variables
@@ -220,7 +221,7 @@ subroutine cpw_pp_band(ioreplay,                                         &
       write(6,*) '  non positive number of points'
       write(6,*)
 
-      stop
+      stop 68
 
     elseif(ninterp > 100) then
 

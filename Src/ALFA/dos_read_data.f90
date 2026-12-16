@@ -16,7 +16,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         13 December 2020.
+!>  \date         13 December 2020, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine dos_read_data(filename, io, title, subtitle,                  &
@@ -28,6 +28,7 @@ subroutine dos_read_data(filename, io, title, subtitle,                  &
 
 ! Reverse of out_dos_write, 13 December 2020. JLM
 ! Documentation, one argument per declaration. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -87,7 +88,7 @@ subroutine dos_read_data(filename, io, title, subtitle,                  &
   if(ios /= 0) then
     write(6,*) '  Stopped in dos_read_data: ', trim(filename), ' not found'
 
-    stop
+    stop 30
 
   endif
 
@@ -96,14 +97,14 @@ subroutine dos_read_data(filename, io, title, subtitle,                  &
   if(nrk2 /= nrk) then
     write(6,'("   stopped in dos_read_data:  nrk, nrk2 = ",2i8)') nrk, nrk2
 
-    stop
+    stop 31
 
   endif
 
   if(nrk > mxdnrk) then
     write(6,'("   stopped in dos_read_data:  nrk, mxdnrk = ",2i8)') nrk, mxdnrk
 
-    stop
+    stop 32
 
   endif
 
@@ -114,7 +115,7 @@ subroutine dos_read_data(filename, io, title, subtitle,                  &
       write(6,'("   stopped in dos_read_data:  irk, nband(irk), mxdbnd = ",3i8)')  &
              irk, nband(irk), mxdbnd
 
-      stop
+      stop 33
 
     endif
   enddo
@@ -124,7 +125,7 @@ subroutine dos_read_data(filename, io, title, subtitle,                  &
   if(nx2 /= nx .or. ny2 /= ny .or. nz2 /= nz) then
     write(6,'("   stopped in dos_read_data:  inconsistent nxyz ",6i8)') nx,ny,nz, nx2,ny2,nz2
 
-    stop
+    stop 34
 
   endif
 

@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.12
-!>  \date         April 10, 2014. 17 September 2025.
+!>  \date         April 10, 2014. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine out_band_get_circuit(filename, iotape, ninterp, adot,         &
@@ -30,6 +30,7 @@ subroutine out_band_get_circuit(filename, iotape, ninterp, adot,         &
 ! Modified, inconsistent number of bands. 26 July 2024. JLM
 ! Increase dimension of label. 17 September 2025. JLM
 ! Modified, length of labels, 24 September 2025. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -139,7 +140,7 @@ subroutine out_band_get_circuit(filename, iotape, ninterp, adot,         &
       write(6,'("  input error in out_band_get_circuit:    ",            &
         &    "number of lines = ",i10)') nlinesloc
 
-      stop
+      stop 81
 
     endif
 
@@ -148,7 +149,7 @@ subroutine out_band_get_circuit(filename, iotape, ninterp, adot,         &
       write(6,'("  input error in out_band_get_circuit:    ",            &
         &    "number of bands = ",i10)') neigloc
 
-      stop
+      stop 82
 
     endif
 
@@ -157,7 +158,7 @@ subroutine out_band_get_circuit(filename, iotape, ninterp, adot,         &
     write(6,*) '  error in out_band_get_circuit:    ',                   &
            'problem opening   ',filename
 
-    stop
+    stop 83
 
   endif
 
@@ -165,7 +166,7 @@ subroutine out_band_get_circuit(filename, iotape, ninterp, adot,         &
     write(6,'("   error in out_band_get_circuit:  inconsistent ",        &
       &    "number of lines ",2i5)') nlinesloc,nlines
 
-    stop
+    stop 84
 
   endif
 
@@ -248,7 +249,7 @@ subroutine out_band_get_circuit(filename, iotape, ninterp, adot,         &
     write(6,'("   error in out_band_get_circuit:  inconsistent ",        &
       &    "number of vertical lines ",2i5)') nvertloc, nvert
 
-    stop
+    stop 85
 
   endif
 
@@ -256,7 +257,7 @@ subroutine out_band_get_circuit(filename, iotape, ninterp, adot,         &
     write(6,'("   error in out_band_get_circuit:  inconsistent ",        &
       &    "number of k-points ",2i5)') nrkloc, nrk
 
-    stop
+    stop 86
 
   endif
 

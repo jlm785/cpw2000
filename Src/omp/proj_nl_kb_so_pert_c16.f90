@@ -22,7 +22,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.1.3
-!>  \date         January 2020, 14 December 2026.
+!>  \date         January 2020, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
@@ -42,6 +42,7 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
 ! 5 point interpolation of the tables (table_interp_5). 8 December 2026. JLM+claude
 ! parallel and do in separate directives, with "parallel do default(private)" flang-new 18
 !   only makes the loop indices private. 14 December 2026. JLM+claude
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -140,7 +141,10 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
 
 ! paranoid check, stops complaint about unused ng...
 
-  if(ng > mxdgve) stop
+  if(ng > mxdgve) then
+    write(6,*) '   STOPPED in proj_nl_kb_so_pert_c16:  ng > mxdgve'
+    stop 62
+  endif
 
   allocate(st(mxdatm,mxdtyp))
   allocate(vqil(0:LMAX,-LMAX:LMAX,mxdtyp))
@@ -172,7 +176,7 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
     write(6,'("  proj_nl_kb_so(1):    increase mxdanl from ",i8,         &
            &  " to ",2i8)')  mxdanl, nanl, ng
 
-    stop
+    stop 63
 
   endif
 
@@ -180,7 +184,7 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
     write(6,'("  proj_nl_kb_so:    lmx = ",i8,                           &
            &  " > ",i3," (max allowed in code)")')  lmx, LMAX
 
-    stop
+    stop 64
 
   endif
 
@@ -205,7 +209,7 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
     write(6,'("  proj_nl_kb_so:    increase mxdaso from ",i8,            &
            &  " to ",i8)')  mxdaso,nanlso
 
-    stop
+    stop 65
 
   endif
 

@@ -5,7 +5,7 @@
 !>
 !>  \author       Jose Luis Martins, Jorge M. Pacheco
 !>  \version      5.13
-!>  \date         July 2001, 14 December 2026.
+!>  \date         July 2001, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 program gen_PW
@@ -210,6 +210,8 @@ end subroutine gen_basis_comp
 subroutine gen_basis(ioreplay, avec, conv, ntype, natom, nameat, rat,    &
          mxdatm, mxdtyp)
 
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
+
 ! generate the basis (atomic positions)
 
   implicit none
@@ -270,7 +272,7 @@ subroutine gen_basis(ioreplay, avec, conv, ntype, natom, nameat, rat,    &
 
   if(abs(vcell) < EPS) then
     write(6,'("  zero cell volume",e12.3)') vcell
-    stop
+    stop 111
   endif
 
   do j = 1,3

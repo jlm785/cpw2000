@@ -16,10 +16,12 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         3 October 2026.
+!>  \date         3 October 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine num_gaussj3x3(a, b)
+
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 ! Written 3 October 2026, replaces gaussj (general n, full pivoting,
 ! also computed the inverse) in the eqst tool. JLM+claude
@@ -68,7 +70,10 @@ subroutine num_gaussj3x3(a, b)
       endif
     enddo
 
-    if(big == ZERO) stop 'num_gaussj3x3: singular matrix'
+    if(big == ZERO) then
+      write(6,*) '   STOPPED in num_gaussj3x3:  singular matrix'
+      stop 19
+    endif
 
 !   interchanges rows k and ipiv
 

@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins and Carlos Loia Reis
 !>  \version      5.13
-!>  \date         November 2019, 14 December 2026.
+!>  \date         November 2019, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine cpw_read_data(fcpwin, vdriv,                                  &
@@ -37,6 +37,7 @@ subroutine cpw_read_data(fcpwin, vdriv,                                  &
 ! General Monkhorst-Pack mesh, kgrid_box. 19 November 2026. JLM+claude
 ! pwexp_%lxcmesh removed. 8 December 2026. JLM+claude
 ! moldyn_%strtol, criterion for the stress. 14 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   use cpw_variables
 
@@ -90,7 +91,7 @@ subroutine cpw_read_data(fcpwin, vdriv,                                  &
        &      "convert it with Tools/pwdat2cpwin.f90")')
     write(6,*)
 
-    stop
+    stop 14
 
   endif
 

@@ -28,7 +28,7 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         8 October 2026.
+!>  \date         8 October 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine dhtaudk_psi_c16(mtxd, neig, psi, vtaupsi, dhtaupsi,           &
@@ -37,6 +37,7 @@ subroutine dhtaudk_psi_c16(mtxd, neig, psi, vtaupsi, dhtaupsi,           &
 
 ! Written 8 October 2026 from hk_psi_mgga_c16. JLM+claude
 ! Renamed from dvtaudk_psi_c16, the derivative is of H_tau, vtau does not depend on k. 13 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -103,7 +104,7 @@ subroutine dhtaudk_psi_c16(mtxd, neig, psi, vtaupsi, dhtaupsi,           &
     write(6,'("   STOPPED in dhtaudk_psi_c16.  mxdwrk = ",i8,            &
            &  " is greater than mxdscr = ",i8)') mxdwrk, mxdscr
 
-    stop
+    stop 25
 
   endif
 
@@ -156,7 +157,7 @@ subroutine dhtaudk_psi_c16(mtxd, neig, psi, vtaupsi, dhtaupsi,           &
          &  "index= ",3i5," exceeds ",3i5)') kd1,kd2,kd3,                &
                      (n1-1)/2,(n2-1)/2,(n3-1)/2
 
-    stop
+    stop 26
 
   endif
 

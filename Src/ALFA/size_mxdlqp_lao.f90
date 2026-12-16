@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         January 30 2008, 11 November 2026.
+!>  \date         January 30 2008, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
   subroutine size_mxdlqp_lao(ntype, nameat,                              &
@@ -30,6 +30,7 @@
 ! Path to pseudopotential files. Indentation. 10 October 2025. JLM
 ! More than one atomic basis set. 18 February 2026. JLM
 ! Stops if the unit for the pseudopotential is already in use. 11 November 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -97,7 +98,7 @@
          &      " is already in use")') it, nameat(nt)
       write(6,*) '   change TapeToReadPseudo in cpw.in'
 
-      stop
+      stop 61
 
     endif
 
@@ -131,7 +132,7 @@
       write(6,'("  stopped in read_pseudo_size  reading data for ",      &
          &   a2,"  program cannot accept more than 4 orbitals")') nameat(nt)
 
-      stop
+      stop 62
 
     endif
 

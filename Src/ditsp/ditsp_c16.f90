@@ -19,7 +19,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         February 1990, 5 December 2026.
+!>  \date         February 1990, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
@@ -48,6 +48,7 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
 ! neig returns the number of eigenvectors including the degeneracy of the last level (within mxdbnd). 24 October 2026. JLM+claude
 ! ndeg from ditsp_c16_ritz. 4 December 2026. JLM+claude
 ! the degeneracy is always counted from the requested number of eigenvectors. 5 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -179,7 +180,7 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
     write(6,'("  Stopped in ditsp_c16. neig = ",i8," is greater",   &
         &        " than mtxds = ",i8)')
 
-    stop
+    stop 92
 
   endif
 
@@ -187,7 +188,7 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
     write(6,'("  Stopped in ditsp_c16. neig = ",i8," is greater",   &
         &        " than mxdbnd = ",i8)')
 
-    stop
+    stop 93
 
   endif
 
@@ -195,7 +196,7 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
     write(6,'("  Stopped in ditsp_c16. 3*neig = ",i8," is greater", &
         &        " than mxdsml = ",i8)')
 
-    stop
+    stop 94
 
   endif
 
@@ -203,7 +204,7 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
     write(6,'("  Stopped in ditsp_c16. mtxds = ",i8," is greater",  &
         &        " than mxdsml = ",i8)')
 
-    stop
+    stop 95
 
   endif
 
@@ -211,7 +212,7 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
     write(6,'("  Stopped in ditsp_c16. mtxd = ",i8," is greater",   &
         &        " than mxddim = ",i8)')
 
-    stop
+    stop 96
 
   endif
 
@@ -219,7 +220,7 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
     write(6,'("  Stopped in ditsp_c16. nanl = ",i8," is greater",   &
         &        " than mxdanl = ",i8)')
 
-    stop
+    stop 97
 
   endif
 
@@ -227,7 +228,7 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
     write(6,'("  Stopped in ditsp_c16. ng = ",i8," is greater",     &
         &        " than mxdgve = ",i8)')
 
-    stop
+    stop 98
 
   endif
 
@@ -249,7 +250,7 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
       write(6,*) '  ditsp_c16 failure in non-iterative diag.'
       write(6,*)
 
-      stop
+      stop 99
 
     endif
 

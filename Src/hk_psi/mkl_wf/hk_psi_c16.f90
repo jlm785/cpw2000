@@ -21,7 +21,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         February 2, 1990. 10 December 2026.
+!>  \date         February 2, 1990. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
@@ -42,6 +42,7 @@ subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
 ! Padded planes in chd (stride id*n2 + NPAD). 7 December 2026. JLM+claude
 ! z-first order (Goedecker's applypot, abinit fftrisc). 9 December 2026. JLM+claude
 ! Chord copies in two contiguous pieces (ifx AVX2 vectorization bug). 10 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 ! The wave-function coefficients are in the box |k1| <= kd1, |k2| <= kd2,
 ! |k3| <= kd3 of the n1 x n2 x n3 mesh.  z-first order of Goedecker's
@@ -167,7 +168,7 @@ subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
     write(6,'("   STOPPED in hk_psi_c16.  mxdwrk = ",i8,                 &
            &   " is greater than mxdscr = ",2i8)') mxdwrk, mxdscr, ng
 
-    stop
+    stop 48
 
   endif
 
@@ -210,7 +211,7 @@ subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
     write(6,*) ' You are probably using the dual approximation'
     write(6,*) ' with a k-point far away from the Brillouin zone'
 
-    stop
+    stop 49
 
   endif
 
@@ -291,7 +292,7 @@ subroutine hk_psi_c16(mtxd, neig, psi, hpsi, lnewanl,                    &
     write(6,'("   STOPPED in hk_psi_c16:   error in the MKL FFT ",          &
            &  "descriptors ",i8)') istat
 
-    stop
+    stop 50
 
   endif
 

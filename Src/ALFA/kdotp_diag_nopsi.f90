@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.12
-!>  \date         7 February 2014. 2 November 2025.
+!>  \date         7 February 2014. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine kdotp_diag_nopsi(rkpt, neig, ei,                              &
@@ -28,6 +28,7 @@ subroutine kdotp_diag_nopsi(rkpt, neig, ei,                              &
 ! modified, does not calculate psi, May 4, 2014. JLM
 ! modified, documentation, February 2020. JLM
 ! modified, indentation, 2 November 2025. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -90,7 +91,7 @@ subroutine kdotp_diag_nopsi(rkpt, neig, ei,                              &
     write(6,*) '    Stopped in kdotp_diag_nopsi'
     write(6,*) '    Diagonalization failed with code: ',info
 
-    stop
+    stop 53
 
   endif
 

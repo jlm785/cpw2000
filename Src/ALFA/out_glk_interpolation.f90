@@ -17,7 +17,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         23 August 2020. 7 October 2026.
+!>  \date         23 August 2020. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 
@@ -38,6 +38,7 @@ subroutine out_glk_interpolation(nrk_int, emax, neig, xsvd, csvd,        &
 ! Modified, psi_convert. 2 November 2025. JLM
 ! Documentation, missing or incomplete argument description. 28 September 2026. JLM+claude
 ! Generalized Kohn-Sham meta-GGA, hk_psi_c16 replaced by hk_psi_driver_c16. 7 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -154,7 +155,7 @@ subroutine out_glk_interpolation(nrk_int, emax, neig, xsvd, csvd,        &
   if(nrk_int < 2) then
     write(6,'("   stopped in out_glk_interpolation: nrk = ",i7)') nrk_int
 
-    stop
+    stop 94
 
   endif
 
@@ -167,7 +168,7 @@ subroutine out_glk_interpolation(nrk_int, emax, neig, xsvd, csvd,        &
     write(6,'("   stopped in out_glk_interpolation:")')
     write(6,'("   sum of weights is not 1")')
 
-    stop
+    stop 95
 
   endif
 
@@ -214,7 +215,7 @@ subroutine out_glk_interpolation(nrk_int, emax, neig, xsvd, csvd,        &
               & "neig_tot > mxdbnd*nrk_int: ",2i5)')                     &
               neig_tot, mxdbnd*nrk_int
 
-      stop
+      stop 96
 
     endif
   enddo
@@ -248,7 +249,7 @@ subroutine out_glk_interpolation(nrk_int, emax, neig, xsvd, csvd,        &
     write(6,'("   Stopped in out_glk_interpolation:  ",                  &
               & "svd_c16 info = ",i5)') info
 
-    stop
+    stop 97
 
   endif
 
@@ -292,7 +293,7 @@ subroutine out_glk_interpolation(nrk_int, emax, neig, xsvd, csvd,        &
     write(6,'("   Stopped in out_glk_interpolation:  ",                  &
              &  "diag_c16 info = ",i5)') info
 
-    stop
+    stop 98
 
   endif
 

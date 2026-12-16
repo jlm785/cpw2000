@@ -22,7 +22,7 @@
 !>
 !>  \author       Sverre Froyen Jose Luis Martins
 !>  \version      5.13
-!>  \date         1 June 1987. 11 September 2015, 19 November 2026.
+!>  \date         1 June 1987. 11 September 2015, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine int_pnt(nbandi, nx,ny,nz, sx,sy,sz, kmat, ipr,                &
@@ -46,6 +46,7 @@ subroutine int_pnt(nbandi, nx,ny,nz, sx,sy,sz, kmat, ipr,                &
 ! Documentation, one argument per declaration. 28 September 2026. JLM+claude
 ! Indentation, 28 September 2026. JLM
 ! kmat, general Monkhorst-Pack mesh. 19 November 2026. JLM+claude WARNING NEW API
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 ! nbandi is the number of eigenvalues to be computed
 ! nx, ny, and nz are the number of points in the three
@@ -139,7 +140,7 @@ subroutine int_pnt(nbandi, nx,ny,nz, sx,sy,sz, kmat, ipr,                &
     write(6,'("  *** STOPPED in int_pnt.   Change mxdbnd from ",         &
           &    i8,"    to at least  ",i8)') mxdbnd,nbandi
 
-    stop
+    stop 45
 
   endif
 
@@ -240,7 +241,7 @@ subroutine int_pnt(nbandi, nx,ny,nz, sx,sy,sz, kmat, ipr,                &
               &    " from ",i8,".  Suggested value: ",i8)')              &
                        mxdnrk, min((mxdnrk*n)/i,n/2)
 
-        stop
+        stop 46
 
       endif
 
@@ -413,7 +414,7 @@ subroutine int_pnt(nbandi, nx,ny,nz, sx,sy,sz, kmat, ipr,                &
   if(abs(sumt-UM) > EPS) then
     write(6,'("  *** STOPPED in int_pnt.    Sum of weights different from 1")')
 
-    stop
+    stop 47
 
   endif
 

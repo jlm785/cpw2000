@@ -15,12 +15,13 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         Before June 1993.
+!>  \date         Before June 1993, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 function ran2(idum)
 
 ! Indentation. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -62,7 +63,7 @@ function ran2(idum)
     write(6,'("  ran2:  problems with random number generator",     &
         &                 2i8)') j,idum
 
-    stop
+    stop 22
 
   endif
 

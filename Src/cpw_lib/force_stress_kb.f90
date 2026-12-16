@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         20 October 93, 15 October 2026.
+!>  \date         20 October 93, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
   subroutine force_stress_kb(force, stress,                              &
@@ -43,6 +43,7 @@
 ! Renamed occp to occ_x_wgk. 28 September 2026. JLM+claude
 ! core tau with vtau (generalized Kohn-Sham meta-GGA). 6 October 2026. claude
 ! esmear, smearing of the kinetic energy cutoff (kinetic_smear). 15 October 2026. JLM+claude WARNING NEW API
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -166,7 +167,7 @@
   if(flgpsd /= 'PSEUKB') then
     write(6,'("   STOPPED in force_stress_kb:   wrong pseudopotencial ",a6)') flgpsd
 
-    stop
+    stop 30
 
   endif
 

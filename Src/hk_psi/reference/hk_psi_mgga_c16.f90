@@ -28,7 +28,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         6 October 2026.
+!>  \date         6 October 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine hk_psi_mgga_c16(mtxd, neig, psi, hpsi, lnewanl,               &
@@ -36,6 +36,8 @@ subroutine hk_psi_mgga_c16(mtxd, neig, psi, hpsi, lnewanl,               &
     ekpg, isort, vscr, vtau, kmscr,                                      &
     anlga, xnlkb, nanl,                                                  &
     mxddim, mxdbnd, mxdanl, mxdgve, mxdscr)
+
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 ! Written 6 October 2026 from hk_psi_c16. JLM+claude
 
@@ -113,7 +115,10 @@ subroutine hk_psi_mgga_c16(mtxd, neig, psi, hpsi, lnewanl,               &
 ! find n for fast fourier transform
 ! ni is the number of points used in direction i.
 
-  if(ng > mxdgve) stop
+  if(ng > mxdgve) then
+    write(6,*) '   STOPPED in hk_psi_mgga_c16:  ng > mxdgve'
+    stop 71
+  endif
 
   call size_fft(kmscr, nsfft, mxdfft, mxdwrk)
 
@@ -122,7 +127,7 @@ subroutine hk_psi_mgga_c16(mtxd, neig, psi, hpsi, lnewanl,               &
     write(6,'("   STOPPED in hk_psi_mgga_c16.  mxdwrk = ",i8,            &
            &  " is greater than mxdscr = ",2i8)') mxdwrk, mxdscr, ng
 
-    stop
+    stop 72
 
   endif
 
@@ -181,7 +186,7 @@ subroutine hk_psi_mgga_c16(mtxd, neig, psi, hpsi, lnewanl,               &
     write(6,*) ' You are probably using the dual approximation'
     write(6,*) ' with a k-point far away from the Brillouin zone'
 
-    stop
+    stop 73
 
   endif
 

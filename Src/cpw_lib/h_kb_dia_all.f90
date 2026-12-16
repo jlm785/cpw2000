@@ -19,7 +19,7 @@
 !>
 !>  \author       Carlos Loia reis, Jose Luis Martins
 !>  \version      5.13
-!>  \date         May 2020. 5 December 2026.
+!>  \date         May 2020. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine h_kb_dia_all(diag_type, emax, esmear, rkpt, neig, nocc,       &
@@ -50,6 +50,7 @@ subroutine h_kb_dia_all(diag_type, emax, esmear, rkpt, neig, nocc,       &
 ! neig may increase to include the degeneracy of the last level (within mxdbnd), the caller decides. 24 October 2026. JLM+claude
 ! ipr passed to h_kb_dia_ao (conditioning of the overlap). 31 October 2026. JLM+claude
 ! extra atomic orbital guess vectors, up to a gap of the atomic orbital spectrum, eiao of h_kb_dia_ao. 5 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 ! The atomic orbital eigenvalues may come in a different order than the
 ! plane-wave ones, and a relevant state may be missing
@@ -363,7 +364,7 @@ subroutine h_kb_dia_all(diag_type, emax, esmear, rkpt, neig, nocc,       &
           write(6,*) '  sqrt(xmax), epspsi = ', sqrt(xmax), epspsi
           write(6,*)
 
-          stop
+          stop 39
 
         endif
 

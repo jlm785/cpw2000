@@ -17,7 +17,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.11
-!>  \date         21 September 2023.
+!>  \date         21 September 2023, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine berry_band_velocity(xk, adot, psidhdkpsi, deidxk,             &
@@ -26,6 +26,7 @@ subroutine berry_band_velocity(xk, adot, psidhdkpsi, deidxk,             &
 
 ! Written 21 September 2023. JLM
 ! removed write statement. 25 March 2024. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -120,7 +121,7 @@ subroutine berry_band_velocity(xk, adot, psidhdkpsi, deidxk,             &
 
         write(6,*) "   STOPPED in berry_band_velocity  info = ",info
 
-        stop
+        stop 10
 
       endif
 

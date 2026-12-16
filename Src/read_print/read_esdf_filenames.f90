@@ -19,7 +19,7 @@
 !>
 !>  \author       Jose Luis Martins and Carlos Loia Reis
 !>  \version      5.13
-!>  \date         10 October 2025, 11 November 2026.
+!>  \date         10 October 2025, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine read_esdf_filenames(ipr, ntype,                               &
@@ -28,6 +28,7 @@ subroutine read_esdf_filenames(ipr, ntype,                               &
 
 ! Written 10 October 2025. JLM
 ! TapeToReadPseudo read from input, guards (>= 10, no overlap with TapeToSavePsi). 11 November 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   use esdf
 
@@ -111,7 +112,7 @@ subroutine read_esdf_filenames(ipr, ntype,                               &
        itape_save_psi, itape_pseudo+1, itape_pseudo+ntype
     write(6,*) '   change TapeToSavePsi or TapeToReadPseudo in cpw.in'
 
-    stop
+    stop 13
 
   endif
 

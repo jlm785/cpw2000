@@ -15,7 +15,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         12 May 2004, 3 October 2026.
+!>  \date         12 May 2004, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 
@@ -27,6 +27,7 @@ subroutine dos_sub(ioreplay)
 ! Modified, egrid, 16-20 October 2020. JLM
 ! Modified, new unformatted input file. 13 December 2020. JLM
 ! Constants updated to CODATA 2022 (HARTREE). 3 October 2026. JLM+claude
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -141,7 +142,10 @@ subroutine dos_sub(ioreplay)
     read(5,*) ichoice
     write(ioreplay,*) ichoice,'   dos plot control'
 
-    if(ichoice < 1 .or. ichoice > 3) stop
+    if(ichoice < 1 .or. ichoice > 3) then
+      write(6,*) '   STOPPED in dos_sub:  wrong choice ', ichoice
+      stop 36
+    endif
 
   endif
 

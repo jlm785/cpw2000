@@ -56,6 +56,7 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
 !   loops with flang-new 18. 14 December 2026. JLM+claude
 ! tb09_integral: |grad rho|/rho limited to GRMAX at low density (rho <= RHOEPS*rhomax), as in the
 !   TBL potential, GRMAX for rho <= 0 (noise in vacuum gave negative integrals or NaN). 15 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 ! WARNING choice of correlation for Tran-Blaha is hard coded as Perdew-Zunger
 ! WARNING correction for slab for Tran-Blaha are hard coded.
@@ -196,7 +197,7 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
     write(6,'("    STOPPED in xc_cell:   unknown correlation")')
     write(6,*) '     ',author
 
-    stop
+    stop 72
 
   endif
 
@@ -218,7 +219,7 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
   if(n1 > id1 .or. n2 > id2) then
     write(6,'("   STOPPED in xc_cell:   wrong dimensions ",5i5)')  n1,n2,n3, id1,id2
 
-    stop
+    stop 73
 
   endif
 
@@ -246,7 +247,7 @@ subroutine xc_cell(author, adot, tblaha, lkincalc, id1,id2, n1,n2,n3,    &
     if(n1 < 3 .or. n2 < 3 .or. n3 < 3) then
       write(6,'("   STOPPED in xc_cell:   dimensions too small ",3i5)') n1,n2,n3
 
-      stop
+      stop 74
 
     endif
 

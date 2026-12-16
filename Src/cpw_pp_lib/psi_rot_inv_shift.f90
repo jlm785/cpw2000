@@ -19,7 +19,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.06
-!>  \date         21 November 2022.
+!>  \date         21 November 2022, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine psi_rot_inv_shift(mtrx_n, tnp_n, kmap2, kgshift, neig,        &
@@ -27,6 +27,8 @@ subroutine psi_rot_inv_shift(mtrx_n, tnp_n, kmap2, kgshift, neig,        &
     rkpt, mtxd, isort, psi,                                              &
     ng, kgv,                                                             &
     mxdgve, mxddim, mxdbnd)
+
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 ! Written 9 November 2022.  See related psi_translate.  JLM
 
@@ -114,7 +116,7 @@ subroutine psi_rot_inv_shift(mtrx_n, tnp_n, kmap2, kgshift, neig,        &
       write(6,*) '   k-points not compatible with symmetry'
       write(6,*)
 
-      stop
+      stop 78
 
     endif
   enddo

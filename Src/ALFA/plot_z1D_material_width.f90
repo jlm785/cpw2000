@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         2 April 2023, 3 October 2026.
+!>  \date         2 April 2023, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 
@@ -27,6 +27,7 @@ subroutine plot_z1D_material_width(ioreplay,                             &
 
 ! extracted from plot_rho_v_average. 2 April 2023. JLM
 ! Constants updated to CODATA 2022 (BOHR). 3 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -105,7 +106,7 @@ subroutine plot_z1D_material_width(ioreplay,                             &
         write(6,*) '  Wrong value exiting program'
         write(6,*)
 
-        stop
+        stop 31
 
       endif
 
@@ -141,7 +142,7 @@ subroutine plot_z1D_material_width(ioreplay,                             &
           write(6,*) '  Wrong value exiting program'
           write(6,*)
 
-          stop
+          stop 32
 
         endif
 
@@ -173,7 +174,7 @@ subroutine plot_z1D_material_width(ioreplay,                             &
             write(6,*) '  Wrong value exiting program'
             write(6,*)
 
-            stop
+            stop 33
 
           endif
 
@@ -186,7 +187,7 @@ subroutine plot_z1D_material_width(ioreplay,                             &
               write(6,*) '  Wrong value exiting program'
               write(6,*)
 
-              stop
+              stop 34
 
             endif
           enddo

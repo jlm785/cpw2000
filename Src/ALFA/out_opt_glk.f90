@@ -17,7 +17,7 @@
 !>
 !>  \author       Carlos Loia Reis, Jose Luis Martins
 !>  \version      5.13
-!>  \date         8 may 2004, 19 November 2026.
+!>  \date         8 may 2004, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine out_opt_glk(diag_type, lworkers, xsvd, csvd,                  &
@@ -44,6 +44,7 @@ subroutine out_opt_glk(diag_type, lworkers, xsvd, csvd,                  &
 ! pot_local with name of the quantity (printing). 12 October 2026. JLM+claude
 ! Several atomic basis sets, n_bsets, jbset, mxdset. 16 October 2026. JLM+claude WARNING NEW API
 ! kmat (identity) in int_pnt. 19 November 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -458,7 +459,7 @@ subroutine out_opt_glk(diag_type, lworkers, xsvd, csvd,                  &
       write(6,*) '   stopped in out_opt_ie_glk'
       write(6,*) '   code does not allow more then 9999 workers', nworker
 
-      stop
+      stop 21
 
     elseif(iworker < 10) then
       write(filewave,'(a10,"_000",i1,".dat")') filewvstem,iworker
@@ -624,7 +625,7 @@ subroutine out_opt_glk(diag_type, lworkers, xsvd, csvd,                  &
           write(6,*)
           write(6,'("    stopped in out_dos_lk:  rk = ",2 f12.4)') rkpt(i), rki
 
-          stop
+          stop 22
 
         endif
       enddo

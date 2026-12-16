@@ -154,6 +154,8 @@ end subroutine Fold_GetPknSO
 
 subroutine Fold_Get_adot_pc(pwline, avec, adot_pc)
 
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
+
    implicit none
 
    integer, parameter          :: REAL64 = selected_real_kind(12)
@@ -203,7 +205,7 @@ subroutine Fold_Get_adot_pc(pwline, avec, adot_pc)
 
 !  JLM end
      
-     stop
+     stop 70
 
    endif
 
@@ -240,6 +242,8 @@ end subroutine Fold_Get_adot_pc
 
 
 subroutine Fold_Prep(pwline, avec,rk_in, iMinv, idet, rk_out, nkpt)
+
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
    implicit none
 
@@ -306,7 +310,7 @@ subroutine Fold_Prep(pwline, avec,rk_in, iMinv, idet, rk_out, nkpt)
      write(6,*) '  STOPPED in FoldLib:   unable to find supercell information'
      write(6,*)
      
-     stop
+     stop 71
 
    endif
 

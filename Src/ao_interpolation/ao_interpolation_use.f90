@@ -18,10 +18,12 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         23 October 2026.
+!>  \date         23 October 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine ao_interpolation_use(ioreplay)
+
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 ! Written 23 October 2026 from ao_interpolation_sub (Carlos Loia Reis,
 ! Jose Luis Martins and others). claude
@@ -114,7 +116,7 @@ subroutine ao_interpolation_use(ioreplay)
     write(6,*) '   STOPPED in ao_interpolation_use:  hsr2.dat has another version'
     write(6,*)
 
-    stop
+    stop 99
 
   endif
 

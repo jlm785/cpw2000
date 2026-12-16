@@ -15,11 +15,13 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.06
-!>  \date         11 November 2022.
+!>  \date         11 November 2022, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine sym_inverse_op(invop,                                         &
      ntrans, mtrx, tnp)
+
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 ! Written 11 November 2022, loosely based on sym_test.
 
@@ -63,7 +65,7 @@ subroutine sym_inverse_op(invop,                                         &
     write(6,'("    ntrans = ",i10)') ntrans
     write(6,*)
 
-    stop
+    stop 66
 
   endif
 
@@ -133,7 +135,7 @@ subroutine sym_inverse_op(invop,                                         &
       write(6,'(48i5)') (invop(i),i=1,ntrans)
       write(6,*)
 
-      stop
+      stop 67
 
     endif
   enddo
@@ -154,7 +156,7 @@ subroutine sym_inverse_op(invop,                                         &
         write(6,'("  op = ",i5,"  i = ",i5,4x,f12.4)') n, i, frac(i)
         write(6,*)
 
-        stop
+        stop 68
 
       endif
     enddo

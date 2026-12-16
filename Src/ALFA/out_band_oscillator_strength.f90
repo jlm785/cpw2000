@@ -17,7 +17,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         2 July 2014. 9 November 2026.
+!>  \date         2 July 2014. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine out_band_oscillator_strength(neig, ei, dh0drk, adot,          &
@@ -34,6 +34,7 @@ subroutine out_band_oscillator_strength(neig, ei, dh0drk, adot,          &
 ! Modified, includes spin degeneracy in sumations. Correct factor in F_xyz. 3 November2025. JLM
 ! Constants updated to CODATA 2022 (HARTREE). 3 October 2026. JLM+claude
 ! 2/3 in double precision (was single precision 2.0/3.0), missing comma in format. 9 November 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -119,7 +120,7 @@ subroutine out_band_oscillator_strength(neig, ei, dh0drk, adot,          &
     write(6,*) '   Number of bands', neig,' greater than dimensions', mxdbnd
     write(6,*)
 
-    stop
+    stop 90
 
   endif
 
@@ -129,7 +130,7 @@ subroutine out_band_oscillator_strength(neig, ei, dh0drk, adot,          &
     write(6,*) '   Inconsistent ninitbeg, ninitend, neig', ninitbeg, ninitend, neig
     write(6,*)
 
-    stop
+    stop 91
 
   endif
 
@@ -139,7 +140,7 @@ subroutine out_band_oscillator_strength(neig, ei, dh0drk, adot,          &
     write(6,*) '   Inconsistent nfinalbeg, nfinalend, neig', nfinalbeg, nfinalend, neig
     write(6,*)
 
-    stop
+    stop 92
 
   endif
 

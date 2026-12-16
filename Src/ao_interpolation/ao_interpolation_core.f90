@@ -15,13 +15,14 @@
 !>
 !>  \author       Carlos Loia Reis
 !>  \version      5.13
-!>  \date         Before October 2018. 23 October 2026.
+!>  \date         Before October 2018. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine ao_int_GetS12(S, S12, S12_inv, wrk, ev_wrk, nband)
 
 ! cleaned in October 2024, JLM.  Needs some further simplification and clear documentation
 ! ao_int_GetHpw averages the correction in degenerate levels. 23 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 ! ao_int_OrthoH and ao_int_GetHpw are only called once and subroutine or calling subroutine
 ! have few executable lines.
 
@@ -75,7 +76,7 @@ subroutine ao_int_GetS12(S, S12, S12_inv, wrk, ev_wrk, nband)
     write(6,*) '    diagonalization of S failed, info = ', info
      write(6,*)
 
-    stop
+    stop 89
 
   endif
 
@@ -92,7 +93,7 @@ subroutine ao_int_GetS12(S, S12, S12_inv, wrk, ev_wrk, nband)
       write(6,*) '    negative eigenvalue', i, ev_wrk(i)
       write(6,*)
 
-      stop
+      stop 90
 
     else
       S12(i,i) = cmplx(UM/dsqrt(ev_wrk(i)),ZERO,REAL64)
@@ -129,6 +130,8 @@ end subroutine ao_int_GetS12
 subroutine ao_int_GetHpw(nband, nequal, Hao, S, ev_pw,                   &
                   Hpw, S12, ev_ao,                                       &
                   S12_inv, Uao, Hao_tr, wrk, ev_s)
+
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -213,7 +216,7 @@ subroutine ao_int_GetHpw(nband, nequal, Hao, S, ev_pw,                   &
     write(6,*) '    diagonalization of S failed, info = ', info
     write(6,*)
 
-    stop
+    stop 91
 
   endif
 
@@ -324,6 +327,8 @@ end subroutine ao_int_OrthoH
 
 subroutine ao_int_DiagByLowdin(nband, Hao, S, ev, psi)
 
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
+
   implicit none
 
   integer, parameter          :: REAL64 = selected_real_kind(12)
@@ -386,7 +391,7 @@ subroutine ao_int_DiagByLowdin(nband, Hao, S, ev, psi)
     write(6,*) '     Hao_tr diagonalization failed, info = ', info
     write(6,*)
 
-    stop
+    stop 92
 
   endif
 

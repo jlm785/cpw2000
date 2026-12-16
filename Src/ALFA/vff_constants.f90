@@ -18,7 +18,7 @@
 !>
 !>  \author       José Luís Martins, Carlos Loia Reis
 !>  \version      5.13
-!>  \date         January 2013, 4 October 2026.
+!>  \date         January 2013, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine vff_constants(iprint, iowrite,                                &
@@ -39,6 +39,7 @@ subroutine vff_constants(iprint, iowrite,                                &
 ! Indentation. 28 September 2026. JLM+claude
 ! REAL64 literals (the fitted constants were truncated to single precision). 4 October 2026. JLM+claude
 ! Fitted constants rounded to 6 decimals. 4 October 2026. JLM+claude
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -160,7 +161,9 @@ subroutine vff_constants(iprint, iowrite,                                &
         dist(nm2) = -1.0_REAL64
         beta(n,mm2) = 1.0_REAL64*alfa(nm2)
 
-        stop 'Keating Correction not available for these elements'
+        write(6,*) '   STOPPED in vff_constants:  Keating Correction ',     &
+                   'not available for these elements'
+        stop 75
 
       endif
 

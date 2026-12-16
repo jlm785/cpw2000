@@ -18,7 +18,7 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         27 November 2026, 11 December 2026.
+!>  \date         27 November 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
@@ -34,6 +34,7 @@ subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
 !   MeshCutoff of cpw.in is smaller than an ect=. 8 December 2026. JLM+claude WARNING NEW API
 ! Output gives the origin of the xc mesh cutoff (nfac x PWEnergyCutoff, ect= of a file or
 !   extent of the tables), not always "from the pseudopotentials". 11 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 ! The pseudopotential files (generator atom 6.2.0 and later) suggest
 ! ecb (bands) and ecp (pressure) for the plane-wave cutoff, and
@@ -134,7 +135,7 @@ subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
                   nameat(nt), ECNAME(jc)
         write(io6,*)
 
-        stop
+        stop 24
 
       endif
       emax = max(emax, iecut(jc,nt)*UM)
@@ -146,7 +147,7 @@ subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
          &        "plane-wave cutoffs are all zero")')
       write(io6,*)
 
-      stop
+      stop 25
 
     endif
 
@@ -173,7 +174,7 @@ subroutine cpw_reset_cutoffs(io6, flgold, author,                        &
        &      f12.4," should be smaller than the cutoff ",f12.4)') esmear, emax
     write(io6,*)
 
-    stop
+    stop 26
 
   endif
 

@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.11
-!>  \date         15 March 2024,
+!>  \date         15 March 2024, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine hamilt_local(mtxd, isort, qmod, hamk,                         &
@@ -24,6 +24,7 @@ subroutine hamilt_local(mtxd, isort, qmod, hamk,                         &
     mxdgve, mxdnst, mxdcub, mxddim, mxdsml)
 
 ! Extracted from hamilt_kb.  15 March 2024. JLM
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -76,7 +77,10 @@ subroutine hamilt_local(mtxd, isort, qmod, hamk,                         &
 
 ! paranoid check, stops complaint about unused ng...
 
-  if(ng > mxdgve) stop
+  if(ng > mxdgve) then
+    write(6,*) '   STOPPED in hamilt_local:  ng > mxdgve'
+    stop 48
+  endif
 
   do i = 1,mtxd
     hamk(i,i) = hamk(i,i) + veff(1)

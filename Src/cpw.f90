@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins and many others
 !>  \version      5.13
-!>  \date         Late 1980s,  7 December 2026.
+!>  \date         Late 1980s,  15 December 2026.
 !>  \copyright    GNU Public License v2
 
 program cpw2000
@@ -36,6 +36,7 @@ program cpw2000
 ! lbfgs is restarted when the meshes are fixed or released. 4 December 2026. JLM+claude
 ! cpw_reset_nbandin with pseudo_%ztot. 7 December 2026. JLM+claude
 ! cpw_reset_cutoffs with pseudo_%tauc_q, without pwexp_%lxcmesh. 8 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   use cpw_variables
 
@@ -274,7 +275,7 @@ program cpw2000
         write(6,*)
         write(6,'("do not use TBL to move atoms")')
 
-        stop
+        stop 12
 
       endif
     endif
@@ -348,7 +349,7 @@ program cpw2000
         write(6,*) '    but pseudopotential files did not contain'
         write(6,*) '    the necessary data'
 
-        stop
+        stop 13
 
       endif
 

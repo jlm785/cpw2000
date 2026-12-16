@@ -18,7 +18,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         1980s, 13 October 2026.
+!>  \date         1980s, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine pw_rho_v_in_pseudo(io, ipr, ealraw, author, fversion,         &
@@ -50,6 +50,7 @@ subroutine pw_rho_v_in_pseudo(io, ipr, ealraw, author, fversion,         &
 ! Modified, ititle -> psdtitle. 20 February 2025. JLM
 ! Modified, several basis sets, core tau, old format with lnew. 7 October 2026. JLM+claude
 ! lnew replaced by fversion, version of the file format. 13 October 2026. JLM+claude WARNING NEW API
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -165,7 +166,7 @@ subroutine pw_rho_v_in_pseudo(io, ipr, ealraw, author, fversion,         &
       write(6,'("  Stopped in pw_rho_v_in_pseudo,  atom: ",a2,           &
         &    "  increase mxdlqp (potential) to ",i7)') nameat(nt), nql
 
-      stop
+      stop 49
 
     endif
 
@@ -212,7 +213,7 @@ subroutine pw_rho_v_in_pseudo(io, ipr, ealraw, author, fversion,         &
       write(6,'("  stopped in pw_rho_v_in_pseudo,   atom:  ",a2,         &
          &  "  program cannot accept more than 4 orbitals")') nameat(nt)
 
-      stop
+      stop 50
 
     endif
 
@@ -251,7 +252,7 @@ subroutine pw_rho_v_in_pseudo(io, ipr, ealraw, author, fversion,         &
           &     "  program does noes not accept l=",i4,                  &
           &     " in potential")')  nameat(nt),lo(j,m)
 
-        stop
+        stop 51
 
       endif
       if(lo(j,m) < 0) then
@@ -259,7 +260,7 @@ subroutine pw_rho_v_in_pseudo(io, ipr, ealraw, author, fversion,         &
           &    "  program does noes not accept negative l in",           &
           &    " potential")') nameat(nt)
 
-        stop
+        stop 52
 
       endif
     enddo
@@ -417,7 +418,7 @@ subroutine pw_rho_v_in_pseudo(io, ipr, ealraw, author, fversion,         &
         &     "  increase mxdlqp (wavefunction) to ",i7)')               &
               nameat(nt),nqwf(nt)-1
 
-      stop
+      stop 53
 
     endif
     if(n_bsets(nt) > mxdset) then
@@ -425,7 +426,7 @@ subroutine pw_rho_v_in_pseudo(io, ipr, ealraw, author, fversion,         &
         &    "  program does not accept ",i4,  " basis sets.",           &
         &    "  Maximum is: ",i4)') nameat(nt),n_bsets(nt),mxdset
 
-      stop
+      stop 54
 
     endif
 
@@ -438,7 +439,7 @@ subroutine pw_rho_v_in_pseudo(io, ipr, ealraw, author, fversion,         &
           &    "  program does not accept ",i4,  " orbitals.",           &
           &    "  Maximum is: ",i4)') nameat(nt),norbat(nb,nt),mxdlao
 
-        stop
+        stop 55
 
       endif
 
@@ -454,7 +455,7 @@ subroutine pw_rho_v_in_pseudo(io, ipr, ealraw, author, fversion,         &
             &     "data for ",a2,"  program does noes not accept ",      &
             &     "negative l in wavefunctions")') nameat(nt)
 
-          stop
+          stop 56
 
         endif
 

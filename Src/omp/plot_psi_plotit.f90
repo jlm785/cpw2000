@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         20 February 2018, 14 December 2026.
+!>  \date         20 February 2018, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine plot_psi_plotit(ioreplay, nc,                                 &
@@ -34,6 +34,7 @@ subroutine plot_psi_plotit(ioreplay, nc,                                 &
 ! Constants updated to CODATA 2022 (HARTREE, EV replaced by HARTREE). 3 October 2026. JLM+claude
 ! exit to another orbital in its own if, avoids a wrong jump after the parallel loops
 !   with flang-new 18. 14 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
 
@@ -121,7 +122,7 @@ subroutine plot_psi_plotit(ioreplay, nc,                                 &
   else
     write(6,'("   STOPPED in plot_psi_plotit:   nc = ",i8)') nc
 
-    stop
+    stop 41
 
   endif
 
@@ -161,7 +162,7 @@ subroutine plot_psi_plotit(ioreplay, nc,                                 &
     write(6,'("     STOPPED in psi_plot_plotit      ",                   &
        &  "size of matrix ",i7," fft mesh ",3i5)') mtxd,n1,n2,n3
 
-    stop
+    stop 42
 
   endif
 

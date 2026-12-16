@@ -17,7 +17,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         October 1993, 27 November 2026, 6 December 2026.
+!>  \date         October 1993, 27 November 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr, kmeshxc,             &
@@ -76,6 +76,7 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr, kmeshxc,             &
 !   from the first ns_wf stars. 27 November 2026. JLM+claude WARNING NEW API
 ! dtau_dadot (cpw_scf_loop_dtau) only once after the self-consistent loop,
 !   to recalculate strxc. 6 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   use cpw_variables
 
@@ -427,7 +428,7 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr, kmeshxc,             &
     write(6,'("    STOPPED in scf_kb_c16:   unknown type ",              &
        &      " of scf flag  ",a6)') flags_%flgscf
 
-    stop
+    stop 15
 
   endif
 
@@ -570,7 +571,7 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr, kmeshxc,             &
                       max(abs(vmin-vminold),abs(vmax-vmaxold))
             write(6,'("   and maximum number of restarts exceeded")')
 
-            stop
+            stop 16
 
         endif
 
@@ -602,7 +603,7 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr, kmeshxc,             &
            &      "minimum of vtau = ",f14.6)') vtmin
         write(6,*)
 
-        stop
+        stop 17
 
       endif
 
@@ -862,7 +863,7 @@ subroutine cpw_scf(flgaopw, iprglob, iguess, kmscr, kmeshxc,             &
                &      " energy increased by",g14.6)') total_%energy - oldenergy
             write(6,'("   and maximum number of restarts exceeded")')
 
-            stop
+            stop 18
 
           endif
 

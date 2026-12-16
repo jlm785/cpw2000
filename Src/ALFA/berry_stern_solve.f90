@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins, Carlos Loia Reis
 !>  \version      5.13
-!>  \date         13 January 2023, 8 October 2026.
+!>  \date         13 January 2023, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 
@@ -30,6 +30,7 @@ subroutine berry_stern_solve(mtxd, neig, psi, ei, dhdkpsi, dpsi, tol,    &
 
 ! adapted from psi_vnl_psi_der, psi_p_psi and CLR phonon hk_psi_nl_lr_c16
 ! Generalized Kohn-Sham meta-GGA, hk_psi_c16 replaced by hk_psi_driver_c16. 8 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -279,7 +280,7 @@ subroutine berry_stern_solve(mtxd, neig, psi, ei, dhdkpsi, dpsi, tol,    &
         write(6,*) ' n = ',n,' j = ',j
         write(6,'("  xx = ",e14.3)') xx
 
-        stop
+        stop 24
 
       endif
 

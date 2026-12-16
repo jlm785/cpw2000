@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         11 April 2024, 9 November 2026.
+!>  \date         11 April 2024, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine psi_orient_spin(mtxd, neig, psi_sp, ei_sp,                    &
@@ -25,6 +25,7 @@ subroutine psi_orient_spin(mtxd, neig, psi_sp, ei_sp,                    &
 ! Adapted form non-spin version. 11 April 2024. JLM
 ! Phase applied to psi_sp(1:2*mtxd,n) only (rest of the column is undefined). 9 November 2026. JLM+claude
 ! Phase choice with 2*mtxd. 11 November 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
 
@@ -150,7 +151,7 @@ subroutine psi_orient_spin(mtxd, neig, psi_sp, ei_sp,                    &
 
         write(6,*) "   STOPPED in psi_orient_spin_xyz  info = ",info
 
-        stop
+        stop 37
 
       endif
 

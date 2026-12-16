@@ -17,7 +17,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.11
-!>  \date         April 10, 2014. 9 November 2026
+!>  \date         April 10, 2014. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine out_band_circuit_size(filename, iotape, ninterp, adot, ztot,  &
@@ -31,6 +31,7 @@ subroutine out_band_circuit_size(filename, iotape, ninterp, adot, ztot,  &
 ! Modified trim(adjustl, 19 February 2022. JLM
 ! Modified API, added ztot to have at least valence states plus. 26 July 2024. JLM
 ! dx = 0 if the first line has only nlines, neig (was undefined). 9 November 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -111,7 +112,7 @@ subroutine out_band_circuit_size(filename, iotape, ninterp, adot, ztot,  &
       write(6,'("  input error in out_band_circuit_size:    ",           &
         &    "number of lines = ",i10)') nlines
 
-      stop
+      stop 78
 
     endif
 
@@ -140,7 +141,7 @@ subroutine out_band_circuit_size(filename, iotape, ninterp, adot, ztot,  &
     write(6,*) '  error in out_band_circuit_size:    ',                  &
            'problem opening   ',filename
 
-    stop
+    stop 79
 
   endif
 

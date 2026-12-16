@@ -16,7 +16,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         7 February 2014. 7 October 2026.
+!>  \date         7 February 2014. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine h_kb_kdotp_var(emax, rkpt, neig, mtxd0, isort0, psi0,         &
@@ -34,6 +34,7 @@ subroutine h_kb_kdotp_var(emax, rkpt, neig, mtxd0, isort0, psi0,         &
 ! Modified, nanlspin, 30 November 2023. JLM
 ! Modified, psi_convert. 2 November 2025. JLM
 ! Generalized Kohn-Sham meta-GGA, hk_psi_c16 replaced by hk_psi_driver_c16. 7 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -154,7 +155,7 @@ subroutine h_kb_kdotp_var(emax, rkpt, neig, mtxd0, isort0, psi0,         &
 
   call diag_c16(neig, hred, ei, vec, neig, info)
 
-  if(info /= 0) stop
+  if(info /= 0) stop 72
 
 
   call zgemm('n','n', mtxd, neig, neig, C_UM, psi_lk, mxddim,            &

@@ -19,7 +19,7 @@
 !>
 !>  \author       Fabrizio2 Quantum Espresso, Adapted by Jose Luis Martins
 !>  \version      5.06
-!>  \date         17 December 2019, 22 November 2022.
+!>  \date         17 December 2019, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 ! adapted by Jose Luis Martins, INESC MN, 22 November 2022.
@@ -363,6 +363,8 @@ END FUNCTION QE_laue_class
 
 !----------------------------------------------------------------------------
 SUBROUTINE QE_errore( calling_routine, message, ierr )
+
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
   !----------------------------------------------------------------------------
   !
   ! ... This is a simple routine which writes an error message to output:
@@ -384,7 +386,7 @@ SUBROUTINE QE_errore( calling_routine, message, ierr )
         TRIM(calling_routine)
   WRITE( 6, FMT = '(5X,A)' ) TRIM(message)
   WRITE( 6, FMT = '(1X,78("%"),/)' )
-  STOP 1
+  STOP 75
   !
   RETURN
   !

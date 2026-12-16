@@ -22,7 +22,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.09
-!>  \date         15 December 2023.
+!>  \date         15 December 2023, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine hk_psi_spin_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,         &
@@ -32,6 +32,7 @@ subroutine hk_psi_spin_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,         &
     mxddim, mxdbnd, mxdasp, mxdgve, mxdscr, mxdnsp)
 
 ! Adapted from hk_psi_c16 and the generic version, 15 December 2023. JLM
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   use mkl_dfti
 
@@ -113,14 +114,17 @@ subroutine hk_psi_spin_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,         &
 
 ! paranoid checks
 
-  if(ng > mxdgve) stop
+  if(ng > mxdgve) then
+    write(6,*) '   STOPPED in hk_psi_spin_c16:  ng > mxdgve'
+    stop 38
+  endif
 
   if(nsp > mxdnsp) then
     write(6,*)
     write(6,'("   STOPPED in hk_psi_spin_c16.  nsp = ",i8,            &
            &  " is greater than mxdnsp = ",i8)') nsp, mxdnsp
 
-    stop
+    stop 39
 
   endif
 
@@ -129,7 +133,7 @@ subroutine hk_psi_spin_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,         &
     write(6,'("   STOPPED in hk_psi_spin_c16.  nsp = ",i8,            &
            &  " is an incorrect value, should be 1,2,4")') nsp
 
-    stop
+    stop 40
 
   endif
 
@@ -143,7 +147,7 @@ subroutine hk_psi_spin_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,         &
     write(6,'("   STOPPED in hk_psi_spin_c16.  mxdwrk = ",i8,            &
            &  " is greater than mxdscr = ",2i8)') mxdwrk, mxdscr, ng
 
-    stop
+    stop 41
 
   endif
 
@@ -196,7 +200,7 @@ subroutine hk_psi_spin_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,         &
     write(6,*) ' You are probably using the dual approximation'
     write(6,*) ' with a k-point far away from the Brillouin zone'
 
-    stop
+    stop 42
 
   endif
 

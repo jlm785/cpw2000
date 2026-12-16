@@ -20,7 +20,7 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         8 October 2026, 13 October 2026.
+!>  \date         8 October 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine dhtaudk_psi_spin_c16(mtxd, neig, psi_sp, vtaupsi_sp,          &
@@ -32,6 +32,7 @@ subroutine dhtaudk_psi_spin_c16(mtxd, neig, psi_sp, vtaupsi_sp,          &
 ! vtau_sp with spin components (1,2,4) as vscr_sp. 12 October 2026. claude
 ! OpenMP directives. 13 October 2026. JLM+claude
 ! Renamed from dvtaudk_psi_spin_c16, the derivative is of H_tau, vtau does not depend on k. 13 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -90,7 +91,7 @@ subroutine dhtaudk_psi_spin_c16(mtxd, neig, psi_sp, vtaupsi_sp,          &
            &  " is an incorrect value, should be 1,2,4")') nsp
     write(6,*)
 
-    stop
+    stop 27
 
   endif
 

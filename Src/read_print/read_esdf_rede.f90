@@ -18,7 +18,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         16 June 2017, 18 October 2026, 21 November 2026.
+!>  \date         16 June 2017, 18 October 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine read_esdf_rede(ipr, meta_cpw2000, lrede)
@@ -28,6 +28,7 @@ subroutine read_esdf_rede(ipr, meta_cpw2000, lrede)
 ! Indentation. 28 September 2026. JLM+claude
 ! Default superlattice isl is the identity, not zero. 18 October 2026. JLM+claude
 ! ymddate initialized (garbage date without Rede.Date). 21 November 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   use esdf
@@ -149,7 +150,7 @@ subroutine read_esdf_rede(ipr, meta_cpw2000, lrede)
         write(6,*) '  esdf_read_rede:  Wrong Number of Lines'
         write(6,*) '  in Rede.Superlattice!'
 
-        stop
+        stop 16
 
       endif
 
@@ -163,7 +164,7 @@ subroutine read_esdf_rede(ipr, meta_cpw2000, lrede)
           write(6,*) '    Stopped in read_esdf_rede'
           write(6,*) '    error reading Rede.Superlattice'
 
-          stop
+          stop 17
 
         endif
 

@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      4.94
-!>  \date         February 22, 2000, 2012, 18 August 2026.
+!>  \date         February 22, 2000, 2012, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine sym_rat(ntype, natom, rat, ntrans, mtrx, tnp,                 &
@@ -28,6 +28,7 @@ subroutine sym_rat(ntype, natom, rat, ntrans, mtrx, tnp,                 &
 ! Name changed from rat_sym to sym_rat. December 2016. JLM
 ! Modified, documentation, December 2019. JLM
 ! Modified, indentation, dble, 18 August 2026. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -134,7 +135,7 @@ subroutine sym_rat(ntype, natom, rat, ntrans, mtrx, tnp,                 &
           write(6,'("  *** stopped in rat_sym.  sym operation = ", &
                &    i3," type of atom =",i5,"  atom = ",i5)') i,j,k
 
-          stop
+          stop 70
 
         endif
 

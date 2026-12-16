@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         2 February 2020, 7 October 2026.
+!>  \date         2 February 2020, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 
@@ -30,6 +30,7 @@ subroutine cpw_pp_band_prepare(                                          &
 ! Modified, order of input variables, dims_in_, cpw_pp_convert. 12 March 2025. JLM
 ! Modified, removed emax question. 2 March 2026. JLM
 ! vtau (generalized Kohn-Sham meta-GGA) converted as veff. 7 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   use cpw_variables
@@ -81,7 +82,7 @@ subroutine cpw_pp_band_prepare(                                          &
       write(6,*) '  STOPPED in cpw_band_prepare'
       write(6,*) '  inconsistent space group, istatus = ',istatus
 
-      stop
+      stop 69
 
     endif
   endif

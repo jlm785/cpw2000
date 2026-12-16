@@ -18,7 +18,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         4 February 2021, 9 November 2026
+!>  \date         4 February 2021, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine plot_contour(ioreplay, func, adot, ng, kgv, mxdgve)
@@ -29,6 +29,7 @@ subroutine plot_contour(ioreplay, func, adot, ng, kgv, mxdgve)
 ! Documentation, merge rho/psi. 4 February 2021. JLM
 ! Modified, kmscr renamed to kmfft. 22 September 2026. JLM
 ! At least 2 points in nx, ny (division by nx-1 in plot_get_plane). 9 November 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -208,7 +209,7 @@ subroutine plot_contour(ioreplay, func, adot, ng, kgv, mxdgve)
 
     write(6,'("  stopped:  complex function ")')
 
-    stop
+    stop 26
 
   endif
 

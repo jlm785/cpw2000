@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.12
-!>  \date         7 February 2014. 2 November 2025.
+!>  \date         7 February 2014. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine kdotp_diag(emax, rkpt, neig, nspin,                           &
@@ -28,6 +28,7 @@ subroutine kdotp_diag(emax, rkpt, neig, nspin,                           &
 ! Written 7 February 2014. JLM
 ! modified, documentation, February 2020. JLM
 ! modified, indentation, merged with spin-orbit version, 2 November 2025. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -97,7 +98,7 @@ subroutine kdotp_diag(emax, rkpt, neig, nspin,                           &
     write(6,*) '    STOPPED in kdotp_diag, nspin = ', nspin
     write(6,*)
 
-    STOP
+    STOP 51
 
   endif
 
@@ -138,7 +139,7 @@ subroutine kdotp_diag(emax, rkpt, neig, nspin,                           &
     write(6,*) '    Stopped in kdotp_diag'
     write(6,*) '    Diagonalization failed with code: ',info
 
-    stop
+    stop 52
 
   endif
 

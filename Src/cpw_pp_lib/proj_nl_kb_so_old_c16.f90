@@ -18,7 +18,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         19 June 2012, 16 July 2014, 8 December 2026.
+!>  \date         19 June 2012, 16 July 2014, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
@@ -34,6 +34,7 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
 ! modified lmax bug, 16 July 2014. jlm
 ! Indentation. 28 September 2026. JLM+claude
 ! 5 point interpolation of the tables (table_interp_5). 8 December 2026. JLM+claude
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -107,7 +108,10 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
 
 ! paranoid check, stops complaint about unused ng...
 
-  if(ng > mxdgve) stop
+  if(ng > mxdgve) then
+    write(6,*) '   STOPPED in proj_nl_kb_so_old_c16:  ng > mxdgve'
+    stop 73
+  endif
 
   allocate(st(mxdatm))
 
@@ -135,7 +139,7 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
     write(6,'("  proj_nl_kb_so(1):    increase mxdanl from ",i8,    &
         &            " to ",i8)')  mxdanl,nanl
 
-    stop
+    stop 74
 
   endif
 
@@ -143,7 +147,7 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
     write(6,'("  proj_nl_kb:    lmax = ",i8,                        &
         &            " > 3 (max allowed in code)")')  lmax
 
-    stop
+    stop 75
 
   endif
 
@@ -168,7 +172,7 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
     write(6,'("  proj_nl_kb_so:    increase mxdaso from ",i8,       &
         &            " to ",i8)')  mxdaso,nanlso
 
-    stop
+    stop 76
 
   endif
 

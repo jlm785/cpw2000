@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.08
-!>  \date         9 October 2023.
+!>  \date         9 October 2023, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine berry_degeneracy(ldims, neigin, neig, ei, tol,                &
@@ -24,6 +24,7 @@ subroutine berry_degeneracy(ldims, neigin, neig, ei, tol,                &
 
 
 ! resets neig according to degeneracy.  9 November 2023. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -63,7 +64,7 @@ subroutine berry_degeneracy(ldims, neigin, neig, ei, tol,                &
     write(6,'("   neigin = ",i5,"  mxdbnd = ",i5)') neigin, mxdbnd
     write(6,*)
 
-    stop
+    stop 11
 
   endif
 
@@ -84,7 +85,7 @@ subroutine berry_degeneracy(ldims, neigin, neig, ei, tol,                &
           write(6,*) '  Eigenvalues are not in increasing order'
           write(6,*)
 
-          stop
+          stop 12
 
         endif
 
@@ -109,7 +110,7 @@ subroutine berry_degeneracy(ldims, neigin, neig, ei, tol,                &
       write(6,'("   neigin = ",i5,"  neig = ",i5)') neigin, neig
       write(6,*)
 
-      stop
+      stop 13
 
     endif
 
@@ -134,7 +135,7 @@ subroutine berry_degeneracy(ldims, neigin, neig, ei, tol,                &
           write(6,'("   nlevel = ",i5,"  mxdlev = ",i5)') nlevel, mxdlev
           write(6,*)
 
-          stop
+          stop 14
 
         endif
 
@@ -144,7 +145,7 @@ subroutine berry_degeneracy(ldims, neigin, neig, ei, tol,                &
           write(6,'("   ndegcount = ",i5,"  mxddeg = ",i5)') ndegcount, mxddeg
           write(6,*)
 
-          stop
+          stop 15
 
         endif
 

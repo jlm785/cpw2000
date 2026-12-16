@@ -15,7 +15,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.12
-!>  \date         Before November 2015. 4 November 2025.
+!>  \date         Before November 2015. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine print_hamilt(icmplx, rkpt, ham, mtxd, nspin,                  &
@@ -25,6 +25,7 @@ subroutine print_hamilt(icmplx, rkpt, ham, mtxd, nspin,                  &
 ! Adapted frm print_eig, before November 2015
 ! Modified, documentation, 26 January 2020. JLM
 ! Added spin polarization option, indentation, 4 November 2025. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -68,7 +69,7 @@ subroutine print_hamilt(icmplx, rkpt, ham, mtxd, nspin,                  &
     write(6,*) '    STOPPED in print_hamilt, nspin = ', nspin
     write(6,*)
 
-    STOP
+    STOP 80
 
   endif
 

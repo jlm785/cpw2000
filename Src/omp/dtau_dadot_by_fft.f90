@@ -17,7 +17,7 @@
 !>
 !>  \author       Carlos Loia Reis, José Luís Martins
 !>  \version      5.13
-!>  \date         14 June 2026. 7 December 2026.
+!>  \date         14 June 2026. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine dtau_dadot_by_fft(dtau_dadot, kmscr,                          &
@@ -39,6 +39,7 @@ subroutine dtau_dadot_by_fft(dtau_dadot, kmscr,                          &
 ! renamed dtau_dadot_by_fft, tau removed (tau_by_fft gives the same tau from the
 !   k-point of the irreducible wedge), only d tau / d adot. 6 December 2026. JLM+claude WARNING NEW API
 ! nrk removed (not used). 7 December 2026. JLM+claude WARNING NEW API
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 ! The sum is done explicitly over all the points of the full integration
 ! mesh that are equivalent to that k-point (kmap from int_pnt), with the
@@ -165,7 +166,7 @@ subroutine dtau_dadot_by_fft(dtau_dadot, kmscr,                          &
     write(6,*) '   STOPPED in dtau_dadot_by_fft:  mesh of the potential ',     &
                kmscr(7)*kmscr(5)*kmscr(6), ' larger than mxdscr = ', mxdscr
 
-    stop
+    stop 28
 
   endif
 
@@ -194,7 +195,7 @@ subroutine dtau_dadot_by_fft(dtau_dadot, kmscr,                          &
     write(6,*) '   rk(:,irk) = ', rk(1,irk), rk(2,irk), rk(3,irk)
     write(6,*) '   rkpt =      ', rkpt(1), rkpt(2), rkpt(3)
 
-    stop
+    stop 29
 
   endif
 
@@ -283,7 +284,7 @@ subroutine dtau_dadot_by_fft(dtau_dadot, kmscr,                          &
         write(6,*) '   STOPPED in dtau_dadot_by_fft:  wrong symmetry operation ', jsym
         write(6,*) '   ix, iy, iz = ', ix, iy, iz
 
-        stop
+        stop 30
 
       endif
 
@@ -306,7 +307,7 @@ subroutine dtau_dadot_by_fft(dtau_dadot, kmscr,                          &
           write(6,*) '   rkpt_tr =    ', rkpt_tr(1), rkpt_tr(2), rkpt_tr(3)
           write(6,*) '   rk_loc =     ', rk_loc(1), rk_loc(2), rk_loc(3)
 
-          stop
+          stop 31
 
         endif
       enddo
@@ -334,7 +335,7 @@ subroutine dtau_dadot_by_fft(dtau_dadot, kmscr,                          &
           write(6,*) '   G = ', kgv(1,isort(i)), kgv(2,isort(i)), kgv(3,isort(i))
           write(6,*) '   rotated = ', kgv_rot(1), kgv_rot(2), kgv_rot(3)
 
-          stop
+          stop 32
 
         endif
       enddo
@@ -374,7 +375,7 @@ subroutine dtau_dadot_by_fft(dtau_dadot, kmscr,                          &
       write(6,'("     STOPPED in dtau_dadot_by_fft.  wave-function does not ", &
          &      "fit in the mesh of the potential ",3i5)') ns1, ns2, ns3
 
-      stop
+      stop 33
 
     endif
 
@@ -445,7 +446,7 @@ subroutine dtau_dadot_by_fft(dtau_dadot, kmscr,                          &
     write(6,*) '   STOPPED in dtau_dadot_by_fft:  number of equivalent points'
     write(6,*) '   irk = ', irk, '  npoint = ', npoint, '  wgk*nx*ny*nz = ', wgk(irk)*nx*ny*nz
 
-    stop
+    stop 34
 
   endif
 

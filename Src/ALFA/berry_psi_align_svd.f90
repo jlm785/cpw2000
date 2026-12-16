@@ -19,11 +19,13 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.06
-!>  \date         9 January 2023.
+!>  \date         9 January 2023, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine berry_psi_align_svd(neig, mtxd, psi_ref, psi, lsigma,         &
      mxddim, mxdbnd)
+
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -106,7 +108,7 @@ subroutine berry_psi_align_svd(neig, mtxd, psi_ref, psi, lsigma,         &
   if(info /= 0) then
     write(6,*) '    berry_psi_align_svd:  error reported by zgesdd (1), info = ',info
 
-    stop
+    stop 20
 
   endif
 
@@ -124,7 +126,7 @@ subroutine berry_psi_align_svd(neig, mtxd, psi_ref, psi, lsigma,         &
   if(info /= 0) then
     write(6,*) '    berry_psi_align_svd:  error reported by zgesdd(2), info = ',info
 
-    stop
+    stop 21
 
   endif
 

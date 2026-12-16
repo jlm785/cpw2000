@@ -18,7 +18,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.12
-!>  \date         4 November 1989, 21 November 2025.
+!>  \date         4 November 1989, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine size_mtxds(ipr, hdiag, neig, mtxd, mtxds)
@@ -29,6 +29,7 @@ subroutine size_mtxds(ipr, hdiag, neig, mtxd, mtxds)
 ! Modified, 3n+20, September 10, 2015. JLM
 ! Modified, documentation, January 2020. JLM
 ! Modified, indentation, exceptional case mtxds=mtxd. 24 November 2025. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -65,7 +66,7 @@ subroutine size_mtxds(ipr, hdiag, neig, mtxd, mtxds)
         & " and you want to calculate",i6," states")') mtxd,neig
     write(6,'("   check cutoff energy!!")')
 
-    stop
+    stop 60
 
   endif
 

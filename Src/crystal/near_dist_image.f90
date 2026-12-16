@@ -23,12 +23,13 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         10 October 2026.
+!>  \date         10 October 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine near_dist_image(distmin, rmin, adot, r0, r1)
 
 ! Written 10 October 2026. claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -137,7 +138,7 @@ subroutine near_dist_image(distmin, rmin, adot, r0, r1)
          &    i8," iterations")') MXITER
     write(6,*)
 
-    stop
+    stop 88
 
   endif
 

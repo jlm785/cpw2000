@@ -21,7 +21,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         15 December 2023. 10 December 2026.
+!>  \date         15 December 2023. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine hk_psi_spin_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,         &
@@ -35,6 +35,7 @@ subroutine hk_psi_spin_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,         &
 ! Padded planes in chd_p, chd_m (stride id*n2 + NPAD). 7 December 2026. JLM+claude
 ! z-first order, spin components separately for nsp = 1, 2. 9 December 2026. JLM+claude
 ! Chord copies in two contiguous pieces (ifx AVX2 vectorization bug). 10 December 2026. JLM+claude
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 ! The wave-function coefficients are in the box |k1| <= kd1, |k2| <= kd2,
 ! |k3| <= kd3 of the n1 x n2 x n3 mesh.  z-first order of Goedecker's
@@ -161,14 +162,17 @@ subroutine hk_psi_spin_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,         &
 
 ! paranoid checks
 
-  if(ng > mxdgve) stop
+  if(ng > mxdgve) then
+    write(6,*) '   STOPPED in hk_psi_spin_c16:  ng > mxdgve'
+    stop 55
+  endif
 
   if(nsp > mxdnsp) then
     write(6,*)
     write(6,'("   STOPPED in hk_psi_spin_c16.  nsp = ",i8,               &
            &  " is greater than mxdnsp = ",i8)') nsp, mxdnsp
 
-    stop
+    stop 56
 
   endif
 
@@ -177,7 +181,7 @@ subroutine hk_psi_spin_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,         &
     write(6,'("   STOPPED in hk_psi_spin_c16.  nsp = ",i8,               &
            &  " is an incorrect value, should be 1,2,4")') nsp
 
-    stop
+    stop 57
 
   endif
 
@@ -191,7 +195,7 @@ subroutine hk_psi_spin_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,         &
     write(6,'("   STOPPED in hk_psi_spin_c16.  mxdwrk = ",i8,            &
            &  " is greater than mxdscr = ",2i8)') mxdwrk, mxdscr, ng
 
-    stop
+    stop 58
 
   endif
 
@@ -234,7 +238,7 @@ subroutine hk_psi_spin_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,         &
     write(6,*) ' You are probably using the dual approximation'
     write(6,*) ' with a k-point far away from the Brillouin zone'
 
-    stop
+    stop 59
 
   endif
 
@@ -318,7 +322,7 @@ subroutine hk_psi_spin_c16(mtxd, neig, psi_sp, hpsi_sp, lnewanl,         &
     write(6,'("   STOPPED in hk_psi_spin_c16:   error in the MKL FFT ",  &
            &  "descriptors ",i8)') istat
 
-    stop
+    stop 60
 
   endif
 

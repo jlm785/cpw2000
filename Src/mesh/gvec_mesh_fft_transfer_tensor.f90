@@ -17,12 +17,13 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         27 November 2026.
+!>  \date         27 November 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine gvec_mesh_fft_transfer_tensor(fa, kmsa, fb, kmsb, mxdsa, mxdsb)
 
 ! Written 27 November 2026. claude+JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 ! Used for d tau / d adot of the wave-functions, which only has Fourier
 ! components inside the box of the density of the wave-functions.
@@ -89,7 +90,7 @@ subroutine gvec_mesh_fft_transfer_tensor(fa, kmsa, fb, kmsb, mxdsa, mxdsb)
               ida*n2a*n3a, idb*n2b*n3b, mxdsa, mxdsb
     write(6,*)
 
-    stop
+    stop 84
 
   endif
 

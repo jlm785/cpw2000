@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         22 April 2021. 28 October 2026.
+!>  \date         22 April 2021. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine voronoi_sub(ioreplay)
@@ -25,6 +25,7 @@ subroutine voronoi_sub(ioreplay)
 ! Added filenme to call write_cif. 9 June 2025. JLM
 ! mxdset in pw_rho_v_in_size. 7 October 2026. JLM+claude
 ! Analysis moved to voronoi_analysis. 28 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -82,7 +83,7 @@ subroutine voronoi_sub(ioreplay)
     write(6,'("  ntype = ",i8," is greater than mxdtyp =",i8)')          &
          ntype,mxdtyp
 
-    stop
+    stop 77
 
   endif
 
@@ -94,7 +95,7 @@ subroutine voronoi_sub(ioreplay)
       write(6,'("  for atom type ",i4," natom = ",i8," is ",             &
         & "greater than mxdatm =",i8)') i,natom(i),mxdatm
 
-      stop
+      stop 78
 
     endif
   enddo

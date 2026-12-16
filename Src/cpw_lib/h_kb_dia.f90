@@ -16,7 +16,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         18 october 1993. 24 October 2026.
+!>  \date         18 october 1993. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine h_kb_dia(emax, esmear, rkpt, neig, nocc, flgpsd,              &
@@ -51,6 +51,7 @@ subroutine h_kb_dia(emax, esmear, rkpt, neig, nocc, flgpsd,              &
 ! esmear, smearing of the kinetic energy cutoff (kinetic_smear). 15 October 2026. JLM+claude WARNING NEW API
 ! nocc, empty states converged to looser tolerances. 24 October 2026. JLM+claude WARNING NEW API
 ! neig from ditsp_c16 returned (includes the degeneracy of the last level, was a copy). 24 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -154,7 +155,7 @@ subroutine h_kb_dia(emax, esmear, rkpt, neig, nocc, flgpsd,              &
     write(6,*)
     write(6,'("   stopped in hkbdia: wrong pseudo ",a6)') flgpsd
 
-    stop
+    stop 38
 
   endif
 

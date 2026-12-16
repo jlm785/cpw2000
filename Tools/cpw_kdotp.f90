@@ -1,5 +1,7 @@
        program cpw_kdotp
 
+       ! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
+
 
        implicit none
 
@@ -10,7 +12,10 @@
        open(unit = ioreplay, file = fname,  status = 'UNKNOWN',          &
      &                   form = 'FORMATTED')
 
-       if(ioreplay < 7) stop   'ioreplay < 7'
+       if(ioreplay < 7) then
+         write(6,*) '   STOPPED in cpw_kdotp:  ioreplay < 7'
+         stop 111
+       endif
 
        write(6,*)
        write(6,*) '  Welcome to cpw_analysis'

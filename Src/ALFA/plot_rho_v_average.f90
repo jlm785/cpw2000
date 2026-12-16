@@ -18,7 +18,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         September 5, 2012. 3 October 2026.
+!>  \date         September 5, 2012. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 
@@ -36,6 +36,7 @@ subroutine plot_rho_v_average(ioreplay,                                  &
 ! double average for nmat/=nwidth. 10 March 2025. JLM
 ! Modified, kmscr renamed to kmfft. 22 September 2026. JLM
 ! Constants updated to CODATA 2022 (HARTREE, BOHR). 3 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -221,7 +222,7 @@ subroutine plot_rho_v_average(ioreplay,                                  &
       write(6,'("  STOPPING  unreasonable value")')
       write(6,*)
 
-      stop
+      stop 28
 
     endif
   endif

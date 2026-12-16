@@ -19,7 +19,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.11
-!>  \date         18 january 2022. 1 April 2023. 25 February 2025.
+!>  \date         18 january 2022. 1 April 2023. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 
@@ -30,6 +30,7 @@ program cpw_post_process
 ! Added radiative recombination, plot of wave-functions. January 2021. JLM
 ! Minor details.  8 November 2023. JLM
 ! Interface to pwrhov2other. 25 February 2025. JLM
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -49,7 +50,10 @@ program cpw_post_process
   open(unit = ioreplay, file = fname,  status = 'UNKNOWN',          &
                     form = 'FORMATTED')
 
-  if(ioreplay < 7) stop   'ioreplay < 7'
+  if(ioreplay < 7) then
+    write(6,*) '   STOPPED in cpw_post_process:  ioreplay < 7'
+    stop 67
+  endif
 
   write(6,*)
   write(6,*) '  Welcome to cpw_analysis'

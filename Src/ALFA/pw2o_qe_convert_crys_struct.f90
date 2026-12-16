@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.11
-!>  \date         24 February 2025.
+!>  \date         24 February 2025, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine pw2o_qe_convert_crys_struct(nat, iqe, rat_qe, avec_qe,        &
@@ -26,6 +26,7 @@ subroutine pw2o_qe_convert_crys_struct(nat, iqe, rat_qe, avec_qe,        &
 
 ! Extracted from the write_pwscf_in subroutine. 24 February 2025. JLM
 ! Documentation, one argument per declaration. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -109,7 +110,7 @@ subroutine pw2o_qe_convert_crys_struct(nat, iqe, rat_qe, avec_qe,        &
     write(6,*) '   Incorrect total number of atoms', mxdnat, nat
     write(6,*)
 
-    stop
+    stop 41
 
   endif
 

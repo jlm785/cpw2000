@@ -16,7 +16,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         5 December 2013, 3 October 2026.
+!>  \date         5 December 2013, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine dos_f_level(tempk, nel, nhist, ehist, dhist, chist, lidos,    &
@@ -28,6 +28,7 @@ subroutine dos_f_level(tempk, nel, nhist, ehist, dhist, chist, lidos,    &
 ! Modified, Fermi level and effective masses. 20 October 2020. JLM
 ! Documentation, one argument per declaration. 28 September 2026. JLM+claude
 ! Constants updated to CODATA 2022 (HARTREE, BOHR, TAUTOK). 3 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -163,7 +164,7 @@ subroutine dos_f_level(tempk, nel, nhist, ehist, dhist, chist, lidos,    &
     write(6,*) '  dhist(nvbm),dhist(ncbm) ',dhist(nvbm),dhist(ncbm)
     write(6,*) '  chist(nvbm),chist(ncbm) ',chist(nvbm),chist(ncbm)
 
-    stop
+    stop 28
 
   endif
 
@@ -283,7 +284,7 @@ subroutine dos_f_level(tempk, nel, nhist, ehist, dhist, chist, lidos,    &
   if(m == maxit) then
     write(6,*) '  ERROR: maximum number of iterations exceeded',m
 
-    stop
+    stop 29
 
   endif
 

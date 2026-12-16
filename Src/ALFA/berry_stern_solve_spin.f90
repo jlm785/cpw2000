@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins, Carlos Loia Reis
 !>  \version      5.13
-!>  \date         13 January 2023, 12 October 2026.
+!>  \date         13 January 2023, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 
@@ -33,6 +33,7 @@ subroutine berry_stern_solve_spin(mtxd, neig, psi_sp, ei, dhdkpsi_sp,    &
 ! spin version 15 December 2023. JLM
 ! Generalized Kohn-Sham meta-GGA, hk_psi_spin_c16 replaced by hk_psi_spin_driver_c16. 8 October 2026. JLM+claude
 ! vtau_sp with spin components (as vscr_sp) instead of vtaumsh. 12 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -284,7 +285,7 @@ subroutine berry_stern_solve_spin(mtxd, neig, psi_sp, ei, dhdkpsi_sp,    &
         write(6,*) ' n = ',n,' j = ',j
         write(6,'("  xx = ",e14.3)') xx
 
-        stop
+        stop 25
 
       endif
 

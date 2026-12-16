@@ -13,6 +13,11 @@
 
 !>  Identifies the space group of the crystal.
 !>  imposes higher symmetry in case of slight symmetry breaking
+!>
+!>  \author       Jose Luis Martins
+!>  \version      5.13
+!>  \date         November 2003, 15 December 2026.
+!>  \copyright    GNU Public License v2
 
 !>  It has a parameter, tol, that decides if two real numbers
 !>  are within a noise tolerance.
@@ -30,9 +35,7 @@ subroutine sym_identify(isym, ipr, tol,                                  &
 ! Modified December 8, 2016. sym_rat. JLM
 ! Modified, documentation, December 2019. JLM
 ! Modified, sym_test, 29 December 2020. JLM
-! copyright INESC-MN/Jose Luis Martins
-
-! version 4.99
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -276,7 +279,7 @@ subroutine sym_identify(isym, ipr, tol,                                  &
     write(6,*)
     write(6,*) '   STOPPED in sym_identify. Failed symmetry test.'
 
-    stop
+    stop 64
 
   endif
 
@@ -318,7 +321,7 @@ subroutine sym_identify(isym, ipr, tol,                                  &
     write(6,*)  '  Stopped in sym_identify:   difmax = ',difmax
     write(6,*)
 
-    stop
+    stop 65
 
   endif
 

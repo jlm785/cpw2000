@@ -15,7 +15,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         20 December 2013. 7 December 2026.
+!>  \date         20 December 2013. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine size_mtxd(emax, rkpt, adot, ng, kgv, mtxd)
@@ -25,6 +25,7 @@ subroutine size_mtxd(emax, rkpt, adot, ng, kgv, mtxd)
 ! Indentation. 28 September 2026. JLM+claude
 ! Counts the k+G with kinetic energy <= emax without sorting them
 !   (not at the gamma point, unchanged). 7 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -97,7 +98,7 @@ subroutine size_mtxd(emax, rkpt, adot, ng, kgv, mtxd)
     write(6,'("   stopped in size_mtxd   something is wrong...",    &
         &      " the size of g-space is",i8,"  emax = ",f10.4)') ng,emax
 
-    stop
+    stop 59
 
   endif
 

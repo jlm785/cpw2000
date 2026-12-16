@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.12
-!>  \date         January 2013. 4 November 2025.
+!>  \date         January 2013. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine psi_p_psi(mtxd, neig, psi, pmat, rkpt, isort, ng, kgv, nspin, &
@@ -25,6 +25,7 @@ subroutine psi_p_psi(mtxd, neig, psi, pmat, rkpt, isort, ng, kgv, nspin, &
 ! Modified (style) 18 February 2014. jlm
 ! Modified, documentation, 19 February 2020. JLM
 ! Modified, indentation, lso -> nspin, 4 November 2025. JLM
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -74,14 +75,17 @@ subroutine psi_p_psi(mtxd, neig, psi, pmat, rkpt, isort, ng, kgv, nspin, &
 
 ! paranoid check, stops complaint about unused ng...
 
-  if(ng > mxdgve) stop
+  if(ng > mxdgve) then
+    write(6,*) '   STOPPED in psi_p_psi:  ng > mxdgve'
+    stop 39
+  endif
 
   if(nspin /=1 .and. nspin /= 2) then
     write(6,*)
     write(6,*) '    STOPPED in psi_p_psi, nspin = ', nspin
     write(6,*)
 
-    STOP
+    STOP 40
 
   endif
 

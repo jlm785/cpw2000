@@ -15,7 +15,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         12 August 2015, 7 October 2026.
+!>  \date         12 August 2015, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine ditsp_c16_start(ipr, iguess, epspsi, epsa,                    &
@@ -37,6 +37,7 @@ subroutine ditsp_c16_start(ipr, iguess, epspsi, epsa,                    &
 ! Documentation, missing or incomplete argument description. 28 September 2026. JLM+claude
 ! Indentation. 28 September 2026. JLM+claude
 ! Modified, generalized Kohn-Sham meta-GGA, hk_psi_c16 replaced by hk_psi_driver_c16. 7 October 2026. claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -127,7 +128,7 @@ subroutine ditsp_c16_start(ipr, iguess, epspsi, epsa,                    &
   call diag_c16(mtxds, hamsm, et, tvec, mxdsml, info)
 
 
-  if(info /= 0) stop
+  if(info /= 0) stop 15
 
 
   if(ipr > 2) write(6,'("  results of small matrix ",               &
@@ -203,7 +204,7 @@ subroutine ditsp_c16_start(ipr, iguess, epspsi, epsa,                    &
     write(6,'("  stopped in ditspc_start.  Increase the value ",    &
         &       "of mxdsml.  Suggested value: ", i7)') imax
 
-    stop
+    stop 16
 
   endif
 

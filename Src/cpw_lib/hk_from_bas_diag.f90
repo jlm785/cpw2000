@@ -18,7 +18,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         2 June 2020.
+!>  \date         2 June 2020, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine hk_from_bas_diag(mtxd, nbasorb, neig, ndeg,                   &
@@ -28,6 +28,7 @@ subroutine hk_from_bas_diag(mtxd, nbasorb, neig, ndeg,                   &
 
 ! Adapted from h_kb_dia_ao.f90, 2 June 2020. JLM
 ! Indentation. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -100,7 +101,7 @@ subroutine hk_from_bas_diag(mtxd, nbasorb, neig, ndeg,                   &
     call diag_c16(nbasorb, hamsm, eg, vec, mxdorb, info)
 
 
-    if(info /= 0) stop
+    if(info /= 0) stop 43
 
   else
     allocate(ovsm(mxdorb,mxdorb))
@@ -110,7 +111,7 @@ subroutine hk_from_bas_diag(mtxd, nbasorb, neig, ndeg,                   &
     call diag_c16_gen(nbasorb, hamsm, ovsm, eg, vec, mxdorb, info)
 
 
-    if(info /= 0) stop
+    if(info /= 0) stop 44
 
    deallocate(ovsm)
   endif

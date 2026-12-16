@@ -17,13 +17,14 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         6 January 2017.
+!>  \date         6 January 2017, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 function gasdev(iseed)
 
 ! Written 6 January 2017, from embedded code. JLM
 ! Indentation. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -86,7 +87,7 @@ function gasdev(iseed)
     if(.not. lexit) then
       write(6,'("   STOPPED in gasdev:   bad random numbers?")')
 
-      stop
+      stop 10
 
     endif
 

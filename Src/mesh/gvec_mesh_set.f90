@@ -16,7 +16,7 @@
 !>
 !>  \author       Carlos Loia Reis, José Luís Martins
 !>  \version      5.13
-!>  \date         September 30 2015, 10 March 2026.
+!>  \date         September 30 2015, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine gvec_mesh_set(ipr, purpose, adot, den,                        &
@@ -29,6 +29,7 @@ subroutine gvec_mesh_set(ipr, purpose, adot, den,                        &
 ! Modified ipr, icheck, 13 February 2021. JLM
 ! Name. n1,n2,n3, lvol. 11 March 2026. JLM                       WARNING NEW API
 ! Documentation, one argument per declaration. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -122,7 +123,7 @@ subroutine gvec_mesh_set(ipr, purpose, adot, den,                        &
                n1,n2,n3,id, (nsfft(i),i=1,3)
     write(6,*)
 
-    stop
+    stop 85
 
   endif
 
@@ -132,7 +133,7 @@ subroutine gvec_mesh_set(ipr, purpose, adot, den,                        &
           & " is greater than mxdscr = ",i8)') mxdfft, mxdscr
     write(6,*) purpose
 
-    stop
+    stop 86
 
   endif
 
@@ -203,7 +204,7 @@ subroutine gvec_mesh_set(ipr, purpose, adot, den,                        &
     write(6,*) '   STOPPED in gvec_mesh_set for ', purpose
     write(6,'("   cmax = ",e12.4)') cmax
 
-    stop
+    stop 87
 
   endif
 

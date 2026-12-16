@@ -18,7 +18,7 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         9 December 2026. 10 December 2026.
+!>  \date         9 December 2026. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine hk_psi_zf_lots(mtxd, isort, kgv, n3, kd1, kd2, nthr, lot,     &
@@ -27,6 +27,7 @@ subroutine hk_psi_zf_lots(mtxd, isort, kgv, n3, kd1, kd2, nthr, lot,     &
 
 ! Written 9 December 2026. claude
 ! Passes over the coefficients in parallel (counting sort by thread). 10 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 ! The box is j1 = k1 + kd1 + 1 = 1, ..., 2*kd1+1 and j2 = k2 + kd2 + 1 =
 ! 1, ..., 2*kd2+1.  The chord of row j2 is the range j1lo(j2), j1hi(j2)
@@ -155,7 +156,7 @@ subroutine hk_psi_zf_lots(mtxd, isort, kgv, n3, kd1, kd2, nthr, lot,     &
         write(6,'("   STOPPED in hk_psi_zf_lots:  more than mxdlot = ",  &
            &  i8," lots")') mxdlot
 
-        stop
+        stop 67
 
       endif
       lotj1(nlot) = j

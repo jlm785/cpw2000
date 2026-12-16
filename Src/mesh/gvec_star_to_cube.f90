@@ -15,7 +15,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         April 22, 1999, 10 March 2026.
+!>  \date         April 22, 1999, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine gvec_star_to_cube(den, nsave, chdsave,                        &
@@ -27,6 +27,7 @@ subroutine gvec_star_to_cube(den, nsave, chdsave,                        &
 ! modified October 21, 2015, f90. JLM
 ! Modified, 12 August 2019, dimension of den, documentation. JLM
 ! Name of subroutine, indentation. 10 March 2026. JLM
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -72,7 +73,10 @@ subroutine gvec_star_to_cube(den, nsave, chdsave,                        &
 
 ! paranoid check, stops complaint about unused ng...
 
-  if(ng > mxdgve) stop
+  if(ng > mxdgve) then
+    write(6,*) '   STOPPED in gvec_star_to_cube:  ng > mxdgve'
+    stop 97
+  endif
 
   do k3 = -nsave(3),nsave(3)
   do k2 = -nsave(2),nsave(2)

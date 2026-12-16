@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      4.94
-!>  \date         8 February 1990, 26 September 2015, 8 December 2026.
+!>  \date         8 February 1990, 26 September 2015, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine hamilt_kb(mtxd, hdiag, isort, qmod,                           &
@@ -35,6 +35,7 @@ subroutine hamilt_kb(mtxd, hdiag, isort, qmod,                           &
 ! Modified, documentation, January 2020. JLM
 ! Modified, indentation, 12 March 2024. JLM
 ! 5 point interpolation of the tables (table_interp_5). 8 December 2026. JLM+claude
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -110,7 +111,10 @@ subroutine hamilt_kb(mtxd, hdiag, isort, qmod,                           &
 
 ! paranoid check, stops complaint about unused ng...
 
-  if(ng > mxdgve) stop
+  if(ng > mxdgve) then
+    write(6,*) '   STOPPED in hamilt_kb:  ng > mxdgve'
+    stop 47
+  endif
 
   call adot_to_bdot(adot, vcell, bdot)
   fac = UM / sqrt(vcell)

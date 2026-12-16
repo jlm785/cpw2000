@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         12 May 2026, 6 December 2026.
+!>  \date         12 May 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine cpw_scf_loop_psi(iprglob, iter, minifail,                     &
@@ -36,6 +36,7 @@ subroutine cpw_scf_loop_psi(iprglob, iter, minifail,                     &
 ! ipr set for the atomic orbital diagonalization (was undefined at the first k-point). 31 October 2026. JLM+claude
 ! the requested number of states is always pwexp_%nbandin (nband was the previous result, could only increase). 5 December 2026. JLM+claude
 ! recip_%ng_wf instead of recip_%ng (with MeshCutoff the xc sphere) for the k+G sort in h_kb_dia_all. 6 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   use cpw_variables
@@ -233,7 +234,7 @@ subroutine cpw_scf_loop_psi(iprglob, iter, minifail,                     &
         write(6,'("   Stopped in cpw_scf_loop_psi:  cycle is diverging", &
            &    " negative number of accuracy digits",i5)') ifail
 
-        stop
+        stop 19
 
       endif
 
@@ -276,7 +277,7 @@ subroutine cpw_scf_loop_psi(iprglob, iter, minifail,                     &
       write(6,'("     STOPPED in scf_kb_loop_psi_c16:   unknown type",   &
          &      " of basis   ",a2)') flgaopw
 
-      stop
+      stop 20
 
     endif
 

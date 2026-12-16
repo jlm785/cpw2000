@@ -21,7 +21,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         1980s, 7 December 2026.
+!>  \date         1980s, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine read_pseudo(ipr, author,                                      &
@@ -53,6 +53,7 @@ subroutine read_pseudo(ipr, author,                                      &
 ! Stops if the unit for the pseudopotential is already in use. 11 November 2026. JLM+claude
 ! iecut, suggested cutoffs ecb=, ecp=, ect= in the title. 27 November 2026. JLM+claude WARNING NEW API
 ! Warning for meta-GGA with tau from psi and a file without core tau. 7 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -180,7 +181,7 @@ subroutine read_pseudo(ipr, author,                                      &
          &      " is already in use")') it, nameat(nt)
       write(6,*) '   change TapeToReadPseudo in cpw.in'
 
-      stop
+      stop 52
 
     endif
 
@@ -200,7 +201,7 @@ subroutine read_pseudo(ipr, author,                                      &
       write(6,*) ' STOPPED in read_pseudo'
       write(6,*) ' incorrect pseudopotential file'
 
-      stop
+      stop 53
 
     endif
 
@@ -212,7 +213,7 @@ subroutine read_pseudo(ipr, author,                                      &
       write(6,*) ' STOPPED in read_pseudo'
       write(6,*) ' incorrect pseudopotential file'
 
-      stop
+      stop 54
 
     endif
 
@@ -240,7 +241,7 @@ subroutine read_pseudo(ipr, author,                                      &
       write(6,'("  Stopped in read_pseudo  reading data for ",a2,        &
       &      "  increase mxdlqp (potential) to ",i7)') nameat(nt),nql
 
-      stop
+      stop 55
 
     endif
 
@@ -278,7 +279,7 @@ subroutine read_pseudo(ipr, author,                                      &
       write(6,'("  stopped in read_pseudo  reading data for ",a2,        &
       &   "  program cannot accept more than 4 orbitals")') nameat(nt)
 
-      stop
+      stop 56
 
     endif
 
@@ -317,7 +318,7 @@ subroutine read_pseudo(ipr, author,                                      &
           &    a2,"  program does noes not accept l=",i4,                &
           &    " in potential")')  nameat(nt),lo(j,m)
 
-        stop
+        stop 57
 
       endif
       if(lo(j,m) < 0) then
@@ -325,7 +326,7 @@ subroutine read_pseudo(ipr, author,                                      &
           &    a2,"  program does noes not accept negative l in",        &
           &    " potential")') nameat(nt)
 
-        stop
+        stop 58
 
       endif
     enddo
@@ -484,7 +485,7 @@ subroutine read_pseudo(ipr, author,                                      &
         &    a2,"  increase mxdlqp (wavefunction) to ",i7)')             &
           nameat(nt), nqwf(nt)-1
 
-      stop
+      stop 59
 
     endif
     if(norbat(1,nt) > mxdlao) then
@@ -492,7 +493,7 @@ subroutine read_pseudo(ipr, author,                                      &
         &    a2,"  program does not accept ",i4,                         &
         &    " orbitals (max",i4,")")') nameat(nt),norbat(1,nt),mxdlao
 
-      stop
+      stop 60
 
     endif
 
@@ -510,7 +511,7 @@ subroutine read_pseudo(ipr, author,                                      &
             &    a2,i4,"  program does not accept ",i4,                      &
             &    " orbitals (max",i4,")")') nameat(nt), nb, norbat(nb,nt),mxdlao
 
-          stop
+          stop 61
 
         endif
 
@@ -533,7 +534,7 @@ subroutine read_pseudo(ipr, author,                                      &
             &    a2,"  program does noes not accept negative l in",        &
             &    " wavefunctions")') nameat(nt)
 
-          stop
+          stop 62
 
         endif
 

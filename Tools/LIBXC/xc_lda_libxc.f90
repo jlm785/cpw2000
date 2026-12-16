@@ -20,7 +20,7 @@
 !>
 !>  \author       Carlos Loia Reis, José Luís Martins
 !>  \version      5.13
-!>  \date         29 September 2022. 8 December 2026.
+!>  \date         29 September 2022. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 
@@ -31,6 +31,7 @@ subroutine xc_lda( author, rho, epsx, epsc, vx, vc )
 !  chrsameinfo, rho < EPS as in Src, PW92 is LDA_C_PW_MOD (13). 10 November 2026. JLM+claude
 !  CA=PZ is LDA_C_PZ_MOD (10), continuous at rs = 1, as in Src. 4 December 2026. JLM+claude
 !  author compared with == (in capitals, no leading blanks, as in Src), not chrsameinfo. 8 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   use xc_f03_lib_m
 
@@ -103,7 +104,7 @@ subroutine xc_lda( author, rho, epsx, epsc, vx, vc )
       write(6,'("  STOPPED  in xc_lda (libxc):   unknown correlation")')
       write(6,*) '     ',author
 
-      stop
+      stop 120
 
     endif
 

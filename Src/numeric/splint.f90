@@ -23,13 +23,14 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         9 May 2018.
+!>  \date         9 May 2018, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine splint (x, y, ypp, n, xi, yi, ypi, yppi, ni, kerr)
 
 ! Written 9 May 2018.
 ! Indentation. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -161,7 +162,7 @@ subroutine splint (x, y, ypp, n, xi, yi, ypi, yppi, ni, kerr)
       h  = x(i+1) - x(i)
       if(h == ZERO) then
         write(iowrite,*) '  in splint   identical abscissas'
-        stop
+        stop 23
       endif
       h2 = h*h
       xr = (x(i+1)-xx)/h

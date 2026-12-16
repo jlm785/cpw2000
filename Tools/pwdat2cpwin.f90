@@ -166,7 +166,7 @@ end program pwdat2cpwin
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         2 May 2014, January 2020.
+!>  \date         2 May 2014, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine size_mxdtyp_mxdatm(filename, iopw, mxdtyp, mxdatm)
@@ -175,6 +175,7 @@ subroutine size_mxdtyp_mxdatm(filename, iopw, mxdtyp, mxdatm)
 ! Modified, documentation, ioerr, January 2020. JLM
 ! Indentation. 28 September 2026. JLM+claude
 ! Moved from the library to Tools/pwdat2cpwin.f90. 18 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -210,7 +211,7 @@ subroutine size_mxdtyp_mxdatm(filename, iopw, mxdtyp, mxdatm)
     write(6,*) '  stopped in size_mxdtyp_mxdatm'
     write(6,*) '  Unable to open ',filename,' file'
 
-    stop
+    stop 111
 
   endif
 
@@ -254,7 +255,7 @@ end subroutine size_mxdtyp_mxdatm
 !>
 !>  \author       Sverre Froyen, José Luís Martins, Carlos Loia Reis
 !>  \version      5.13
-!>  \date         15 October 1993, 8 December 2016.
+!>  \date         15 October 1993, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine read_data(adot, ntype, natom, nameat, rat, atmass, alatt,     &
@@ -270,6 +271,7 @@ subroutine read_data(adot, ntype, natom, nameat, rat, atmass, alatt,     &
 ! Modified, documentation, August 2019. JLM
 ! Indentation. 28 September 2026. JLM+claude
 ! Moved from the library to Tools/pwdat2cpwin.f90. 18 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -408,7 +410,7 @@ subroutine read_data(adot, ntype, natom, nameat, rat, atmass, alatt,     &
     write(6,'("    STOPPED  in read_data:   ",                      &
         &        "  increase mxdtyp to ",i6)') ntype
 
-    stop
+    stop 112
 
   endif
 
@@ -421,7 +423,7 @@ subroutine read_data(adot, ntype, natom, nameat, rat, atmass, alatt,     &
       write(6,'("    STOPPED in read_data:   ",                     &
           &        "  increase mxdatm to ",i6)') natom(nt)
 
-      stop
+      stop 113
 
     endif
 

@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         1990. 5 December 2026.
+!>  \date         1990. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine ditsp_c16_loop(ipr, epspsi, wgt, epsa,                        &
@@ -40,6 +40,7 @@ subroutine ditsp_c16_loop(ipr, epspsi, wgt, epsa,                        &
 ! Modified, generalized Kohn-Sham meta-GGA, hk_psi_c16 replaced by hk_psi_driver_c16. 7 October 2026. claude
 ! Weighted errors (wgt, tighter convergence of occupied states). 24 October 2026. JLM+claude WARNING NEW API
 ! neig, mcref, xmax intent(inout), they are not always assigned. 5 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -464,7 +465,7 @@ subroutine ditsp_c16_loop(ipr, epspsi, wgt, epsa,                        &
       if(nn == 10*mxdbnd) then
         write(6,*) '  stopped in old 72 loop of ditspc_loop'
 
-        stop
+        stop 10
 
       endif
 

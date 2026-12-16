@@ -17,7 +17,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         26 may 99. 31 March 2026.
+!>  \date         26 may 99. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine move_restart_in(flgcal, io7, filename,                        &
@@ -34,6 +34,7 @@ subroutine move_restart_in(flgcal, io7, filename,                        &
 ! Modified, documentation, August 2019. JLM
 ! Filename, indentation, 31 March 2026. JLM
 ! Documentation, missing or incomplete argument description. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -104,7 +105,7 @@ subroutine move_restart_in(flgcal, io7, filename,                        &
     write(6,'("   STOPPED in restart_in:    old and new number",         &
           &   " of types of atoms are",2i7)') ntyold, ntype
 
-    stop
+    stop 72
 
   endif
 
@@ -116,7 +117,7 @@ subroutine move_restart_in(flgcal, io7, filename,                        &
             &   " the old and new number of atoms and symbols are",      &
             &   2i7,2x,a2,2x,a2)') nt, natold, natom(nt), namold, nameat(nt)
 
-      stop
+      stop 73
 
     endif
 
@@ -188,7 +189,7 @@ subroutine move_restart_in(flgcal, io7, filename,                        &
     write(6,'("   STOPPED in restart_in:  do not know how to",           &
           &   " restart.  flgcal = ",a6)') flgcal
 
-    stop
+    stop 74
 
   endif
 

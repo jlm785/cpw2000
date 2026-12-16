@@ -24,7 +24,7 @@
 !>
 !>  \author       David M. Wood, Jose Luis Martins
 !>  \version      5.13
-!>  \date         31 March 2026, 4 October 2026.
+!>  \date         31 March 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine eqst_read_data(iodata, ioreplay, filename, ftype, nstr,       &
@@ -35,6 +35,7 @@ subroutine eqst_read_data(iodata, ioreplay, filename, ftype, nstr,       &
 ! Prefix eqst_ for all subroutines and functions, split from eqst.f90. 3 October 2026. JLM+claude
 ! Reads from file opened by eqst_size_data instead of standard input. 3 October 2026. JLM+claude
 ! Optional number of formula units, nform. 4 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -110,7 +111,7 @@ subroutine eqst_read_data(iodata, ioreplay, filename, ftype, nstr,       &
     write(6,*) '  STOPPED in eqst_read_data:  nstr = ',nstr,' > mxdstr = ',mxdstr
     write(6,*)
 
-    stop
+    stop 37
 
   endif
   write(ioreplay,'(2x,i5,10x,"Number of structures")') nstr
@@ -131,7 +132,7 @@ subroutine eqst_read_data(iodata, ioreplay, filename, ftype, nstr,       &
       write(6,*) '  STOPPED in eqst_read_data:  npt = ',nptall(ns),' > mxdnpt = ',mxdnpt
       write(6,*)
 
-      stop
+      stop 38
 
     endif
     if(nptall(ns) < 4) then
@@ -139,7 +140,7 @@ subroutine eqst_read_data(iodata, ioreplay, filename, ftype, nstr,       &
       write(6,*) '  STOPPED in eqst_read_data:  npt = ',nptall(ns),' < 4 '
       write(6,*)
 
-      stop
+      stop 39
 
     endif
     write(ioreplay,'(2x,i5,10x,"Number of points for structure",i5)') nptall(ns), ns
@@ -162,7 +163,7 @@ subroutine eqst_read_data(iodata, ioreplay, filename, ftype, nstr,       &
       write(6,*) '  from line: ',trim(fline)
       write(6,*)
 
-      stop
+      stop 40
 
     endif
 
@@ -195,7 +196,7 @@ subroutine eqst_read_data(iodata, ioreplay, filename, ftype, nstr,       &
       write(6,*) '  for structure ',ns
       write(6,*)
 
-      stop
+      stop 41
 
     endif
 

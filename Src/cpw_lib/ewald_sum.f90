@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins,Sverre Froyen
 !>  \version      5.11
-!>  \date         December 16 1987.  5 December 2024.
+!>  \date         December 16 1987.  15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine ewald_sum(enerew, forcew, strew,                              &
@@ -31,6 +31,7 @@ subroutine ewald_sum(enerew, forcew, strew,                              &
 ! Modified documentation, January 2020. JLM
 ! Indentation, 5 June 2024. JLM
 ! Hack for zero charge artificial atoms.  5 December 2024. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -123,7 +124,7 @@ subroutine ewald_sum(enerew, forcew, strew,                              &
   if(vcell < SMALL) then
     write(6,'("    Stopped in ewald_sum   cell volume squared= ", e12.4)') vcell
 
-    stop
+    stop 27
 
   endif
 

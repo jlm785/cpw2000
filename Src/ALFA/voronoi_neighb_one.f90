@@ -17,11 +17,13 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.01
-!>  \date         12 october 2006, modernized 20 April 2021
+!>  \date         12 october 2006, modernized 20 April 2021, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine voronoi_neighb_one(nneigh, maxnb, rcar, rbs,                  &
     nneib, idneib, rneib, wneib)
+
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -136,7 +138,7 @@ subroutine voronoi_neighb_one(nneigh, maxnb, rcar, rbs,                  &
           write(6,*) '  STOPPED in cluster_neighbor'
           write(6,*) '  increase the value of maxnb'
 
-          stop
+          stop 76
 
         endif
 

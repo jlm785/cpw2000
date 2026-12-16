@@ -16,7 +16,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         February 29, 2020. 9 November 2026.
+!>  \date         February 29, 2020. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine kdotp_matrix_so_pert(mtxd, neig, psi, ei, rkpt, isort, nder,  &
@@ -33,6 +33,7 @@ subroutine kdotp_matrix_so_pert(mtxd, neig, psi, ei, rkpt, isort, nder,  &
 ! Generalized Kohn-Sham meta-GGA, vtau term in the derivatives. 8 October 2026. JLM+claude
 ! dvtaudk_psi*_c16 renamed dhtaudk_psi*_c16. 13 October 2026. JLM+claude
 ! nder (was 2) in psi_vnl_sp_psi_der, second derivative projectors are only calculated for nder = 2. 9 November 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -135,7 +136,7 @@ subroutine kdotp_matrix_so_pert(mtxd, neig, psi, ei, rkpt, isort, nder,  &
     write(6,*) '  Stopped in kdotp_matrix:  nder = ',nder
     write(6,*)
 
-    stop
+    stop 55
 
   elseif(nder == 0) then
     write(6,*)

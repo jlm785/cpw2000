@@ -25,6 +25,7 @@ subroutine xc_vtau_spin_min(vtau_sp, nsp, kmscr, vtsmin,                 &
     mxdscr, mxdnsp)
 
 ! Written 15 December 2026. claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 ! At each point the eigenvalues of the 2x2 matrix are
 ! vtau_0 +- sqrt(vtau_z**2 + vtau_x**2 + vtau_y**2).
@@ -66,7 +67,7 @@ subroutine xc_vtau_spin_min(vtau_sp, nsp, kmscr, vtsmin,                 &
        &      " (must be 1, 2 or 4)")') nsp
     write(6,*)
 
-    stop
+    stop 84
 
   endif
 
@@ -76,7 +77,7 @@ subroutine xc_vtau_spin_min(vtau_sp, nsp, kmscr, vtsmin,                 &
        &      " larger than mxdnsp = ",i5)') nsp, mxdnsp
     write(6,*)
 
-    stop
+    stop 85
 
   endif
 

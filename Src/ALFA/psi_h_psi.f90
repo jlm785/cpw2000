@@ -15,7 +15,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.12
-!>  \date         7 February 2014. 4 November 2025.
+!>  \date         7 February 2014. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine psi_h_psi(rkpt, neig, psi, mtxd, isort, ekpg,  nspin, nsp,    &
@@ -33,6 +33,7 @@ subroutine psi_h_psi(rkpt, neig, psi, mtxd, isort, ekpg,  nspin, nsp,    &
 ! Modified, qmod-->ekpg in hk_psi. 13 February 2021. JLM
 ! Modified, nanlspin, 30 November 2023. JLM
 ! Added spin polarization option, 4 November 2025. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -102,7 +103,7 @@ subroutine psi_h_psi(rkpt, neig, psi, mtxd, isort, ekpg,  nspin, nsp,    &
     write(6,*) '    STOPPED in psi_h_psi, nspin = ', nspin
     write(6,*)
 
-    STOP
+    STOP 35
 
   endif
 
@@ -111,7 +112,7 @@ subroutine psi_h_psi(rkpt, neig, psi, mtxd, isort, ekpg,  nspin, nsp,    &
     write(6,'("   STOPPED in psi_h_psi.  nsp = ",i8,                     &
            &  " is an incorrect value, should be 1,2,4")') nsp
 
-    stop
+    stop 36
 
   endif
 

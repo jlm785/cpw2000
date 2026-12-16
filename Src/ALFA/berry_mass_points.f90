@@ -16,10 +16,12 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.10
-!>  \date         20 December 2023.
+!>  \date         20 December 2023, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine berry_mass_directions(nlin, adot, npoint, xpoint)
+
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -61,7 +63,7 @@ subroutine berry_mass_directions(nlin, adot, npoint, xpoint)
     write(6,*) '   nlin does not make sense ',nlin
     write(6,*)
 
-    stop
+    stop 19
 
   endif
 

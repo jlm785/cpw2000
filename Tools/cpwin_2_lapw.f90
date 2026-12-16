@@ -22,7 +22,7 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         11 November 2026. 8 December 2026.
+!>  \date         11 November 2026. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 program cpwin_2_lapw
@@ -30,6 +30,7 @@ program cpwin_2_lapw
 ! Written 11 November 2026. claude
 ! New API of read_esdf_bz, stops for a non-diagonal kgrid_Monkhorst_Pack. 19 November 2026. JLM+claude
 ! XC.Authors without leading blanks and in capitals (xc_author_tau compares with ==). 8 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   use esdf
 
@@ -135,7 +136,7 @@ program cpwin_2_lapw
     write(6,*) '  STOPPED in cpwin_2_lapw:  file ',trim(fcpwin),' does not exist'
     write(6,*)
 
-    stop
+    stop 111
 
   endif
 
@@ -148,7 +149,7 @@ program cpwin_2_lapw
     write(6,*) '  from ',trim(fcpwin)
     write(6,*)
 
-    stop
+    stop 112
 
   endif
 
@@ -180,7 +181,7 @@ program cpwin_2_lapw
     write(6,*) '  from ',trim(fcpwin)
     write(6,*)
 
-    stop
+    stop 113
 
   endif
 
@@ -194,7 +195,7 @@ program cpwin_2_lapw
                  trim(fcpwin),' is not diagonal'
       write(6,*)
 
-      stop
+      stop 114
 
     endif
     nx = mpgrid(1,1)

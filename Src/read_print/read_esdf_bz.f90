@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         16 June 2017. 27 November 2026.
+!>  \date         16 June 2017. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine read_esdf_bz(ipr,                                             &
@@ -28,6 +28,7 @@ subroutine read_esdf_bz(ipr,                                             &
 ! Indentation, 28 September 2026. JLM
 ! Off-diagonal elements of kgrid_Monkhorst_Pack, mpgrid, mpshift. 19 November 2026. JLM+claude WARNING NEW API
 ! PWEnergyCutoff <= 0 announced as taken from the pseudopotentials. 27 November 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
 
@@ -152,7 +153,7 @@ subroutine read_esdf_bz(ipr,                                             &
       write(6,*) '  esdf_read_bz:  Wrong Number of Lines'
       write(6,*) '  in kgrid_Monkhorst_Pack!'
 
-      stop
+      stop 87
 
     endif
 
@@ -166,7 +167,7 @@ subroutine read_esdf_bz(ipr,                                             &
         write(6,*) '    Stopped in read_esdf_bz'
         write(6,*) '    error reading kgrid_Monkhorst_Pack'
 
-        stop
+        stop 88
 
       endif
 
@@ -210,7 +211,7 @@ subroutine read_esdf_bz(ipr,                                             &
         write(6,'(3i6)') (mpgrid(3,j),j=1,3)
         write(6,*)
 
-        stop
+        stop 89
 
       endif
 

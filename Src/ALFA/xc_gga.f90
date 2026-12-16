@@ -19,7 +19,7 @@
 !>
 !>  \author       L.C. Balbas, J.M. Soler, J.L. Martins and J.M. Pacheco
 !>  \version      5.13
-!>  \date         23 february 1999, 8 December 2026.
+!>  \date         23 february 1999, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_gga( author, rho, grho,                                    &
@@ -30,6 +30,7 @@ subroutine xc_gga( author, rho, grho,                                    &
 ! Modified, documentation, December 2019. JLM
 ! Modified, indentation, separated PBE from main code. 12 November 2025. JLM
 ! author compared with == (in capitals, no leading blanks), not chrsameinfo at each point. 8 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -80,7 +81,7 @@ subroutine xc_gga( author, rho, grho,                                    &
       write(6,'("   STOPPED in xc_gga:   unknown correlation")')
       write(6,*) '     ',author
 
-      stop
+      stop 79
 
     endif
 

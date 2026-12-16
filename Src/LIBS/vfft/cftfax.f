@@ -3,6 +3,7 @@ C
 C      WRITTEN JULY 24, 1992 BY NORMAN J. TROULLIER JR.
 C      COPYRIGHT NORMAN J. TROULLIER JR.
 C      DISTRIBUTION ONLY BY WRITTEN PERMISSION
+C      EXIT CODE IN STOP. 15 DECEMBER 2026. claude+JLM+Lukas Bauer
 C
        IMPLICIT NONE
 C
@@ -53,7 +54,10 @@ C
            IF (II4 .EQ. II(I)) GO TO 6
          ENDDO
          II4 = II4 - 1
-         IF (II4 .EQ. 1) STOP ' FACTORIZATION FAILED IN CFTFAX'
+         IF (II4 .EQ. 1) THEN
+           WRITE(6,*) ' FACTORIZATION FAILED IN CFTFAX'
+           STOP 106
+         ENDIF
          GOTO 5
     6    DO II5=I,8
            IF ((II3 / II(II5)) * II(II5) .EQ. II3) THEN
@@ -71,7 +75,8 @@ C
              GOTO 2
            ENDIF
          ENDDO
-         STOP ' FACTORIZATION FAILED IN CFTFAX'
+         WRITE(6,*) ' FACTORIZATION FAILED IN CFTFAX'
+         STOP 107
        ENDIF
  7     CONTINUE
        RETURN

@@ -18,7 +18,7 @@
 !>
 !>  \author       J.L. Martins
 !>  \version      5.13
-!>  \date         25 November 2025. 8 December 2026.
+!>  \date         25 November 2025. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_mgga( author, rho, grho, tau,                              &
@@ -29,6 +29,7 @@ subroutine xc_mgga( author, rho, grho, tau,                              &
 ! Written 21 November 2025 from xc_gga . jlm
 ! Added other functionals. Removed (for now) lap_rho. 25 November 2025. JLM
 ! author compared with == (in capitals, no leading blanks), not chrsameinfo at each point. 8 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -108,7 +109,7 @@ subroutine xc_mgga( author, rho, grho, tau,                              &
       write(6,'("   STOPPED in xc_gga:   unknown correlation")')
       write(6,*) '     ',author
 
-      stop
+      stop 81
 
     endif
 

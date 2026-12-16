@@ -7,6 +7,7 @@ subroutine pw_rho_v_in_crystal_sym(filename, io,                         &
 ! and returns the symmetry operations
 
 ! Written November 11 2022. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -58,7 +59,7 @@ subroutine pw_rho_v_in_crystal_sym(filename, io,                         &
       write(6,'("  STOPPED in pw_rho_v_in_crystal_sym")')
       write(6,'("  ntrans = ",i8)') ntrans
 
-      stop
+      stop 48
 
     endif
   else

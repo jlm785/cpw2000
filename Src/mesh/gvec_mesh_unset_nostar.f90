@@ -17,7 +17,7 @@
 !>
 !>  \author       José Luís Martins, claude
 !>  \version      5.13
-!>  \date         22 September 2026.
+!>  \date         22 September 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine gvec_mesh_unset_nostar(ipr, purpose, adot, deng,              &
@@ -27,6 +27,7 @@ subroutine gvec_mesh_unset_nostar(ipr, purpose, adot, deng,              &
 
 ! Written 19 August 2026. JLM
 ! Documentation, one argument per declaration. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -112,7 +113,7 @@ subroutine gvec_mesh_unset_nostar(ipr, purpose, adot, deng,              &
                (nsfft(i),i=1,3)
     write(6,*)
 
-    stop
+    stop 93
 
   endif
 
@@ -122,7 +123,7 @@ subroutine gvec_mesh_unset_nostar(ipr, purpose, adot, deng,              &
           & " is greater than mxdscr = ",i8)') mxdfft, mxdscr
     write(6,*) purpose
 
-    stop
+    stop 94
 
   endif
 

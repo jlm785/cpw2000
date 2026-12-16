@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins, Carlos Loia Reis
 !>  \version      5.13
-!>  \date         15 October 2020, 9 November 2026.
+!>  \date         15 October 2020, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine opt_rad_sub(ioreplay)
@@ -25,6 +25,7 @@ subroutine opt_rad_sub(ioreplay)
 ! based on optical subroutine by Carlos Loia Reis. July 2020
 ! Constants updated to CODATA 2022 (BOHR, TAUTOK). 3 October 2026. JLM+claude
 ! No estimate of B if xnp = 0 (gap not found). 9 November 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -405,7 +406,7 @@ subroutine opt_rad_sub(ioreplay)
 
     write(6,*) '  The system is not an insulator.  Rewrite the code for metals'
 
-    stop
+    stop 77
 
   endif
 

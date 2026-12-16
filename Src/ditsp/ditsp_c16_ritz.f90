@@ -15,7 +15,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         12 August 2015, 4 December 2026.
+!>  \date         12 August 2015, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine ditsp_c16_ritz(lsafe, ipr, ihkp, epsa, iseed, lnewanl,        &
@@ -36,6 +36,7 @@ subroutine ditsp_c16_ritz(lsafe, ipr, ihkp, epsa, iseed, lnewanl,        &
 ! Indentation. 28 September 2026. JLM+claude
 ! Modified, generalized Kohn-Sham meta-GGA, hk_psi_c16 replaced by hk_psi_driver_c16. 7 October 2026. claude
 ! ndeg is returned to ditsp_c16 (it was a local variable). 4 December 2026. JLM+claude WARNING NEW API
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -133,7 +134,7 @@ subroutine ditsp_c16_ritz(lsafe, ipr, ihkp, epsa, iseed, lnewanl,        &
     write(6,'("   stopped in ditspc_ritz,  change mxdsml to",       &
         &        " at least  ",i5)') nsize
 
-    stop
+    stop 11
 
   endif
 
@@ -152,7 +153,7 @@ subroutine ditsp_c16_ritz(lsafe, ipr, ihkp, epsa, iseed, lnewanl,        &
       write(6,'("   stopped in ditspc_ritz,  change mxdsml to",     &
           &          " at least  ",i5)') nsize
 
-      stop
+      stop 12
 
     endif
     do k=1,mtxd
@@ -183,7 +184,7 @@ subroutine ditsp_c16_ritz(lsafe, ipr, ihkp, epsa, iseed, lnewanl,        &
     write(6,'("   stopped in ditspc_ritz,  problems with",          &
         &        " Gram-Schmidt.  nsize =  ",i5)') nsize
 
-    stop
+    stop 13
 
   endif
 
@@ -213,7 +214,7 @@ subroutine ditsp_c16_ritz(lsafe, ipr, ihkp, epsa, iseed, lnewanl,        &
   call diag_c16(nsize, hamsm, eg, vsm, mxdsml, info)
 
 
-  if(info /= 0) stop
+  if(info /= 0) stop 14
 
 
   deallocate(hamsm)

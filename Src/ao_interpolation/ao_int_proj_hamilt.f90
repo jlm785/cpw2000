@@ -33,7 +33,7 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         20 October 2026.
+!>  \date         20 October 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine ao_int_proj_hamilt(ipr, xnmin, nbas, neig, ei, bmat,          &
@@ -41,6 +41,7 @@ subroutine ao_int_proj_hamilt(ipr, xnmin, nbas, neig, ei, bmat,          &
     mxdbas, mxdbnd)
 
 ! Written 20 October 2026. claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -196,7 +197,7 @@ subroutine ao_int_proj_hamilt(ipr, xnmin, nbas, neig, ei, bmat,          &
       write(6,*) '   STOPPED in ao_int_proj_hamilt: diagonalization of the overlap'
       write(6,*)
 
-      stop
+      stop 88
 
     endif
 

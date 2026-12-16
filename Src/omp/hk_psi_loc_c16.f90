@@ -17,7 +17,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.12
-!>  \date         February 18, 2014. 4 November 2025.
+!>  \date         February 18, 2014. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine hk_psi_loc_c16(mtxd, neig, psi, hpsi, ladd, nspin, nsp,       &
@@ -30,6 +30,7 @@ subroutine hk_psi_loc_c16(mtxd, neig, psi, hpsi, ladd, nspin, nsp,       &
 ! Modified 8 November 2015. Compatibility new libpw. JLM
 ! Modified, documentation, 26 January 2020. JLM
 ! Added spin polarization option, 4 November 2025. JLM
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -97,7 +98,10 @@ subroutine hk_psi_loc_c16(mtxd, neig, psi, hpsi, ladd, nspin, nsp,       &
 
 ! paranoid check, stops complaint about unused ng...
 
-  if(ng > mxdgve) stop
+  if(ng > mxdgve) then
+    write(6,*) '   STOPPED in hk_psi_loc_c16:  ng > mxdgve'
+    stop 36
+  endif
 
 ! checks input
 
@@ -106,7 +110,7 @@ subroutine hk_psi_loc_c16(mtxd, neig, psi, hpsi, ladd, nspin, nsp,       &
     write(6,*) '    STOPPED in hk_psi_loc_c16, nspin = ', nspin
     write(6,*)
 
-    STOP
+    STOP 37
 
   endif
 
@@ -120,7 +124,7 @@ subroutine hk_psi_loc_c16(mtxd, neig, psi, hpsi, ladd, nspin, nsp,       &
     write(6,'("   STOPPED in hk_psi_loc_c16.  mxdwrk = ",i8,             &
            &  " is greater than mxdscr = ",2i8)') mxdwrk, mxdscr, ng
 
-    stop
+    stop 38
 
   endif
 
@@ -129,7 +133,7 @@ subroutine hk_psi_loc_c16(mtxd, neig, psi, hpsi, ladd, nspin, nsp,       &
     write(6,'("   STOPPED in hk_psi_loc_c16.  nsp = ",i8,                &
            &  " is an incorrect value, should be 1,2,4")') nsp
 
-    stop
+    stop 39
 
   endif
 
@@ -187,7 +191,7 @@ subroutine hk_psi_loc_c16(mtxd, neig, psi, hpsi, ladd, nspin, nsp,       &
     write(6,*) ' You are probably using the dual approximation'
     write(6,*) ' with a k-point far away from the Brillouin zone'
 
-    stop
+    stop 40
 
   endif
 

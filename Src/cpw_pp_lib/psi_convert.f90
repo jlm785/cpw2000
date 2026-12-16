@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.12
-!>  \date         6 February 2014. 2 November 2025.
+!>  \date         6 February 2014. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine psi_convert(neig, nspin,                                      &
@@ -27,6 +27,7 @@ subroutine psi_convert(neig, nspin,                                      &
 ! Cleaned and bug mtxd0, 13 April 2019. JLM
 ! Documentation,February 2020. JLM
 ! Merged with spin-orbit version. 2 November 2025. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -76,7 +77,7 @@ subroutine psi_convert(neig, nspin,                                      &
     write(6,*) '    STOPPED in psi_convert, nspin = ', nspin
     write(6,*)
 
-    STOP
+    STOP 77
 
   endif
 

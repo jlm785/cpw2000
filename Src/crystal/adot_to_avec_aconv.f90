@@ -21,7 +21,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         April 2000, 4 June 2014.
+!>  \date         April 2000, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine adot_to_avec_aconv(adot, avec, bvec, aconv, avecnig)
@@ -30,6 +30,7 @@ subroutine adot_to_avec_aconv(adot, avec, bvec, aconv, avecnig)
 ! Modified, f90, metric_ident, 4 June 2014. JLM
 ! Modified, documentation, August 2019. JLM
 ! Indentation. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -96,7 +97,7 @@ subroutine adot_to_avec_aconv(adot, avec, bvec, aconv, avecnig)
     write(6,'("    STOPPED in adot_to_avec_sym.    Cell volume ",   &
         &      "squared= ",e12.4)') vcell
 
-    stop
+    stop 83
 
   endif
 

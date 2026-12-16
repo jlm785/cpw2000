@@ -22,7 +22,7 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         10 November 2026. 8 December 2026.
+!>  \date         10 November 2026. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine xc_mgga( author, rho, grho, tau,                              &
@@ -31,6 +31,7 @@ subroutine xc_mgga( author, rho, grho, tau,                              &
 
 ! Written 10 November 2026, same interface as xc_mgga in Src. claude
 ! author compared with == (in capitals, no leading blanks, as in Src), not chrsameinfo. 8 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 ! By default libxc enforces sigma <= 8 rho tau (Fermi hole curvature),
 ! which changes the results where tau < tau_W (alpha < 0).  This
@@ -139,7 +140,7 @@ subroutine xc_mgga( author, rho, grho, tau,                              &
       write(6,'("   STOPPED in xc_mgga (libxc):   unknown correlation")')
       write(6,*) '     ',author
 
-      stop
+      stop 122
 
     endif
 

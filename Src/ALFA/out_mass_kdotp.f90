@@ -17,7 +17,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         18 january 2022. 24 October 2026.
+!>  \date         18 january 2022. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine out_mass_kdotp(ioreplay,                                      &
@@ -45,6 +45,7 @@ subroutine out_mass_kdotp(ioreplay,                                      &
 ! esmear = 0 in h_kb_dia_all (no kinetic energy smearing in post-processing). 15 October 2026. JLM+claude
 ! Several atomic basis sets, n_bsets, jbset, mxdset. 16 October 2026. JLM+claude WARNING NEW API
 ! nocc = neigk, all states converged to epspsi (nocc now used in h_kb_dia_all). 24 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -323,7 +324,7 @@ subroutine out_mass_kdotp(ioreplay,                                      &
          &  i6," eigenvectors, ",i6," were requested")') neigk, nmodel+1
     write(6,*)
 
-    stop
+    stop 18
 
   endif
 

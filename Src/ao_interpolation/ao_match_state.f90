@@ -43,7 +43,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         29 October 2024, 19 October 2026.
+!>  \date         29 October 2024, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine ao_match_state(ipr, xmin, mtxd,                               &
@@ -56,6 +56,7 @@ subroutine ao_match_state(ipr, xmin, mtxd,                               &
 ! Constants updated to CODATA 2022 (HARTREE, EV replaced by HARTREE). 3 October 2026. JLM+claude
 ! Matching of degenerate levels, assignment that maximizes the overlap (num_assign_max),
 ! ei_match, ipr, xmin. 19 October 2026. JLM+claude WARNING NEW API
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -169,7 +170,7 @@ subroutine ao_match_state(ipr, xmin, mtxd,                               &
           &     " is greater than one: ",f14.8)') j, xsum
       write(6,*)
 
-      stop
+      stop 10
 
     endif
 

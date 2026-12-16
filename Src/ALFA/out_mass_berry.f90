@@ -45,6 +45,7 @@ subroutine out_mass_berry(ioreplay,                                      &
 ! esmear = 0 in h_kb_dia_all (no kinetic energy smearing in post-processing). 15 October 2026. JLM+claude
 ! Several atomic basis sets, n_bsets, jbset, mxdset. 16 October 2026. JLM+claude WARNING NEW API
 ! 1 + vtau positive definite with spin components (xc_vtau_spin_min). 15 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -389,7 +390,7 @@ subroutine out_mass_berry(ioreplay,                                      &
            &      "definite, smallest eigenvalue of vtau = ",f14.6)') vtsmin
         write(6,*)
 
-        stop
+        stop 99
 
       endif
 
@@ -416,7 +417,7 @@ subroutine out_mass_berry(ioreplay,                                      &
         write(6,*) '   Stopped in out_mass_berry.  Failed diagonalization'
         write(6,*) '   info = ',info
 
-        stop
+        stop 10
 
       endif
 
@@ -456,7 +457,7 @@ subroutine out_mass_berry(ioreplay,                                      &
 
       write(6,*) '   Stopped in out_mass_berry.  paranoid check!'
 
-      stop
+      stop 11
 
     endif
 

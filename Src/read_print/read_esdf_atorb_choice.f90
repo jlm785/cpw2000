@@ -23,13 +23,14 @@
 !>
 !>  \author       claude
 !>  \version      5.13
-!>  \date         18 October 2026.
+!>  \date         18 October 2026, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine read_esdf_atorb_choice(ipr, ntype, nameat, jbset,             &
     mxdtyp)
 
 ! Written 18 October 2026. claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   use esdf
 
@@ -77,7 +78,7 @@ subroutine read_esdf_atorb_choice(ipr, ntype, nameat, jbset,             &
         write(6,*) '    error reading ChoiceOfDefaultAtomicBasisSet,'
         write(6,*) '    line: ',trim(block_data(i))
 
-        stop
+        stop 86
 
       endif
 

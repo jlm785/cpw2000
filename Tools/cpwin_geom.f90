@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         22 April 2021, 28 October 2026.
+!>  \date         22 April 2021, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 program cpwin_geom
@@ -24,6 +24,7 @@ program cpwin_geom
 ! Added call to sym_space_group_name. 23 January 2022. JLM
 ! Interactive, analysis in voronoi_analysis. 28 October 2026. JLM+claude
 ! Choice of file (cpw.in, cpw.out, other). 28 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   use esdf
 
@@ -104,7 +105,7 @@ program cpwin_geom
     write(6,*) '  STOPPED in cpwin_geom:  file ',trim(fcpwin),' does not exist'
     write(6,*)
 
-    stop
+    stop 111
 
   endif
 

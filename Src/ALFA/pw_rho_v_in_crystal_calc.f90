@@ -42,7 +42,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         May 16, 2014, 8 December 2026.
+!>  \date         May 16, 2014, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine pw_rho_v_in_crystal_calc(io, fversion,                        &
@@ -73,6 +73,7 @@ subroutine pw_rho_v_in_crystal_calc(io, fversion,                        &
 ! mpgrid, mpshift, version 2026.2. 20 November 2026. JLM+claude WARNING NEW API
 ! version 2026.3, ecutxcmesh and atomic masses read but not returned. 27 November 2026. JLM+claude
 ! author without leading blanks and in capitals (old files), as the xc routines compare it with ==. 8 December 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -177,7 +178,7 @@ subroutine pw_rho_v_in_crystal_calc(io, fversion,                        &
       write(6,'("  STOPPED in in_v_rho")')
       write(6,'("  ntrans = ",i8)') ntrans
 
-      stop
+      stop 42
 
     endif
   endif
@@ -188,7 +189,7 @@ subroutine pw_rho_v_in_crystal_calc(io, fversion,                        &
     write(6,'("  ntype = ",i8," is greater than mxdtyp =",i8)')     &
          ntype,mxdtyp
 
-    stop
+    stop 43
 
   endif
 
@@ -197,7 +198,7 @@ subroutine pw_rho_v_in_crystal_calc(io, fversion,                        &
     write(6,'("  STOPPED in in_v_rho")')
     write(6,'("  ng = ",i8," is greater than mxdgve =",i8)') ng, mxdgve
 
-    stop
+    stop 44
 
   endif
 
@@ -206,7 +207,7 @@ subroutine pw_rho_v_in_crystal_calc(io, fversion,                        &
     write(6,'("  STOPPED in in_v_rho")')
     write(6,'("  ns = ",i8," is greater than mxdnst =",i8)') ns, mxdnst
 
-    stop
+    stop 45
 
   endif
 
@@ -216,7 +217,7 @@ subroutine pw_rho_v_in_crystal_calc(io, fversion,                        &
     write(6,'("  mxdl = ",i8," is greater than mxdlqp =",i8)')           &
          ns, mxdnst
 
-    stop
+    stop 46
 
   endif
 
@@ -228,7 +229,7 @@ subroutine pw_rho_v_in_crystal_calc(io, fversion,                        &
       write(6,'("  for atom type ",i4," natom = ",i8," is ",             &
         &   "greater than mxdatm =",i8)') i, natom(i), mxdatm
 
-      stop
+      stop 47
 
     endif
   enddo

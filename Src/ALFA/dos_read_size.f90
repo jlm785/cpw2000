@@ -20,6 +20,7 @@
 ! Modified 12 June 2014
 ! Modified, documentation, 19 September 2020. JLM
 ! Modified, new file format, 13 december 2020. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 ! copyright  J.L.Martins, INESC-MN.
 
 ! version 4.99 of cpw
@@ -54,7 +55,7 @@
   if(ios /= 0) then
     write(6,*) '  Stopped in dos_read_size: ', trim(filename), ' not found'
 
-    stop
+    stop 35
 
   endif
 

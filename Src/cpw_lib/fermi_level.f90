@@ -17,7 +17,7 @@
 !>
 !>  \author       Jose Luis Martins, Renata Wentzcovitch
 !>  \version      5.11
-!>  \date         June 16, 1987, 9 November 2026.
+!>  \date         June 16, 1987, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine fermi_level(el, ztot, teleck,                                 &
@@ -36,6 +36,7 @@ subroutine fermi_level(el, ztot, teleck,                                 &
 ! Constants updated to CODATA 2022 (HARTREE, EV replaced by HARTREE, TAUTOK). 3 October 2026. JLM+claude
 ! Bracketing when the Fermi level is in the lowest level (xl was undefined), jmin=0 and jmax=iel
 ! when all levels below/above are degenerate, zero temperature for a single level. 9 November 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -245,7 +246,7 @@ subroutine fermi_level(el, ztot, teleck,                                 &
       write(6,'("   could not bracket the Fermi level, not enough bands?",  &
           &     2f12.6)') fl, fh
 
-      stop
+      stop 28
 
     endif
 
@@ -317,7 +318,7 @@ subroutine fermi_level(el, ztot, teleck,                                 &
       write(6,*) '   *** STOPPED in fermi_level  '
       write(6,*) ' unable to find it....'
 
-      stop
+      stop 29
 
     endif
 

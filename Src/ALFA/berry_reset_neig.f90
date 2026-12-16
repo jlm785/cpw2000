@@ -17,11 +17,13 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.08
-!>  \date         24 October 2023.
+!>  \date         24 October 2023, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine berry_reset_neig(ipr, neig, neigin, neigtmp, ei,              &
              mxdbnd)
+
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -63,7 +65,7 @@ subroutine berry_reset_neig(ipr, neig, neigin, neigtmp, ei,              &
     write(6,*) '   neigin = ', neigin, '  neigtmp = ', neigtmp, '  mxdbnd = ', mxdbnd
     write(6,*)
 
-    stop
+    stop 22
 
   endif
 
@@ -75,7 +77,7 @@ subroutine berry_reset_neig(ipr, neig, neigin, neigtmp, ei,              &
         write(6,*) '   n = ', n, '  ei(n) = ', ei(n), '  ei(n-1) = ', ei(n-1)
         write(6,*)
 
-        stop
+        stop 23
 
       endif
     enddo

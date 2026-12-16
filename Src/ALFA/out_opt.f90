@@ -17,7 +17,7 @@
 !>
 !>  \author       Carlos Loia reis, Jose Luis Martins
 !>  \version      5.13
-!>  \date         7 June 2020. 19 November 2026.
+!>  \date         7 June 2020. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine out_opt(diag_type, lworkers,                                  &
@@ -45,6 +45,7 @@ subroutine out_opt(diag_type, lworkers,                                  &
 ! esmear = 0 in h_kb_dia_all (no kinetic energy smearing in post-processing). 15 October 2026. JLM+claude
 ! Several atomic basis sets, n_bsets, jbset, mxdset. 16 October 2026. JLM+claude WARNING NEW API
 ! kmat (identity) in int_pnt. 19 November 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -428,7 +429,7 @@ subroutine out_opt(diag_type, lworkers,                                  &
 
       if(nd > mxddim) then
         write(6,*) "no resize to new mtxd implemented. aborting"         !  should never occur, just paranoid
-        stop
+        stop 20
       endif
 
       lkpg = .FALSE.

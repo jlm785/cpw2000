@@ -17,7 +17,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.07
-!>  \date         13 September 2023.
+!>  \date         13 September 2023, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 
@@ -29,6 +29,7 @@ subroutine plot_z1d_choice_width(ioreplay, nwidth, width, lopt,          &
 
 
 ! Extracted from plot_rho_v_average. 13 September 2023. JLM
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -219,7 +220,7 @@ subroutine plot_z1d_choice_width(ioreplay, nwidth, width, lopt,          &
 
         write(6,*) "  STOP Invalid answer again."
 
-        stop
+        stop 29
 
       endif
 
@@ -245,7 +246,7 @@ subroutine plot_z1d_choice_width(ioreplay, nwidth, width, lopt,          &
       write(6,'("  Width ",i5," is ",f14.6)') k, width(k)
       write(6,'("  Should be positive and smaller than ",f14.6)') height
 
-      stop
+      stop 30
 
     endif
 

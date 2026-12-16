@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         June 6 1987. 3 October 2026.
+!>  \date         June 6 1987. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine print_eig_new(ipr, nspin, lrk, irk, labelk, nrka, rkpt,       &
@@ -35,6 +35,7 @@ subroutine print_eig_new(ipr, nspin, lrk, irk, labelk, nrka, rkpt,       &
 ! Placement of complex components. 10 December 2022. JLM
 ! Merged with/without spin-orbit versions. 21 September 2025. JLM
 ! Constants updated to CODATA 2022 (HARTREE, EV replaced by HARTREE, BOHR). 3 October 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
   implicit none
 
@@ -90,7 +91,7 @@ subroutine print_eig_new(ipr, nspin, lrk, irk, labelk, nrka, rkpt,       &
     write(6,*) '    STOPPED in print_eig_new, nspin = ', nspin
     write(6,*)
 
-    STOP
+    STOP 79
 
   endif
 

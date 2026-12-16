@@ -16,7 +16,7 @@
 !>
 !>  \author       José Luís Martins, Carlos Loia Reis
 !>  \version      5.13
-!>  \date         January 2008, 30 May 2019, 8 December 2026.
+!>  \date         January 2008, 30 May 2019, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atomic_orbital_c16(rkpt, mtxd, isort,                         &
@@ -40,6 +40,7 @@ subroutine atomic_orbital_c16(rkpt, mtxd, isort,                         &
 ! Several atomic basis sets, n_bsets, jbset, mxdset. 16 October 2026. JLM+claude
 ! Inversion symmetric combinations and icmplx removed. 23 October 2026. JLM+claude
 ! 5 point interpolation of the tables (table_interp_5). 8 December 2026. JLM+claude
+! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -122,7 +123,10 @@ subroutine atomic_orbital_c16(rkpt, mtxd, isort,                         &
 
 ! paranoid check, stops complaint about unused ng...
 
-  if(ng > mxdgve) stop
+  if(ng > mxdgve) then
+    write(6,*) '   STOPPED in atomic_orbital_c16:  ng > mxdgve'
+    stop 21
+  endif
 
   allocate(st(mxdatm))
 
@@ -158,7 +162,7 @@ subroutine atomic_orbital_c16(rkpt, mtxd, isort,                         &
     write(6,'("  atomic_orbital_c16:    increase mxdorb from ",i8,  &
         &            " to ",i8)')  mxdorb,nbaslcao
 
-    stop
+    stop 22
 
   endif
 
@@ -166,7 +170,7 @@ subroutine atomic_orbital_c16(rkpt, mtxd, isort,                         &
     write(6,'("  atomic_orbital_c16:    increase mxdlao from ",i8,  &
         &            " to ",i8)')  mxdlao,lmax
 
-    stop
+    stop 23
 
   endif
 

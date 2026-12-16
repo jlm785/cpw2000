@@ -16,7 +16,7 @@
 !>
 !>  \author       Ivo Souza, José Luís Martins
 !>  \version      5.13
-!>  \date         Before 1997, 15 January 1999.
+!>  \date         Before 1997, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine adot_to_avec(adot, avec, bvec)
@@ -25,6 +25,7 @@ subroutine adot_to_avec(adot, avec, bvec)
 ! Modified 15 January 1999. jlm
 ! Converted to f90. JLM
 ! Indentation. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -54,7 +55,7 @@ subroutine adot_to_avec(adot, avec, bvec)
     write(6,*) '   *** STOPPED in adot_to_avec'
     write(6,'("   avec(1,1) = ",e14.6)') avec(1,1)
 
-    stop
+    stop 80
 
   endif
 
@@ -69,7 +70,7 @@ subroutine adot_to_avec(adot, avec, bvec)
     write(6,*) '   *** STOPPED in adot_to_avec'
     write(6,'("   avec(2,2) = ",e14.6)') avec(2,2)
 
-    stop
+    stop 81
 
   endif
   avec(2,2) = sqrt(avec(2,2))
@@ -83,7 +84,7 @@ subroutine adot_to_avec(adot, avec, bvec)
     write(6,*) '   *** STOPPED in adot_to_avec'
     write(6,'("   avec(3,3) = ",e14.6)') avec(3,3)
 
-    stop
+    stop 82
 
   endif
   avec(3,3) = sqrt(avec(3,3))

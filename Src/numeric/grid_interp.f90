@@ -17,13 +17,14 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         23 April 2018.
+!>  \date         23 April 2018, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine grid_interp(xin, fin, nin, xgmin, xgmax, ng, fg, nordp1, dymax)
 
 ! Written 23 April 2018 by J. L. Martins
 ! Documentation, missing or incomplete argument description. 28 September 2026. JLM+claude
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -79,28 +80,28 @@ subroutine grid_interp(xin, fin, nin, xgmin, xgmax, ng, fg, nordp1, dymax)
   if(nin < 3) then
     write(iowrite,*) '  grid_interp,  nin = ', nin
 
-    stop
+    stop 11
 
   endif
 
   if(ng < 2) then
     write(iowrite,*) '  grid_interp,  ng = ', ng
 
-    stop
+    stop 12
 
   endif
 
   if(nordp1 < 2) then
     write(iowrite,*) '  grid_interp,  nordp1 = ', nordp1
 
-    stop
+    stop 13
 
   endif
 
   if(nordp1 > nin) then
     write(iowrite,*) '  grid_interp,  nordp1, nin = ', nordp1, nin
 
-    stop
+    stop 14
 
   endif
 
@@ -114,7 +115,7 @@ subroutine grid_interp(xin, fin, nin, xgmin, xgmax, ng, fg, nordp1, dymax)
     if(xin(i+1) < xin(i) + xdif) then
       write(iowrite,*) '  grid_interp,  i,xin(i+1),xin(i) = ', i,xin(i+1),xin(i)
 
-      stop
+      stop 15
 
     endif
   enddo
@@ -122,7 +123,7 @@ subroutine grid_interp(xin, fin, nin, xgmin, xgmax, ng, fg, nordp1, dymax)
   if(xgmax < xgmin) then
       write(iowrite,*) '  grid_interp,  xgmin,xgmax = ', xgmin,xgmax
 
-      stop
+      stop 16
 
   endif
 
@@ -130,7 +131,7 @@ subroutine grid_interp(xin, fin, nin, xgmin, xgmax, ng, fg, nordp1, dymax)
     write(iowrite,*) '  grid_interp,  extrapolation not allowed'
     write(iowrite,*) '  xin(1),xin(nin),xgmin,xgmax = ', xin(1),xin(nin),xgmin,xgmax
 
-    stop
+    stop 17
 
   endif
 

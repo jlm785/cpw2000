@@ -17,7 +17,7 @@
 !>
 !>  \author       Carlos Loia Reis, José Luís Martins
 !>  \version      5.13
-!>  \date         8 June 1987.  13 October 2026.
+!>  \date         8 June 1987. 13 October 2026. 15 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine v_hartree_xc(ipr, author, tblaha, lkincalc, adot, kmscr,      &
@@ -45,6 +45,7 @@ subroutine v_hartree_xc(ipr, author, tblaha, lkincalc, adot, kmscr,      &
 ! xc on the real space mesh of the potential (kmscr). dtau_dbdot. 1 October 2026. JLM+claude
 ! vtau for the generalized Kohn-Sham meta-GGA. 6 October 2026. JLM+claude
 ! dtau_dadot (d tau / d adot at fixed volume) instead of dtau_dbdot. 13 October 2026. JLM+claude   WARNING NEW API
+! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 
 
   implicit none
@@ -163,7 +164,7 @@ subroutine v_hartree_xc(ipr, author, tblaha, lkincalc, adot, kmscr,      &
        &      "  size_fft ",3i6,"  mxdfft, mxdscr ",2i10)')              &
          n1, n2, n3, id, nsfft(1), nsfft(2), nsfft(3), mxdfft, mxdscr
 
-    stop
+    stop 66
 
   endif
 
