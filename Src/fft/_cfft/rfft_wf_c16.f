@@ -11,18 +11,13 @@
 ! https://github.com/jlm785/cpw2000                          !
 !------------------------------------------------------------!
 
-!------------------------------------------------------------!
-! This file is distributed as part of the cpw2000 code and   !
-! under the terms of the GNU General Public License. See the !
-! file `LICENSE' in the root directory of the cpw2000        !
-! distribution, or http://www.gnu.org/copyleft/gpl.txt       !
-!                                                            !
-! The webpage of the cpw2000 code is not yet written         !
-!                                                            !
-! The cpw2000 code is hosted on GitHub:                      !
-!                                                            !
-! https://github.com/jlm785/cpw2000                          !
-!------------------------------------------------------------!
+!>  Real to complex 3D fast Fourier transform, calls the multiple FFT
+!>  interface cfft_mlt_c16, uses S. Goedecker's trick
+!>
+!>  \author       Jose Luis Martins
+!>  \version      5.13
+!>  \date         18 July 2002, 15 December 2026.
+!>  \copyright    GNU Public License v2
 
        SUBROUTINE RFFT_WF_C16(CHD,NN1,N1,N2,N3,KD1,KD2,KD3,MODE,
      1                        WRK,MXDWRK)
@@ -57,9 +52,6 @@ C      MODIFIED 6 MARCH 2006. JLM
 C      WORK ARRAY OF EACH THREAD ALLOCATED IN THE PARALLEL REGIONS,
 C      nvfortran LEAKS THE PRIVATE COPY. 13 DECEMBER 2026. JLM+claude
 C      EXIT CODE IN STOP. 15 DECEMBER 2026. claude+JLM+Lukas Bauer
-C      COPYRIGHT INESC-MN/JOSE LUIS MARTINS
-C
-C      VERSION 4.44
 C
        IMPLICIT NONE
 C

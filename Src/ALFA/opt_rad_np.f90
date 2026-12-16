@@ -13,15 +13,17 @@
 
 !>  Calculates the product np for semiconductors multiplied by exp(E_gap/k_B T)
 !>  Assumes chemical potential is not near the band edges
+!>
+!>  \author       Jose Luis Martins
+!>  \version      5.13
+!>  \date         16 October 2020, 15 December 2026.
+!>  \copyright    GNU Public License v2
 
 subroutine opt_rad_np(xnp, egap, tau, adot, evbmez, ehist, dhist, nhist)
 
 ! Written 16 October 2020. JLM
 ! lmetal and istart initialized (egap, xnp were undefined), dhist(istart), ivbm, icbm printed. 9 November 2026. JLM+claude
 ! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
-! copyright  Jose Luis Martins/INESC-MN
-
-! version 4.98
 
   implicit none
 

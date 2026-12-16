@@ -11,13 +11,25 @@
 ! https://github.com/jlm785/cpw2000                          !
 !------------------------------------------------------------!
 
+!>  Band interpolation with a non-orthogonal atomic orbital basis,
+!>  Fourier interpolation of the hamiltonian and overlap matrices
+!>
+!>  \author       Carlos Loia Reis
+!>  \version      5.13
+!>  \date         June 2014, 23 October 2026.
+!>  \copyright    GNU Public License v2
+
 module NonOrthoInterp
+
 ! Atomic sites (tau, isite) replace the Wigner-Seitz search size, new hsr.dat
-! content. 23 October 2026. JLM+claude
+!   content. 23 October 2026. JLM+claude
 ! Write and read on an open unit (file hsr2.dat with a header), FileInfo
-! removed. 23 October 2026. JLM+claude
+!   removed. 23 October 2026. JLM+claude
+
   use FourierInterpolation
+
   implicit none
+
   integer, parameter,private          :: REAL64 = selected_real_kind(12)
 
   type noiData_t

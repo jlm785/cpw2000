@@ -13,6 +13,11 @@
 
 !>  Reads the data in the band structure file  
 !>  and calculates required array sizes
+!>
+!>  \author       Jose Luis Martins
+!>  \version      5.13
+!>  \date         16 November 2013, 15 December 2026.
+!>  \copyright    GNU Public License v2
 
   subroutine dos_read_size(filename, io, nrk, mxdbnd, nx)
 
@@ -21,9 +26,6 @@
 ! Modified, documentation, 19 September 2020. JLM
 ! Modified, new file format, 13 december 2020. JLM
 ! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
-! copyright  J.L.Martins, INESC-MN.
-
-! version 4.99 of cpw
 
   implicit none
 

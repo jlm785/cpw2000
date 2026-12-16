@@ -11,10 +11,15 @@
 ! https://github.com/jlm785/cpw2000                          !
 !------------------------------------------------------------!
 
-! FoldLib. A set of subroutines used in folding/unfolding of k-points. 
+!>  FoldLib. A set of subroutines used in folding/unfolding of k-points.
+!>
+!>  \author       Carlos Loia Reis
+!>  \version      5.13
+!>  \date         July 2014
+!>  \copyright    GNU Public License v2
+
 ! ver 2.0. CLR, July 2014.
 ! Style modifications, July 15, 2014. JLM
-! copyright  Jose Luis Martins, Carlos Loia Reis /INESC-MN.
 
 subroutine Fold_GetPkn(Pkn, iMinv, idet, irk, kgv, isort, xvec, nkpt, nband, mtxd, ng, mxdgve, mxddim, mxdbnd)
 
