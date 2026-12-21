@@ -17,7 +17,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         May 12 1990, 8 December 2026.
+!>  \date         May 12 1990, 20 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine for_str_nl_kb(fnlkb, strnlkb,                                 &
@@ -37,6 +37,8 @@ subroutine for_str_nl_kb(fnlkb, strnlkb,                                 &
 ! Renamed occp to occ_x_wgk. 28 September 2026. JLM+claude
 ! vq, dvq zero beyond the interpolation table (were left from the previous l or G). 9 November 2026. JLM+claude
 ! 5 point interpolation of the tables (table_interp_5). 8 December 2026. JLM+claude
+! Projector channels 0:2*LMAX+1, channel l+LMAX+1 is the second projector of l. 20 December 2026. claude
+
 
 
   implicit none
@@ -66,8 +68,8 @@ subroutine for_str_nl_kb(fnlkb, strnlkb,                                 &
 
   integer, intent(in)                ::  nqnl(mxdtyp)                    !<  number of points for the non-local pseudopotential interpolation
   real(REAL64), intent(in)           ::  delqnl(mxdtyp)                  !<  step used in the interpolation
-  real(REAL64), intent(in)        ::  vkb(-2:mxdlqp,0:LMAX,-1:1,mxdtyp)  !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. normalized to vcell, hartree
-  integer, intent(in)                ::  nkb(0:LMAX,-1:1,mxdtyp)         !<  KB pseudo.  normalization for atom k, ang. mom. l
+  real(REAL64), intent(in)        ::  vkb(-2:mxdlqp,0:2*LMAX+1,-1:1,mxdtyp)  !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. normalized to vcell, hartree
+  integer, intent(in)                ::  nkb(0:2*LMAX+1,-1:1,mxdtyp)         !<  KB pseudo.  normalization for atom k, ang. mom. l
 
   integer, intent(in)                ::  ntype                           !<  number of types of atoms
   integer, intent(in)                ::  natom(mxdtyp)                   !<  number of atoms of type i
@@ -129,7 +131,8 @@ subroutine for_str_nl_kb(fnlkb, strnlkb,                                 &
 
 ! counters
 
-  integer       ::  i, j, k, l, m, kk, kl, n, j5
+  integer       ::  i, j, k, l, m, kk, kl, n, j5, ich
+
 
 
 ! initialize fnlkb and strnlkb
@@ -155,12 +158,16 @@ subroutine for_str_nl_kb(fnlkb, strnlkb,                                 &
 ! finds real l maximum and allocates arrays
 
   lmx = 0
+  lsize = 0
   do k = 1,ntype
-    do l = 0,LMAX
-      if(nkb(l,0,k) /= 0 .and. l > lmx) lmx = l
+    nanl = 0
+    do ich = 0,2*LMAX+1
+      l = mod(ich,LMAX+1)
+      if(nkb(ich,0,k) /= 0 .and. l > lmx) lmx = l
+      if(nkb(ich,0,k) /= 0) nanl = nanl + 2*l+1
     enddo
+    lsize = max(lsize,nanl)
   enddo
-  lsize = (lmx+1)*(lmx+1)
 
   allocate(anl(10,lsize,mtxd))
   allocate(dhd(10,lsize,neig))
@@ -174,8 +181,9 @@ subroutine for_str_nl_kb(fnlkb, strnlkb,                                 &
   do k = 1,ntype
 
     nanl = 0
-    do l = 0,lmx
-      if(nkb(l,0,k) /= 0) nanl = nanl + 2*l+1
+    do ich = 0,2*LMAX+1
+      l = mod(ich,LMAX+1)
+      if(nkb(ich,0,k) /= 0) nanl = nanl + 2*l+1
     enddo
 
     do kk = 1,natom(k)
@@ -268,7 +276,7 @@ subroutine for_str_nl_kb(fnlkb, strnlkb,                                 &
           do kl = 1,6
             dqi(kl) = ZERO
           enddo
-          do lm = 1,lsize
+          do lm = 1,(lmx+1)*(lmx+1)
             flm(lm) = ZERO
             do kl = 1,6
               dflm(kl,lm) = ZERO
@@ -294,9 +302,10 @@ subroutine for_str_nl_kb(fnlkb, strnlkb,                                 &
         st = exp(2*PI*C_I * fi)
 
         ind = 0
-        do l = 0,lmx
+        do ich = 0,2*LMAX+1
+          l = mod(ich,LMAX+1)
 
-          if(nkb(l,0,k) /= 0) then
+          if(nkb(ich,0,k) /= 0) then
             xni = qi/delqnl(k)
             ni  = nint(xni)
             if(ni < 0) ni = 0
@@ -307,7 +316,7 @@ subroutine for_str_nl_kb(fnlkb, strnlkb,                                 &
             if(ni < nqnl(k)-2) then
               xi  = xni - ni*UM
               do j5 = -2,2
-                f5(j5) = vkb(abs(ni+j5),l,0,k)
+                f5(j5) = vkb(abs(ni+j5),ich,0,k)
               enddo
               call table_interp_5(f5, xi, vint, dvintdxi, d2fdum)
 
@@ -323,7 +332,7 @@ subroutine for_str_nl_kb(fnlkb, strnlkb,                                 &
             do lm = lmmin,lmmax
               ind = ind + 1
               anl(1,ind,i) = st*flm(lm)*vq
-              xnlkb(ind) = nkb(l,0,k)*UM
+              xnlkb(ind) = nkb(ich,0,k)*UM
 
 !             forces
 

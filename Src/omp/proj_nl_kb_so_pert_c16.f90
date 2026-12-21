@@ -22,7 +22,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.1.3
-!>  \date         January 2020, 15 December 2026.
+!>  \date         January 2020, 21 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
@@ -43,6 +43,9 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
 ! parallel and do in separate directives, with "parallel do default(private)" flang-new 18
 !   only makes the loop indices private. 14 December 2026. JLM+claude
 ! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
+
+! Projector channels 0:2*LMAX+1 (channel l+LMAX+1 is the second projector of l), paranoid check
+!   that s projectors have no j = l-1/2 part. 21 December 2026. JLM+claude
 
   implicit none
 
@@ -71,8 +74,8 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
   real(REAL64), intent(in)           ::  adot(3,3)                       !<  metric in real space
   integer, intent(in)                ::  nqnl(mxdtyp)                    !<  number of points for pseudo interpolation for atom k
   real(REAL64), intent(in)           ::  delqnl(mxdtyp)                  !<  step used in the pseudo interpolation for atom k
-  real(REAL64), intent(in)        ::  vkb(-2:mxdlqp,0:LMAX,-1:1,mxdtyp)  !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. NOT normalized to vcell, hartree
-  integer, intent(in)                ::  nkb(0:LMAX,-1:1,mxdtyp)         !<  KB pseudo.  normalization for atom k, ang. mom. l
+  real(REAL64), intent(in)           ::  vkb(-2:mxdlqp,0:2*LMAX+1,-1:1,mxdtyp)  !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. NOT normalized to vcell, hartree
+  integer, intent(in)                ::  nkb(0:2*LMAX+1,-1:1,mxdtyp)     !<  KB pseudo.  normalization for atom k, ang. mom. l
 
 ! output
 
@@ -95,12 +98,14 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
   integer, allocatable          ::  kk_ind(:)                            !  index of atom of type k
   integer, allocatable          ::  l_ind(:)                             !  quantum number l
   integer, allocatable          ::  m_ind(:)                             !  quantum number m
+  integer, allocatable          ::  ich_ind(:)                           !  index of channel
 
   integer, allocatable          ::  k_ind_so(:)                          !  index of atom type
   integer, allocatable          ::  kk_ind_so(:)                         !  index of atom of type k
   integer, allocatable          ::  l_ind_so(:)                          !  quantum number l
   integer, allocatable          ::  j_ind_so(:)                          !  2* quantum number j
   integer, allocatable          ::  mj_ind_so(:)                         !  2* quantum number m_j
+  integer, allocatable          ::  ich_ind_so(:)                        !  index of channel
 
 ! local variables
 
@@ -125,6 +130,8 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
 
   integer         ::  lmx, ifail
 
+  integer         ::  ich
+
 ! constants
 
   real(REAL64), parameter    :: ZERO = 0.0_REAL64, UM = 1.0_REAL64
@@ -146,12 +153,25 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
     stop 62
   endif
 
+! paranoid check: s projectors (channels 0 and LMAX+1) have no j = l-1/2 part
+
+  do k = 1,ntype
+    if(nkb(0,-1,k) /= 0 .or. nkb(LMAX+1,-1,k) /= 0) then
+      write(6,'("  STOPPED in proj_nl_kb_so_pert_c16:  s projector",           &
+         &  " with j = l-1/2")')
+
+      stop 66
+
+    endif
+  enddo
+
   allocate(st(mxdatm,mxdtyp))
-  allocate(vqil(0:LMAX,-LMAX:LMAX,mxdtyp))
+  allocate(vqil(0:2*LMAX+1,-LMAX:LMAX,mxdtyp))
 
   allocate(k_ind(nanl), kk_ind(nanl), l_ind(nanl), m_ind(nanl))
   allocate(k_ind_so(nanlso), kk_ind_so(nanlso), l_ind_so(nanlso))
   allocate(j_ind_so(nanlso), mj_ind_so(nanlso))
+  allocate(ich_ind(nanl), ich_ind_so(nanlso))
 
 ! cell stuff
 
@@ -164,8 +184,9 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
   ind = 0
   lmx = 0
   do k = 1,ntype
-    do l = 0,LMAX
-      if(nkb(l,0,k) /= 0) then
+    do ich = 0,2*LMAX+1
+      l = mod(ich,LMAX+1)
+      if(nkb(ich,0,k) /= 0) then
         ind = ind + (2*l+1)*natom(k)
         lmx = max(lmx,l)
       endif
@@ -190,14 +211,17 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
 
   ind = 0
   do k = 1,ntype
-    do l = 1,LMAX
-      if(nkb(l,-1,k) /= 0) then
+    do ich = 0,2*LMAX+1
+      l = mod(ich,LMAX+1)
+      if(l < 1) cycle
+      if(nkb(ich,-1,k) /= 0) then
         ind = ind + (2*l)*natom(k)
         lmx = max(lmx,l)
       endif
     enddo
-    do l = 0,LMAX
-      if(nkb(l,1,k) /= 0) then
+    do ich = 0,2*LMAX+1
+      l = mod(ich,LMAX+1)
+      if(nkb(ich,1,k) /= 0) then
         ind = ind + (2*l+2)*natom(k)
         lmx = max(lmx,l)
       endif
@@ -217,8 +241,9 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
 
   ind = 0
   do k = 1,ntype
-    do l = 0,lmx
-      if(nkb(l,0,k) /= 0) then
+    do ich = 0,2*LMAX+1
+      l = mod(ich,LMAX+1)
+      if(nkb(ich,0,k) /= 0) then
 
         do m = -l,l
           do kk = 1,natom(k)
@@ -227,6 +252,7 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
             kk_ind(ind) = kk
             l_ind(ind) = l
             m_ind(ind) = m
+            ich_ind(ind) = ich
           enddo
         enddo
 
@@ -236,8 +262,9 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
 
   ind = 0
   do k = 1,ntype
-    do l = 0,lmx
-      if(nkb(l,1,k) /= 0) then
+    do ich = 0,2*LMAX+1
+      l = mod(ich,LMAX+1)
+      if(nkb(ich,1,k) /= 0) then
         do mj = -2*l-1,2*l+1,2
           do kk = 1,natom(k)
             ind = ind + 1
@@ -246,10 +273,11 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
             l_ind_so(ind) = l
             j_ind_so(ind) = 2*l+1
             mj_ind_so(ind) = mj
+            ich_ind_so(ind) = ich
           enddo
         enddo
       endif
-      if(nkb(l,-1,k) /= 0) then
+      if(nkb(ich,-1,k) /= 0) then
         if(l > 0) then
           do mj = -2*l+1,2*l-1,2
             do kk = 1,natom(k)
@@ -259,6 +287,7 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
               l_ind_so(ind) = l
               j_ind_so(ind) = 2*l-1
               mj_ind_so(ind) = mj
+              ich_ind_so(ind) = ich
             enddo
           enddo
         endif
@@ -283,10 +312,11 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
 
 !$omp  parallel default(private)                                         &
 !$omp& shared(kgv, bvec, bdot, ntype, natom, mtxd, rkpt, isort, rat)     &
-!$omp& shared(lmx, delqnl, nqnl, vkb, fac)                               &
+!$omp& shared(lmx, delqnl, nqnl, vkb, nkb, fac)                          &
 !$omp& shared(nanl, anlnoso, nanlso, anlsop, anlsom)                     &
 !$omp& shared(k_ind, kk_ind, l_ind, m_ind)                               &
 !$omp& shared(k_ind_so, kk_ind_so, l_ind_so, j_ind_so, mj_ind_so)        &
+!$omp& shared(ich_ind, ich_ind_so)                                       &
 !$omp& shared(cg)
 !$omp  do
   do i = 1,mtxd
@@ -321,7 +351,12 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
 
     do k = 1,ntype
 
-      do l = 0,lmx
+      do ich = 0,2*LMAX+1
+        l = mod(ich,LMAX+1)
+        if(l > lmx .or. all(nkb(ich,:,k) == 0)) then
+          vqil(ich,:,k) = C_ZERO
+          cycle
+        endif
 
         xni = qi/delqnl(k)
         ni  = nint(xni)
@@ -332,14 +367,14 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
           if(ni < nqnl(k)-2) then
             xi  = xni - UM*ni
             do j5 = -2,2
-              f5(j5) = vkb(abs(ni+j5),l,m,k)
+              f5(j5) = vkb(abs(ni+j5),ich,m,k)
             enddo
             call table_interp_5(f5, xi, vq(m), dfdum, d2fdum)
             vq(m) = fac * vq(m)
 
           endif
 
-          vqil(l,m,k) = vq(m)*C_I**l
+          vqil(ich,m,k) = vq(m)*C_I**l
 
         enddo
 
@@ -357,22 +392,23 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
       j = j_ind_so(ind)
       mj = mj_ind_so(ind)
       ms = j - 2*l
+      ich = ich_ind_so(ind)
 
       if( mj == -2*l-1 ) then
 
         anlsop(i,ind) = C_ZERO
-        anlsom(i,ind) = st(kk,k)*zylm(l,-l)*vqil(l,ms,k)
+        anlsom(i,ind) = st(kk,k)*zylm(l,-l)*vqil(ich,ms,k)
 
       elseif( mj == 2*l+1 ) then
 
-        anlsop(i,ind) = st(kk,k)*zylm(l, l)*vqil(l,ms,k)
+        anlsop(i,ind) = st(kk,k)*zylm(l, l)*vqil(ich,ms,k)
         anlsom(i,ind) = ZERO
 
 
       elseif( l > 0 ) then
 
-        anlsop(i,ind) =    st(kk,k)*zylm(l,(mj-1)/2)*vqil(l,ms,k)*cg(l, ms*mj)
-        anlsom(i,ind) = ms*st(kk,k)*vqil(l,ms,k)*zylm(l,(mj+1)/2)*cg(l,-ms*mj)
+        anlsop(i,ind) =    st(kk,k)*zylm(l,(mj-1)/2)*vqil(ich,ms,k)*cg(l, ms*mj)
+        anlsom(i,ind) = ms*st(kk,k)*vqil(ich,ms,k)*zylm(l,(mj+1)/2)*cg(l,-ms*mj)
 
       endif
 
@@ -386,8 +422,9 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
       kk = kk_ind(ind)
       l = l_ind(ind)
       m = m_ind(ind)
+      ich = ich_ind(ind)
 
-      anlnoso(i,ind) = st(kk,k)*zylm(l,m)*vqil(l,0,k)
+      anlnoso(i,ind) = st(kk,k)*zylm(l,m)*vqil(ich,0,k)
 
     enddo
 
@@ -399,22 +436,23 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
 
 
   do ind = 1,nanl
-    xnlkbnoso(ind) = UM*nkb(l_ind(ind),0,k_ind(ind))
+    xnlkbnoso(ind) = UM*nkb(ich_ind(ind),0,k_ind(ind))
   enddo
 
   do ind = 1,nanlso
     l = l_ind_so(ind)
     j = j_ind_so(ind)
     ms = j - 2*l
+    ich = ich_ind_so(ind)
     k = k_ind_so(ind)
-    xnlkbso(ind) = UM*nkb(l,ms,k)
+    xnlkbso(ind) = UM*nkb(ich,ms,k)
   enddo
 
   deallocate(st)
   deallocate(vqil)
 
-  deallocate(k_ind, kk_ind, l_ind, m_ind)
-  deallocate(k_ind_so, kk_ind_so, l_ind_so)
+  deallocate(k_ind, kk_ind, l_ind, ich_ind, m_ind)
+  deallocate(k_ind_so, kk_ind_so, l_ind_so, ich_ind_so)
   deallocate(j_ind_so, mj_ind_so)
 
   return

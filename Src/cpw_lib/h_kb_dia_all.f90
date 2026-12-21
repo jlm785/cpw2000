@@ -19,7 +19,7 @@
 !>
 !>  \author       Carlos Loia reis, Jose Luis Martins
 !>  \version      5.13
-!>  \date         May 2020. 15 December 2026.
+!>  \date         May 2020. 20 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine h_kb_dia_all(diag_type, emax, esmear, rkpt, neig, nocc,       &
@@ -51,6 +51,7 @@ subroutine h_kb_dia_all(diag_type, emax, esmear, rkpt, neig, nocc,       &
 ! ipr passed to h_kb_dia_ao (conditioning of the overlap). 31 October 2026. JLM+claude
 ! extra atomic orbital guess vectors, up to a gap of the atomic orbital spectrum, eiao of h_kb_dia_ao. 5 December 2026. JLM+claude
 ! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
+! nkb, vkb with 2*(LMAX+1) projector channels (0:2*LMAX+1, second projector of l in l+LMAX+1). 20 December 2026. claude
 
 ! The atomic orbital eigenvalues may come in a different order than the
 ! plane-wave ones, and a relevant state may be missing
@@ -64,6 +65,7 @@ subroutine h_kb_dia_all(diag_type, emax, esmear, rkpt, neig, nocc,       &
   implicit none
 
   integer, parameter          :: REAL64 = selected_real_kind(12)
+  integer, parameter          :: LMAX = 3                                !  hard coded max ang. mom.
 
 ! input
 
@@ -109,8 +111,8 @@ subroutine h_kb_dia_all(diag_type, emax, esmear, rkpt, neig, nocc,       &
 
   integer, intent(in)                ::  nqnl(mxdtyp)                    !<  number of points for the non-local pseudopotential interpolation
   real(REAL64), intent(in)           ::  delqnl(mxdtyp)                  !<  step used in the interpolation
-  real(REAL64), intent(in)           ::  vkb(-2:mxdlqp,0:3,-1:1,mxdtyp)  !<  (1/q**l) * kb nonlocal pseudo. for atom k, ang. mom. l. normalized to vcell, hartree
-  integer, intent(in)                ::  nkb(0:3,-1:1,mxdtyp)            !<   kb pseudo.  normalization for atom k, ang. mom. l
+  real(REAL64), intent(in)           ::  vkb(-2:mxdlqp,0:2*LMAX+1,-1:1,mxdtyp)  !<  (1/q**l) * kb nonlocal pseudo. for atom k, ang. mom. l. normalized to vcell, hartree
+  integer, intent(in)                ::  nkb(0:2*LMAX+1,-1:1,mxdtyp)     !<   kb pseudo.  normalization for atom k, ang. mom. l
 
   integer, intent(in)                ::  ntype                           !<  number of types of atoms
   integer, intent(in)                ::  natom(mxdtyp)                   !<  number of atoms of type i

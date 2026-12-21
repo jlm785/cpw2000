@@ -15,8 +15,8 @@
 !>   For the GLK interpolation
 !>
 !>  \author       Jose Luis Martins, Carlos Loia Reis
-!>  \version      5.13
-!>  \date         23 September 2020, 16 October 2026.
+!>  \version      5.14
+!>  \date         23 September 2020, 20 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine out_glk_prepare(diag_type, io66,                              &
@@ -41,10 +41,12 @@ subroutine out_glk_prepare(diag_type, io66,                              &
 ! Generalized Kohn-Sham meta-GGA, lgks, vtau, vtaumsh arguments. 7 October 2026. JLM+claude
 ! esmear = 0 in h_kb_dia_all (no kinetic energy smearing in post-processing). 15 October 2026. JLM+claude
 ! Several atomic basis sets, n_bsets, jbset, mxdset. 16 October 2026. JLM+claude WARNING NEW API
+! nkb, vkb with 2*(LMAX+1) projector channels (0:2*LMAX+1, second projector of l in l+LMAX+1). 20 December 2026. claude
 
   implicit none
 
   integer, parameter          :: REAL64 = selected_real_kind(12)
+  integer, parameter          :: LMAX = 3                                !  hard coded max ang. mom.
 
 ! input
 
@@ -98,8 +100,8 @@ subroutine out_glk_prepare(diag_type, io66,                              &
 
   integer, intent(in)                ::  nqnl(mxdtyp)                    !<  number of points for the non-local pseudopotential interpolation
   real(REAL64), intent(in)           ::  delqnl(mxdtyp)                  !<  step used in the interpolation
-  real(REAL64), intent(in)           ::  vkb(-2:mxdlqp,0:3,-1:1,mxdtyp)  !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. normalized to vcell, hartree
-  integer, intent(in)                ::  nkb(0:3,-1:1,mxdtyp)            !<   KB pseudo.  normalization for atom k, ang. mom. l
+  real(REAL64), intent(in)           ::  vkb(-2:mxdlqp,0:2*LMAX+1,-1:1,mxdtyp)  !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. normalized to vcell, hartree
+  integer, intent(in)                ::  nkb(0:2*LMAX+1,-1:1,mxdtyp)     !<  KB pseudo.  normalization for atom k, ang. mom. l
 
   real(REAL64), intent(in)           ::  vscr(mxdscr)                    !<  screened potential in the fft real space mesh and fft mesh size
   logical, intent(in)                ::  lgks                            !<  generalized Kohn-Sham meta-GGA (vtau term)

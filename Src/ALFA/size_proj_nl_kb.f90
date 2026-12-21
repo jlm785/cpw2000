@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.09
-!>  \date         December 20, 2013. 30 November 2023.
+!>  \date         December 20, 2013. 30 November 2023, 20 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine size_proj_nl_kb(ntype, natom, nkb, nanl, nanlso, nanlsp,      &
@@ -26,6 +26,7 @@ subroutine size_proj_nl_kb(ntype, natom, nkb, nanl, nanlso, nanlsp,      &
 ! modified February 10, 2014. jlm
 ! Modified, documentation, January 2020. JLM
 ! Added nanlspin, 30 November 2023.   NEW API   NEW API
+! Channels 0:2*LMAX+1 (second projector of l in channel l+LMAX+1). 20 December 2026. claude
 
   implicit none
 
@@ -39,7 +40,7 @@ subroutine size_proj_nl_kb(ntype, natom, nkb, nanl, nanlso, nanlsp,      &
   integer, intent(in)                ::  ntype                           !<  number of types of atoms
   integer, intent(in)                ::  natom(mxdtyp)                   !<  number of atoms of type i
 
-  integer, intent(in)                ::  nkb(0:LMAX,-1:1,mxdtyp)         !<  KB pseudo.  normalization for atom k, ang. mom. l
+  integer, intent(in)                ::  nkb(0:2*LMAX+1,-1:1,mxdtyp)     !<  KB pseudo.  normalization for atom k, ang. mom. l
 
 ! output
 
@@ -49,21 +50,26 @@ subroutine size_proj_nl_kb(ntype, natom, nkb, nanl, nanlso, nanlsp,      &
 
 ! counters
 
-  integer    ::  k, l, ic
+  integer    ::  k, l, ic, ich
 
   nanl = 0
   do k = 1,ntype
-    do l = 0,LMAX
-      if(nkb(l,0,k) /= 0) nanl = nanl + (2*l+1)*natom(k)
+    do ich = 0,2*LMAX+1
+      l = mod(ich,LMAX+1)
+      if(nkb(ich,0,k) /= 0) nanl = nanl + (2*l+1)*natom(k)
     enddo
   enddo
 
   nanlso = 0
   do k=1,ntype
-    if(nkb(0, 1,k) /= 0) nanlso = nanlso + 2*natom(k)
-    do l = 1,LMAX
-      if(nkb(l,-1,k) /= 0) nanlso = nanlso + (2*l)*natom(k)
-      if(nkb(l, 1,k) /= 0) nanlso = nanlso + (2*l+2)*natom(k)
+    do ich = 0,2*LMAX+1
+      l = mod(ich,LMAX+1)
+      if(l == 0) then
+        if(nkb(ich, 1,k) /= 0) nanlso = nanlso + 2*natom(k)
+      else
+        if(nkb(ich,-1,k) /= 0) nanlso = nanlso + (2*l)*natom(k)
+        if(nkb(ich, 1,k) /= 0) nanlso = nanlso + (2*l+2)*natom(k)
+      endif
     enddo
   enddo
 
@@ -71,21 +77,30 @@ subroutine size_proj_nl_kb(ntype, natom, nkb, nanl, nanlso, nanlsp,      &
   do k = 1,ntype
 
     ic = 0
-    if(nkb(0, 1,k) /= 0) ic = ic+1
-    do l = 1,LMAX
-      if(nkb(l,-1,k) /= 0) ic = ic+1
-      if(nkb(l, 1,k) /= 0) ic = ic+1
+    do ich = 0,2*LMAX+1
+      l = mod(ich,LMAX+1)
+      if(l == 0) then
+        if(nkb(ich, 1,k) /= 0) ic = ic+1
+      else
+        if(nkb(ich,-1,k) /= 0) ic = ic+1
+        if(nkb(ich, 1,k) /= 0) ic = ic+1
+      endif
     enddo
 
     if(ic == 0) then
-      do l = 0,LMAX
-        if(nkb(l,0,k) /= 0) nanlsp = nanlsp + 2*(2*l+1)*natom(k)
+      do ich = 0,2*LMAX+1
+        l = mod(ich,LMAX+1)
+        if(nkb(ich,0,k) /= 0) nanlsp = nanlsp + 2*(2*l+1)*natom(k)
       enddo
     else
-      if(nkb(0, 1,k) /= 0) nanlsp = nanlsp + 2*natom(k)
-      do l = 1,LMAX
-        if(nkb(l,-1,k) /= 0) nanlsp = nanlsp + (2*l)*natom(k)
-        if(nkb(l, 1,k) /= 0) nanlsp = nanlsp + (2*l+2)*natom(k)
+      do ich = 0,2*LMAX+1
+        l = mod(ich,LMAX+1)
+        if(l == 0) then
+          if(nkb(ich, 1,k) /= 0) nanlsp = nanlsp + 2*natom(k)
+        else
+          if(nkb(ich,-1,k) /= 0) nanlsp = nanlsp + (2*l)*natom(k)
+          if(nkb(ich, 1,k) /= 0) nanlsp = nanlsp + (2*l+2)*natom(k)
+        endif
       enddo
     endif
   enddo

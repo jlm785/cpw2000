@@ -23,7 +23,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.1.3
-!>  \date         3 December 2023, 15 December 2026.
+!>  \date         3 December 2023, 21 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
@@ -41,7 +41,8 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
 ! parallel and do in separate directives, with "parallel do default(private)" flang-new 18
 !   only makes the loop indices private. 14 December 2026. JLM+claude
 ! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
-
+! Projector channels 0:2*LMAX+1 (channel l+LMAX+1 is the second projector of l), paranoid check
+!   that s projectors have no j = l-1/2 part. 21 December 2026. JLM+claude
 
   implicit none
 
@@ -69,8 +70,8 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
   real(REAL64), intent(in)           ::  adot(3,3)                       !<  metric in real space
   integer, intent(in)                ::  nqnl(mxdtyp)                    !<  number of points for pseudo interpolation for atom k
   real(REAL64), intent(in)           ::  delqnl(mxdtyp)                  !<  step used in the pseudo interpolation for atom k
-  real(REAL64), intent(in)        ::  vkb(-2:mxdlqp,0:LMAX,-1:1,mxdtyp)  !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. NOT normalized to vcell, hartree
-  integer, intent(in)                ::  nkb(0:LMAX,-1:1,mxdtyp)         !<  KB pseudo.  normalization for atom k, ang. mom. l
+  real(REAL64), intent(in)           ::  vkb(-2:mxdlqp,0:2*LMAX+1,-1:1,mxdtyp)  !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. NOT normalized to vcell, hartree
+  integer, intent(in)                ::  nkb(0:2*LMAX+1,-1:1,mxdtyp)     !<  KB pseudo.  normalization for atom k, ang. mom. l
 
 ! output
 
@@ -92,6 +93,7 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
   integer, allocatable          ::  ms_ind(:)                            !  2*quantum number ms
   integer, allocatable          ::  j_ind(:)                             !  2* quantum number j
   integer, allocatable          ::  mj_ind(:)                            !  2* quantum number m_j
+  integer, allocatable          ::  ich_ind(:)                           !  index for channel
 
   logical, allocatable          ::  lso(:)                               !  indicates if the pseudopotential has relativistic components
 
@@ -118,6 +120,8 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
 
   integer         ::  lmx, ifail
 
+  integer         ::  ich
+
 ! constants
 
   real(REAL64), parameter    :: ZERO = 0.0_REAL64, UM = 1.0_REAL64
@@ -139,8 +143,20 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
     stop 55
   endif
 
+! paranoid check: s projectors (channels 0 and LMAX+1) have no j = l-1/2 part
+
+  do k = 1,ntype
+    if(nkb(0,-1,k) /= 0 .or. nkb(LMAX+1,-1,k) /= 0) then
+      write(6,'("  STOPPED in proj_nl_kb_so_c16:  s projector",           &
+         &  " with j = l-1/2")')
+
+      stop 58
+
+    endif
+  enddo
+
   allocate(st(mxdatm,mxdtyp))
-  allocate(vqil(0:LMAX,-LMAX:LMAX,mxdtyp))
+  allocate(vqil(0:2*LMAX+1,-LMAX:LMAX,mxdtyp))
 
   allocate(lso(mxdtyp))
 
@@ -158,18 +174,23 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
   do k = 1,ntype
 
     ic = 0
-    if(nkb(0, 1,k) /= 0) ic = ic+1
-    do l = 1,LMAX
-      if(nkb(l,-1,k) /= 0) ic = ic+1
-      if(nkb(l, 1,k) /= 0) ic = ic+1
+    do ich = 0,2*LMAX+1
+      l = mod(ich,LMAX+1)
+      if(l == 0) then
+        if(nkb(ich, 1,k) /= 0) ic = ic+1
+      else
+        if(nkb(ich,-1,k) /= 0) ic = ic+1
+        if(nkb(ich, 1,k) /= 0) ic = ic+1
+      endif
     enddo
 
     if(ic == 0) then
 
       lso(k) = .FALSE.
 
-      do l = 0,LMAX
-        if(nkb(l,0,k) /= 0) then
+      do ich = 0,2*LMAX+1
+        l = mod(ich,LMAX+1)
+        if(nkb(ich,0,k) /= 0) then
           nanlsp = nanlsp + 2*(2*l+1)*natom(k)
           lmx = max(lmx,l)
         endif
@@ -178,16 +199,20 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
     else
 
       lso(k) = .TRUE.
-      if(nkb(0, 1,k) /= 0) nanlsp = nanlsp + 2*natom(k)
 
-      do l = 1,LMAX
-        if(nkb(l,-1,k) /= 0) then
-          nanlsp = nanlsp + (2*l)*natom(k)
-          lmx = max(lmx,l)
-        endif
-        if(nkb(l, 1,k) /= 0) then
-          nanlsp = nanlsp + (2*l+2)*natom(k)
-          lmx = max(lmx,l)
+      do ich = 0,2*LMAX+1
+        l = mod(ich,LMAX+1)
+        if(l == 0) then
+          if(nkb(ich, 1,k) /= 0) nanlsp = nanlsp + 2*natom(k)
+        else
+          if(nkb(ich,-1,k) /= 0) then
+            nanlsp = nanlsp + (2*l)*natom(k)
+            lmx = max(lmx,l)
+          endif
+          if(nkb(ich, 1,k) /= 0) then
+            nanlsp = nanlsp + (2*l+2)*natom(k)
+            lmx = max(lmx,l)
+          endif
         endif
       enddo
 
@@ -212,7 +237,7 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
 
 ! fills indexation array
 
-  allocate(k_ind(nanlsp), kk_ind(nanlsp), l_ind(nanlsp))
+  allocate(k_ind(nanlsp), kk_ind(nanlsp), l_ind(nanlsp), ich_ind(nanlsp))
   allocate(m_ind(nanlsp), ms_ind(nanlsp))
   allocate(j_ind(nanlsp), mj_ind(nanlsp))
 
@@ -222,11 +247,13 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
   m_ind(:) = 0
   j_ind(:) = 0
   mj_ind(:) = 0
+  ich_ind(:) = 0
 
   ind = 0
   do k = 1,ntype
-    do l = 0,lmx
-      if(nkb(l,0,k) /= 0) then
+    do ich = 0,2*LMAX+1
+      l = mod(ich,LMAX+1)
+      if(nkb(ich,0,k) /= 0) then
 
         do m = -l,l
           do kk = 1,natom(k)
@@ -235,6 +262,7 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
             kk_ind(ind) = kk
             l_ind(ind) = l
             m_ind(ind) = m
+            ich_ind(ind) = ich
           enddo
         enddo
 
@@ -248,9 +276,10 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
 
     if(lso(k)) then
 
-      do l = 0,lmx
+      do ich = 0,2*LMAX+1
+        l = mod(ich,LMAX+1)
 
-        if(nkb(l,1,k) /= 0) then
+        if(nkb(ich,1,k) /= 0) then
           do mj = -2*l-1,2*l+1,2
             do kk = 1,natom(k)
               ind = ind + 1
@@ -259,11 +288,12 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
               l_ind(ind) = l
               j_ind(ind) = 2*l+1
               mj_ind(ind) = mj
+              ich_ind(ind) = ich
             enddo
           enddo
         endif
 
-        if(nkb(l,-1,k) /= 0) then
+        if(nkb(ich,-1,k) /= 0) then
           if(l > 0) then
             do mj = -2*l+1,2*l-1,2
               do kk = 1,natom(k)
@@ -273,6 +303,7 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
                 l_ind(ind) = l
                 j_ind(ind) = 2*l-1
                 mj_ind(ind) = mj
+                ich_ind(ind) = ich
               enddo
             enddo
           endif
@@ -282,8 +313,9 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
 
     else
 
-      do l = 0,lmx
-        if(nkb(l,0,k) /= 0) then
+      do ich = 0,2*LMAX+1
+        l = mod(ich,LMAX+1)
+        if(nkb(ich,0,k) /= 0) then
 
           do m = -l,l
             do kk = 1,natom(k)
@@ -294,6 +326,7 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
                 l_ind(ind) = l
                 m_ind(ind) = m
                 ms_ind(ind) = ms
+                ich_ind(ind) = ich
               enddo
             enddo
           enddo
@@ -322,9 +355,9 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
 
 !$omp  parallel default(private)                                         &
 !$omp& shared(kgv, bvec, bdot, ntype, natom, mtxd, rkpt, isort, rat)     &
-!$omp& shared(lmx, delqnl, nqnl, vkb, fac, lso)                          &
+!$omp& shared(lmx, delqnl, nqnl, vkb, nkb, fac, lso)                     &
 !$omp& shared(anlsp, nanlsp)                                             &
-!$omp& shared(k_ind, kk_ind, l_ind, m_ind, ms_ind)                       &
+!$omp& shared(k_ind, kk_ind, l_ind, m_ind, ms_ind, ich_ind)              &
 !$omp& shared(j_ind, mj_ind)                                             &
 !$omp& shared(cg)
 !$omp  do
@@ -360,7 +393,12 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
 
     do k = 1,ntype
 
-      do l = 0,lmx
+      do ich = 0,2*LMAX+1
+        l = mod(ich,LMAX+1)
+        if(l > lmx .or. all(nkb(ich,:,k) == 0)) then
+          vqil(ich,:,k) = C_ZERO
+          cycle
+        endif
 
         xni = qi/delqnl(k)
         ni  = nint(xni)
@@ -371,14 +409,14 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
           if(ni < nqnl(k)-2) then
             xi  = xni - UM*ni
             do j5 = -2,2
-              f5(j5) = vkb(abs(ni+j5),l,m,k)
+              f5(j5) = vkb(abs(ni+j5),ich,m,k)
             enddo
             call table_interp_5(f5, xi, vq(m), dfdum, d2fdum)
             vq(m) = fac * vq(m)
 
           endif
 
-          vqil(l,m,k) = vq(m)*C_I**l
+          vqil(ich,m,k) = vq(m)*C_I**l
 
         enddo
 
@@ -393,6 +431,7 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
       k = k_ind(ind)
       kk = kk_ind(ind)
       l = l_ind(ind)
+      ich = ich_ind(ind)
 
       if(lso(k)) then
 
@@ -405,18 +444,18 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
         if( mj == -2*l-1 ) then
 
           anlsp(2*i-1,ind) = C_ZERO
-          anlsp(2*i  ,ind) = st(kk,k)*zylm(l,-l)*vqil(l,ms,k)
+          anlsp(2*i  ,ind) = st(kk,k)*zylm(l,-l)*vqil(ich,ms,k)
 
         elseif( mj == 2*l+1 ) then
 
-          anlsp(2*i-1,ind) = st(kk,k)*zylm(l, l)*vqil(l,ms,k)
+          anlsp(2*i-1,ind) = st(kk,k)*zylm(l, l)*vqil(ich,ms,k)
           anlsp(2*i  ,ind) = C_ZERO
 
 
         elseif( l > 0 ) then
 
-          anlsp(2*i-1,ind) =    st(kk,k)*zylm(l,(mj-1)/2)*vqil(l,ms,k)*cg(l, ms*mj)
-          anlsp(2*i  ,ind) = ms*st(kk,k)*vqil(l,ms,k)*zylm(l,(mj+1)/2)*cg(l,-ms*mj)
+          anlsp(2*i-1,ind) =    st(kk,k)*zylm(l,(mj-1)/2)*vqil(ich,ms,k)*cg(l, ms*mj)
+          anlsp(2*i  ,ind) = ms*st(kk,k)*vqil(ich,ms,k)*zylm(l,(mj+1)/2)*cg(l,-ms*mj)
 
         endif
 
@@ -425,15 +464,16 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
 !       pseudopotential is non-relativistic
 
         l = l_ind(ind)
+        ich = ich_ind(ind)
         m = m_ind(ind)
         ms = ms_ind(ind)
 
         if(ms == 1) then
-          anlsp(2*i-1,ind) = st(kk,k)*zylm(l,m)*vqil(l,0,k)
+          anlsp(2*i-1,ind) = st(kk,k)*zylm(l,m)*vqil(ich,0,k)
           anlsp(2*i  ,ind) = C_ZERO
         else
           anlsp(2*i-1,ind) = C_ZERO
-          anlsp(2*i  ,ind) = st(kk,k)*zylm(l,m)*vqil(l,0,k)
+          anlsp(2*i  ,ind) = st(kk,k)*zylm(l,m)*vqil(ich,0,k)
         endif
 
       endif
@@ -448,12 +488,13 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
   do ind = 1,nanlsp
     k = k_ind(ind)
     l = l_ind(ind)
+    ich = ich_ind(ind)
     if(lso(k)) then
       j = j_ind(ind)
       ms = j - 2*l
-      xnlkbsp(ind) = UM*nkb(l,ms,k)
+      xnlkbsp(ind) = UM*nkb(ich,ms,k)
     else
-      xnlkbsp(ind) = UM*nkb(l,0,k)
+      xnlkbsp(ind) = UM*nkb(ich,0,k)
     endif
   enddo
 
@@ -462,7 +503,7 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
 
   deallocate(lso)
 
-  deallocate(k_ind, kk_ind, l_ind)
+  deallocate(k_ind, kk_ind, l_ind, ich_ind)
   deallocate(m_ind, ms_ind)
   deallocate(j_ind, mj_ind)
 

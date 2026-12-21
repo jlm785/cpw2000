@@ -21,8 +21,8 @@
 !>  returned as mpgrid = diag(nx,ny,nz), mpshift = (sx,sy,sz).
 !>
 !>  \author       Jose Luis Martins
-!>  \version      5.13
-!>  \date         May 16, 2014, 20 November 2026.
+!>  \version      5.14
+!>  \date         May 16, 2014, 20 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine pw_rho_v_in(filename, io, ipr,                                &
@@ -55,11 +55,13 @@ subroutine pw_rho_v_in(filename, io, ipr,                                &
 ! Logical assignments written as if statements. 12 October 2026. JLM+claude
 ! lnew replaced by fversion, version of the file format. 13 October 2026. JLM+claude
 ! mpgrid, mpshift (general Monkhorst-Pack mesh). 20 November 2026. JLM+claude WARNING NEW API
+! nkb, vkb with 2*(LMAX+1) projector channels (0:2*LMAX+1, second projector of l in l+LMAX+1). 20 December 2026. claude
 
 
   implicit none
 
   integer, parameter          :: REAL64 = selected_real_kind(12)
+  integer, parameter          :: LMAX = 3                                !  hard coded max ang. mom.
 
 ! input
 
@@ -133,8 +135,8 @@ subroutine pw_rho_v_in(filename, io, ipr,                                &
   real(REAL64), intent(out)          ::  ealraw                          !<  G=0 contrib. to the total energy. (non norm. to vcell,hartree)
   integer, intent(out)               ::  nqnl(mxdtyp)                    !<  number of points for pseudo interpolation for atom k
   real(REAL64), intent(out)          ::  delqnl(mxdtyp)                  !<  step used in the pseudo interpolation for atom k
-  real(REAL64), intent(out)       ::  vkbraw(-2:mxdlqp,0:3,-1:1,mxdtyp)  !<  (1/q**l) * kb nonlocal pseudo. for atom k, ang. mom. l. (non normalized to vcell, hartree)
-  integer, intent(out)               ::  nkb(0:3,-1:1,mxdtyp)            !<   kb pseudo.  normalization for atom k, ang. mom. l
+  real(REAL64), intent(out)          ::  vkbraw(-2:mxdlqp,0:2*LMAX+1,-1:1,mxdtyp)  !<  (1/q**l) * kb nonlocal pseudo. for atom k, ang. mom. l. (non normalized to vcell, hartree)
+  integer, intent(out)               ::  nkb(0:2*LMAX+1,-1:1,mxdtyp)     !<  KB pseudo.  normalization for atom k, ang. mom. l
   real(REAL64), intent(out)          ::  vloc(-1:mxdlqp,mxdtyp)          !<  local pseudopotential for atom k (hartree)
   real(REAL64), intent(out)          ::  dcor(-1:mxdlqp,mxdtyp)          !<  core charge density for atom k
   real(REAL64), intent(out)          ::  dval(-1:mxdlqp,mxdtyp)          !<  valence charge density for atom k

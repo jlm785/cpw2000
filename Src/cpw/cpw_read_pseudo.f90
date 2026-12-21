@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         19 November 2019. 27 November 2026.
+!>  \date         19 November 2019. 20 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine cpw_read_pseudo(iprglob, author,                              &
@@ -30,11 +30,14 @@ subroutine cpw_read_pseudo(iprglob, author,                              &
 ! new_atorb_ removed, atorb_ has several basis sets, jbset. 16 October 2026. JLM+claude
 ! atorb_%jbset allocated and read in cpw_read_data. 18 October 2026. JLM+claude
 ! pseudo_%iecut, suggested cutoffs. 27 November 2026. JLM+claude
+! nkb, vkbraw with 2*(LMAX+1) projector channels (0:2*LMAX+1, second projector of l in l+LMAX+1). 20 December 2026. claude
 
 
   use cpw_variables
 
   implicit none
+
+  integer, parameter          :: LMAX = 3                                !  hard coded max ang. mom.
 
   type(dims_t)                       ::  dims_                           !<  array dimensions
   type(crys_t)                       ::  crys_                           !<  crystal structure
@@ -69,14 +72,14 @@ subroutine cpw_read_pseudo(iprglob, author,                              &
   allocate(pseudo_%nqnl(dims_%mxdtyp))
   allocate(pseudo_%delqnl(dims_%mxdtyp))
   allocate(pseudo_%zv(dims_%mxdtyp))
-  allocate(pseudo_%nkb(0:3,-1:1,dims_%mxdtyp))
+  allocate(pseudo_%nkb(0:2*LMAX+1,-1:1,dims_%mxdtyp))
   allocate(pseudo_%vloc(-1:dims_%mxdlqp,dims_%mxdtyp))
   allocate(pseudo_%dcor(-1:dims_%mxdlqp,dims_%mxdtyp))
   allocate(pseudo_%dval(-1:dims_%mxdlqp,dims_%mxdtyp))
   allocate(pseudo_%tauc_q(-1:dims_%mxdlqp,dims_%mxdtyp))
   allocate(pseudo_%iecut(3,dims_%mxdtyp))
 
-  allocate(pseudo_%vkbraw(-2:dims_%mxdlqp,0:3,-1:1,dims_%mxdtyp))
+  allocate(pseudo_%vkbraw(-2:dims_%mxdlqp,0:2*LMAX+1,-1:1,dims_%mxdtyp))
 
   allocate(atorb_%nqwf(dims_%mxdtyp))
   allocate(atorb_%delqwf(dims_%mxdtyp))
@@ -101,7 +104,7 @@ subroutine cpw_read_pseudo(iprglob, author,                              &
        dims_%mxdtyp, dims_%mxdlqp, dims_%mxdlao, dims_%mxdset)
 
   do nt = 1,crys_%ntype
-  do l = 0,3
+  do l = 0,2*LMAX+1
     pseudo_%nkb(l,-1,nt) = 0
     pseudo_%nkb(l, 1,nt) = 0
   enddo

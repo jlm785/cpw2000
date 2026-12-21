@@ -15,8 +15,8 @@
 !>  writes the input file for pwSCF (quantum espresso) and abinit
 !>
 !>  \author       Jose Luis Martins
-!>  \version      5.13
-!>  \date         12 October 2018. 20 November 2026.
+!>  \version      5.14
+!>  \date         12 October 2018. 20 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine pw2o_pwrhov2other(ioreplay)
@@ -27,10 +27,12 @@ subroutine pw2o_pwrhov2other(ioreplay)
 ! Converted to a subroutine called by cpw_post_process. 25 February 2025. JLM
 ! vtau, several atomic basis sets and core tau from pw_rho_v_in. 7 October 2026. JLM+claude
 ! mpgrid, mpshift (general Monkhorst-Pack mesh) to the abinit and QE writers. 20 November 2026. JLM+claude
+! nkb, vkb with 2*(LMAX+1) projector channels (0:2*LMAX+1, second projector of l in l+LMAX+1). 20 December 2026. claude
 
   implicit none
 
   integer, parameter          :: REAL64 = selected_real_kind(12)
+  integer, parameter          :: LMAX = 3                                !  hard coded max ang. mom.
 
 ! input
 
@@ -170,8 +172,8 @@ subroutine pw2o_pwrhov2other(ioreplay)
 
   allocate(nqnl(mxdtyp))
   allocate(delqnl(mxdtyp))
-  allocate(vkb(-2:mxdlqp,0:3,-1:1,mxdtyp))
-  allocate(nkb(0:3,-1:1,mxdtyp))
+  allocate(vkb(-2:mxdlqp,0:2*LMAX+1,-1:1,mxdtyp))
+  allocate(nkb(0:2*LMAX+1,-1:1,mxdtyp))
   allocate(vloc(-1:mxdlqp,mxdtyp))
   allocate(dcor(-1:mxdlqp,mxdtyp))
   allocate(dval(-1:mxdlqp,mxdtyp))
@@ -266,7 +268,7 @@ subroutine pw2o_pwrhov2other(ioreplay)
 
       call pw2o_qe_pwscf_upf_in(nameat(nt),                              &
           irel(nt), iray(nt), psdtitle(:,nt),                            &
-          nkb(0:3,-1:1,nt))
+          nkb(0:2*LMAX+1,-1:1,nt))
 
       write(6,*)
       write(6,*) '   Finished writing pseudopotential generation file'

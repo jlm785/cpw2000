@@ -21,7 +21,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         1980s, 15 December 2026.
+!>  \date         1980s, 20 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine read_pseudo(ipr, author,                                      &
@@ -54,10 +54,13 @@ subroutine read_pseudo(ipr, author,                                      &
 ! iecut, suggested cutoffs ecb=, ecp=, ect= in the title. 27 November 2026. JLM+claude WARNING NEW API
 ! Warning for meta-GGA with tau from psi and a file without core tau. 7 December 2026. JLM+claude
 ! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
+! Two projectors per angular momentum: an l listed twice in the file goes to channel l+LMAX+1
+!   of vkbraw and nkb (dimension 0:2*LMAX+1). 20 December 2026. claude
 
 
   implicit none
   integer, parameter          :: REAL64 = selected_real_kind(12)
+  integer, parameter          :: LMAX = 3                                !  hard coded max ang. mom.
 
 ! input
 
@@ -76,14 +79,13 @@ subroutine read_pseudo(ipr, author,                                      &
   character(len=50), intent(in)      ::  pseudo_suffix                   !<  suffix for the pseudopotentials
   integer, intent(in)                ::  itape_pseudo                    !<  tape number to read pseudo
 
-
 ! output
 
   real(REAL64), intent(out)          ::  ealraw                          !<  G=0 contrib. to the total energy. (non norm. to vcell,hartree)
   integer, intent(out)               ::  nqnl(mxdtyp)                    !<  number of points for pseudo interpolation for atom k
   real(REAL64), intent(out)          ::  delqnl(mxdtyp)                  !<  step used in the pseudo interpolation for atom k
-  real(REAL64), intent(out)       ::  vkbraw(-2:mxdlqp,0:3,-1:1,mxdtyp)  !<  (1/q**l) * kb nonlocal pseudo. for atom k, ang. mom. l. (non normalized to vcell, hartree)
-  integer, intent(out)               ::  nkb(0:3,-1:1,mxdtyp)            !<   kb pseudo.  normalization for atom k, ang. mom. l
+  real(REAL64), intent(out)       ::  vkbraw(-2:mxdlqp,0:2*LMAX+1,-1:1,mxdtyp)  !<  (1/q**l) * kb nonlocal pseudo. for atom k, ang. mom. l. (non normalized to vcell, hartree)
+  integer, intent(out)               ::  nkb(0:2*LMAX+1,-1:1,mxdtyp)     !<   kb pseudo.  normalization for atom k, ang. mom. l
   real(REAL64), intent(out)          ::  vloc(-1:mxdlqp,mxdtyp)          !<  local pseudopotential for atom k (hartree)
   real(REAL64), intent(out)          ::  dcor(-1:mxdlqp,mxdtyp)          !<  core charge density for atom k
   real(REAL64), intent(out)          ::  dval(-1:mxdlqp,mxdtyp)          !<  valence charge density for atom k
@@ -120,9 +122,11 @@ subroutine read_pseudo(ipr, author,                                      &
   character(len=4)         :: icore
   character(len=60)        :: iray
   character(len=10)        :: psdtitle(20)
-  integer                  :: izv,nql,norb(-1:1),lo(4,-1:1)
+
+  integer                  :: izv,nql,norb(-1:1),lo(2*LMAX+2,-1:1)
+  integer                  :: ich(2*LMAX+2,-1:1)                         !  channel of projector j: l (first) or l+LMAX+1 (second)
   real(REAL64)             :: ealpha,delql,vql0,fac
-  real(REAL64)             :: eorb(0:3,-1:1)
+  real(REAL64)             :: eorb(0:2*LMAX+1,-1:1)
   real(REAL64)             :: eorbwv(0:mxdlao)
 
   integer                  :: nskip
@@ -146,8 +150,7 @@ subroutine read_pseudo(ipr, author,                                      &
 
 ! counters
 
-  integer                  :: nt, n, j, m, l, mmax, nc,nb
-
+  integer                  :: nt, n, j, m, l, mmax, nc,nb, jj, ic
 
 ! write heading
 
@@ -275,9 +278,9 @@ subroutine read_pseudo(ipr, author,                                      &
       read(it,*) norb(0)
     endif
 
-    if(norb(0) > 4) then
+    if(norb(0) > 2*LMAX+2 .or. norb(-1) > 2*LMAX+2 .or. norb(1) > 2*LMAX+2) then
       write(6,'("  stopped in read_pseudo  reading data for ",a2,        &
-      &   "  program cannot accept more than 4 orbitals")') nameat(nt)
+      &   "  program cannot accept more than ",i3," projectors")') nameat(nt), 2*LMAX+2
 
       stop 56
 
@@ -313,7 +316,7 @@ subroutine read_pseudo(ipr, author,                                      &
     do m = -mmax,mmax
     do j = 1,norb(m)
 
-      if(lo(j,m) > 3) then
+      if(lo(j,m) > LMAX) then
         write(6,'("  stopped in read_pseudo  reading data for ",         &
           &    a2,"  program does noes not accept l=",i4,                &
           &    " in potential")')  nameat(nt),lo(j,m)
@@ -332,46 +335,66 @@ subroutine read_pseudo(ipr, author,                                      &
     enddo
     enddo
 
+!   channel of each projector: l for the first projector of l, l+LMAX+1 for the second
+
     do m = -1,1
-    do l = 0,3
+    do j = 1,norb(m)
+      ich(j,m) = lo(j,m)
+      nc = 0
+      do jj = 1,j-1
+        if(lo(jj,m) == lo(j,m)) nc = nc + 1
+      enddo
+      if(nc > 1) then
+        write(6,'("  stopped in read_pseudo  reading data for ",         &
+          &    a2,"  more than two projectors for l=",i4)')  nameat(nt),lo(j,m)
+
+        stop 59
+
+      endif
+      if(nc == 1) ich(j,m) = lo(j,m) + LMAX+1
+    enddo
+    enddo
+
+    do m = -1,1
+    do l = 0,2*LMAX+1
       nkb(l,m,nt) = 0
     enddo
     enddo
 
 
     if(irel == 'rel') then
-      read(it,*) (nkb(lo(j,0),0,nt),j=1,norb(0)),                        &
-                 (nkb(lo(j,-1),-1,nt),j=1,norb(-1)),                     &
-                 (nkb(lo(j,1),1,nt),j=1,norb(1))
+      read(it,*) (nkb(ich(j,0),0,nt),j=1,norb(0)),                       &
+                 (nkb(ich(j,-1),-1,nt),j=1,norb(-1)),                    &
+                 (nkb(ich(j,1),1,nt),j=1,norb(1))
     else
-      read(it,*) (nkb(lo(j,0),0,nt),j=1,norb(0))
+      read(it,*) (nkb(ich(j,0),0,nt),j=1,norb(0))
     endif
 
     if(irel /= 'rel') then
       do j=1,norb(0)
-        nkb(lo(j,1),1,nt) = nkb(lo(j,0),0,nt)
+        nkb(ich(j,1),1,nt) = nkb(ich(j,0),0,nt)
       enddo
       nc = 0
       do j=1,norb(0)
         if(lo(j,0) /= 0) then
           nc = nc + 1
-          nkb(lo(nc,-1),-1,nt) = nkb(lo(j,0),0,nt)
+          nkb(ich(nc,-1),-1,nt) = nkb(ich(j,0),0,nt)
         endif
       enddo
     endif
 
 
     do m=-1,1
-    do j=0,3
+    do j = 0,2*LMAX+1
       eorb(j,m) = ZERO
     enddo
     enddo
     if(irel == 'rel') then
-      read(it,*) (eorb(lo(j,0),0),j=1,norb(0)),                          &
-                 (eorb(lo(j,-1),-1),j=1,norb(-1)),                       &
-                 (eorb(lo(j,1),1),j=1,norb(1))
+      read(it,*) (eorb(ich(j,0),0),j=1,norb(0)),                         &
+                 (eorb(ich(j,-1),-1),j=1,norb(-1)),                      &
+                 (eorb(ich(j,1),1),j=1,norb(1))
     else
-      read(it,*) (eorb(lo(j,0),0),j=1,norb(0))
+      read(it,*) (eorb(ich(j,0),0),j=1,norb(0))
     endif
 
 !   reads the local potential vloc(-1 or 0,nt) should not be used!
@@ -384,7 +407,7 @@ subroutine read_pseudo(ipr, author,                                      &
 
 !   reads the non-local pseudopotential
 
-    do l = 0,3
+    do l = 0,2*LMAX+1
     do j = -2,mxdlqp
       vkbraw(j,l,-1,nt) = ZERO
       vkbraw(j,l, 0,nt) = ZERO
@@ -393,25 +416,26 @@ subroutine read_pseudo(ipr, author,                                      &
     enddo
     do n = 1,norb(0)
       l = lo(n,0)
+      ic = ich(n,0)
       if(irel == 'rel') then
         if(l == 0) then
           do j = 0,nqnl(nt)
-            read(it,*) vkbraw(j,l,0,nt)
-            vkbraw(j,l,-1,nt) = vkbraw(j,l,0,nt)
-            vkbraw(j,l, 1,nt) = vkbraw(j,l,0,nt)
+            read(it,*) vkbraw(j,ic,0,nt)
+            vkbraw(j,ic,-1,nt) = vkbraw(j,ic,0,nt)
+            vkbraw(j,ic, 1,nt) = vkbraw(j,ic,0,nt)
           enddo
         else
           do j = 0,nqnl(nt)
-            read(it,*) vkbraw(j,l,0,nt),vkbraw(j,l,1,nt)
-            vkbraw(j,l,-1,nt) = vkbraw(j,l,0,nt) - ((l+1)*vkbraw(j,l,1,nt))/2
-            vkbraw(j,l, 1,nt) = vkbraw(j,l,0,nt) + (l*vkbraw(j,l,1,nt))/2
+            read(it,*) vkbraw(j,ic,0,nt),vkbraw(j,ic,1,nt)
+            vkbraw(j,ic,-1,nt) = vkbraw(j,ic,0,nt) - ((l+1)*vkbraw(j,ic,1,nt))/2
+            vkbraw(j,ic, 1,nt) = vkbraw(j,ic,0,nt) + (l*vkbraw(j,ic,1,nt))/2
           enddo
         endif
       else
         do j = 0,nqnl(nt)
-          read(it,*) vkbraw(j,l,0,nt)
-          vkbraw(j,l,-1,nt) = vkbraw(j,l,0,nt)
-          vkbraw(j,l, 1,nt) = vkbraw(j,l,0,nt)
+          read(it,*) vkbraw(j,ic,0,nt)
+          vkbraw(j,ic,-1,nt) = vkbraw(j,ic,0,nt)
+          vkbraw(j,ic, 1,nt) = vkbraw(j,ic,0,nt)
         enddo
 
       endif
@@ -421,23 +445,23 @@ subroutine read_pseudo(ipr, author,                                      &
       if(l > 0) then
         do j = 1,nqnl(nt)
           fac = (j*delqnl(nt))**l
-          vkbraw(j,l,-1,nt) = vkbraw(j,l,-1,nt) / fac
-          vkbraw(j,l, 0,nt) = vkbraw(j,l, 0,nt) / fac
-          vkbraw(j,l, 1,nt) = vkbraw(j,l, 1,nt) / fac
+          vkbraw(j,ic,-1,nt) = vkbraw(j,ic,-1,nt) / fac
+          vkbraw(j,ic, 0,nt) = vkbraw(j,ic, 0,nt) / fac
+          vkbraw(j,ic, 1,nt) = vkbraw(j,ic, 1,nt) / fac
         enddo
 
-        vkbraw(0,l,-1,nt) = (4*vkbraw(1,l,-1,nt) - vkbraw(2,l,-1,nt)) / 3
-        vkbraw(0,l, 0,nt) = (4*vkbraw(1,l, 0,nt) - vkbraw(2,l, 0,nt)) / 3
-        vkbraw(0,l, 1,nt) = (4*vkbraw(1,l, 1,nt) - vkbraw(2,l, 1,nt)) / 3
+        vkbraw(0,ic,-1,nt) = (4*vkbraw(1,ic,-1,nt) - vkbraw(2,ic,-1,nt)) / 3
+        vkbraw(0,ic, 0,nt) = (4*vkbraw(1,ic, 0,nt) - vkbraw(2,ic, 0,nt)) / 3
+        vkbraw(0,ic, 1,nt) = (4*vkbraw(1,ic, 1,nt) - vkbraw(2,ic, 1,nt)) / 3
 
       endif
 
-      vkbraw(-1,l,-1,nt) = vkbraw(1,l,-1,nt)
-      vkbraw(-1,l, 0,nt) = vkbraw(1,l, 0,nt)
-      vkbraw(-1,l, 1,nt) = vkbraw(1,l, 1,nt)
-      vkbraw(-2,l,-1,nt) = vkbraw(2,l,-1,nt)
-      vkbraw(-2,l, 0,nt) = vkbraw(2,l, 0,nt)
-      vkbraw(-2,l, 1,nt) = vkbraw(2,l, 1,nt)
+      vkbraw(-1,ic,-1,nt) = vkbraw(1,ic,-1,nt)
+      vkbraw(-1,ic, 0,nt) = vkbraw(1,ic, 0,nt)
+      vkbraw(-1,ic, 1,nt) = vkbraw(1,ic, 1,nt)
+      vkbraw(-2,ic,-1,nt) = vkbraw(2,ic,-1,nt)
+      vkbraw(-2,ic, 0,nt) = vkbraw(2,ic, 0,nt)
+      vkbraw(-2,ic, 1,nt) = vkbraw(2,ic, 1,nt)
 
     enddo
 !   read core charge
@@ -538,7 +562,7 @@ subroutine read_pseudo(ipr, author,                                      &
 
         endif
 
-        if(l > 3) then
+        if(l > LMAX) then
           write(6,'("  WARNING in read_pseudo  reading data for ",         &
             &    a2,"  code not written for l= ",i4,                       &
             &    " in wavefunctions")') nameat(nt),l
@@ -617,7 +641,7 @@ subroutine read_pseudo(ipr, author,                                      &
     do j = -1,nql
       tauc_q(j,nt) = tauc_q(j,nt) / 2
     enddo
-    do n = 0,3
+    do n = 0,2*LMAX+1
       do j = -2,nqnl(nt)
         vkbraw(j,n,-1,nt) = vkbraw(j,n,-1,nt) / sqrt(2*UM)
         vkbraw(j,n, 0,nt) = vkbraw(j,n, 0,nt) / sqrt(2*UM)

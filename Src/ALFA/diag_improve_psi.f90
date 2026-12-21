@@ -18,7 +18,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         18 December 2023. 9 December 2026.
+!>  \date         18 December 2023. 20 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine diag_improve_psi(rkpt, mtxd, neig, njac, nritz, tol,          &
@@ -33,11 +33,13 @@ subroutine diag_improve_psi(rkpt, mtxd, neig, njac, nritz, tol,          &
 
 ! Written 18 December 2023 from early out_mass_berry code.  JLM
 ! Generalized Kohn-Sham meta-GGA, lgks, vtau. 9 December 2026. JLM+claude
+! nkb, vkb with 2*(LMAX+1) projector channels (0:2*LMAX+1, second projector of l in l+LMAX+1). 20 December 2026. claude
 
 
   implicit none
 
   integer, parameter          :: REAL64 = selected_real_kind(12)
+  integer, parameter          :: LMAX = 3                                !  hard coded max ang. mom.
 
 ! input
 
@@ -55,7 +57,6 @@ subroutine diag_improve_psi(rkpt, mtxd, neig, njac, nritz, tol,          &
 
   integer, intent(in)                ::  njac                            !< number of jacobi iterations
   integer, intent(in)                ::  nritz                           !< number of ritz iterations
-!  real(REAL64), intent(in)           ::  epsdeg                          !< two eigenvalues are considered quasi degenerate if |e_i - e_j| < eps
   real(REAL64), intent(in)           ::  tol                             !<  criteria for convergence
 
   integer, intent(in)                ::  ng                              !<  size of g-space
@@ -72,8 +73,8 @@ subroutine diag_improve_psi(rkpt, mtxd, neig, njac, nritz, tol,          &
 
   integer, intent(in)                ::  nqnl(mxdtyp)                    !<  number of points for pseudo interpolation for atom k
   real(REAL64), intent(in)           ::  delqnl(mxdtyp)                  !<  step used in the pseudo interpolation for atom k
-  real(REAL64), intent(in)           ::  vkb(-2:mxdlqp,0:3,-1:1,mxdtyp)  !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. normalized to vcell, hartree
-  integer, intent(in)                ::  nkb(0:3,-1:1,mxdtyp)            !<  KB pseudo.  normalization for atom k, ang. mom. l
+  real(REAL64), intent(in)           ::  vkb(-2:mxdlqp,0:2*LMAX+1,-1:1,mxdtyp)  !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. normalized to vcell, hartree
+  integer, intent(in)                ::  nkb(0:2*LMAX+1,-1:1,mxdtyp)     !<  KB pseudo.  normalization for atom k, ang. mom. l
 
   integer, intent(in)                ::  ntype                           !<  number of types of atoms
   integer, intent(in)                ::  natom(mxdtyp)                   !<  number of atoms of type i

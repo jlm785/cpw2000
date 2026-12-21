@@ -19,7 +19,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.1.3
-!>  \date         7 December 2021, 15 December 2026.
+!>  \date         7 December 2021, 20 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
@@ -34,7 +34,7 @@ subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
 ! parallel and do in separate directives, with "parallel do default(private)" flang-new 18
 !   only makes the loop indices private. 14 December 2026. JLM+claude
 ! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
-
+! Projector channels 0:2*LMAX+1, channel l+LMAX+1 is the second projector of l. 20 December 2026. claude
 
   implicit none
 
@@ -63,8 +63,8 @@ subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
   real(REAL64), intent(in)           ::  adot(3,3)                       !<  metric in real space
   integer, intent(in)                ::  nqnl(mxdtyp)                    !<  number of points for pseudo interpolation for atom k
   real(REAL64), intent(in)           ::  delqnl(mxdtyp)                  !<  step used in the pseudo interpolation for atom k
-  real(REAL64), intent(in)           ::  vkb(-2:mxdlqp,0:LMAX,-1:1,mxdtyp)  !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. NOT normalized to vcell, hartree
-  integer, intent(in)                ::  nkb(0:LMAX,-1:1,mxdtyp)            !<  KB pseudo.  normalization for atom k, ang. mom. l
+  real(REAL64), intent(in)           ::  vkb(-2:mxdlqp,0:2*LMAX+1,-1:1,mxdtyp)  !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. NOT normalized to vcell, hartree
+  integer, intent(in)                ::  nkb(0:2*LMAX+1,-1:1,mxdtyp)     !<  KB pseudo.  normalization for atom k, ang. mom. l
 
 ! output
 
@@ -81,6 +81,7 @@ subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
   complex(REAL64), allocatable  ::  vqil(:,:)
 
   integer, allocatable          ::  l_ind(:)
+  integer, allocatable          ::  ich_ind(:)
   integer, allocatable          ::  m_ind(:)
 
 
@@ -102,10 +103,13 @@ subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
 
   integer         ::  lmx, ifail
 
+  integer         ::  ich
+
 ! constants
 
   real(REAL64), parameter    :: ZERO = 0.0_REAL64, UM = 1.0_REAL64
   complex(REAL64), parameter :: C_I = cmplx(ZERO,UM,REAL64)
+  complex(REAL64), parameter :: C_ZERO = cmplx(ZERO,ZERO,REAL64)
   real(REAL64), parameter    :: PI = 3.14159265358979323846_REAL64
 
 ! counters
@@ -124,9 +128,9 @@ subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
 
   allocate(st(mxdatm,mxdtyp))
   allocate(dstdrat(3,mxdatm,mxdtyp))
-  allocate(vqil(0:LMAX,mxdtyp))
+  allocate(vqil(0:2*LMAX+1,mxdtyp))
 
-  allocate(l_ind(nanl), m_ind(nanl))
+  allocate(l_ind(nanl), m_ind(nanl), ich_ind(nanl))
 
 ! cell stuff
 
@@ -139,8 +143,9 @@ subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
   ind = 0
   lmx = 0
   do k=1,ntype
-    do l = 0,LMAX
-      if(nkb(l,0,k) /= 0) then
+    do ich = 0,2*LMAX+1
+      l = mod(ich,LMAX+1)
+      if(nkb(ich,0,k) /= 0) then
         ind = ind + (2*l+1)*natom(k)
         lmx = max(lmx,l)
       endif
@@ -175,8 +180,9 @@ subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
 
   ind = 0
   do k = 1,ntype
-    do l = 0,lmx
-      if(nkb(l,0,k) /= 0) then
+    do ich = 0,2*LMAX+1
+      l = mod(ich,LMAX+1)
+      if(nkb(ich,0,k) /= 0) then
 
         do m = -l,l
           do kk = 1,natom(k)
@@ -185,19 +191,20 @@ subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
             kk_ind(ind) = kk
             l_ind(ind) = l
             m_ind(ind) = m
+            ich_ind(ind) = ich
           enddo
         enddo
 
       endif
-    enddo    !  l=0,lmx
+    enddo    !  ich=0,2*LMAX+1
   enddo      !  k=1,ntype
 
 ! starts loop over g-vectors
 
 !$omp  parallel default(private)                                         &
 !$omp& shared(kgv, bvec, ntype, natom, mtxd, rkpt, isort, rat)           &
-!$omp& shared(lmx, delqnl, nqnl, vkb, fac)                               &
-!$omp& shared(nanl, anlga, danldrat, k_ind, kk_ind, l_ind, m_ind)
+!$omp& shared(lmx, delqnl, nqnl, vkb, nkb, fac)                          &
+!$omp& shared(nanl, anlga, danldrat, k_ind, kk_ind, l_ind, m_ind, ich_ind)
 !$omp  do
   do i = 1,mtxd
 
@@ -233,7 +240,10 @@ subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
 !   i**l * v(q)
 
     do k = 1,ntype
-      do l = 0,lmx
+      do ich = 0,2*LMAX+1
+        l = mod(ich,LMAX+1)
+        vqil(ich,k) = C_ZERO
+        if(nkb(ich,0,k) == 0) cycle
 
         xni = qi/delqnl(k)
         ni  = nint(xni)
@@ -243,13 +253,13 @@ subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
         if(ni < nqnl(k)-2) then
           xi  = xni - UM*ni
           do j5 = -2,2
-            f5(j5) = vkb(abs(ni+j5),l,0,k)
+            f5(j5) = vkb(abs(ni+j5),ich,0,k)
           enddo
           call table_interp_5(f5, xi, vq0, dfdum, d2fdum)
           vq0 = fac * vq0
         endif
 
-        vqil(l,k) = vq0*C_I**l
+        vqil(ich,k) = vq0*C_I**l
 
       enddo
 
@@ -262,12 +272,13 @@ subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
       kk = kk_ind(ind)
       k = k_ind(ind)
       l = l_ind(ind)
+      ich = ich_ind(ind)
       m = m_ind(ind)
 
-      anlga(i,ind) = st(kk,k)*rylm(l,m)*vqil(l,k)
-      danldrat(1,i,ind) = dstdrat(1,kk,k)*rylm(l,m)*vqil(l,k)
-      danldrat(2,i,ind) = dstdrat(2,kk,k)*rylm(l,m)*vqil(l,k)
-      danldrat(3,i,ind) = dstdrat(3,kk,k)*rylm(l,m)*vqil(l,k)
+      anlga(i,ind) = st(kk,k)*rylm(l,m)*vqil(ich,k)
+      danldrat(1,i,ind) = dstdrat(1,kk,k)*rylm(l,m)*vqil(ich,k)
+      danldrat(2,i,ind) = dstdrat(2,kk,k)*rylm(l,m)*vqil(ich,k)
+      danldrat(3,i,ind) = dstdrat(3,kk,k)*rylm(l,m)*vqil(ich,k)
 
     enddo
 
@@ -279,13 +290,14 @@ subroutine proj_nl_kb_drat(rkpt, mtxd, isort, nanl,                      &
 ! sign of projector normalization
 
   do ind = 1,nanl
-    xnlkb(ind) = UM*nkb(l_ind(ind),0,k_ind(ind))
+    xnlkb(ind) = UM*nkb(ich_ind(ind),0,k_ind(ind))
   enddo
 
   deallocate(st, dstdrat)
   deallocate(vqil)
 
-  deallocate(l_ind, m_ind)
+  deallocate(l_ind, ich_ind, m_ind)
 
   return
+
 end subroutine proj_nl_kb_drat

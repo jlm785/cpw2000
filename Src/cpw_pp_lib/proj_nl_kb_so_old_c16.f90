@@ -18,7 +18,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         19 June 2012, 16 July 2014, 15 December 2026.
+!>  \date         19 June 2012, 16 July 2014, 21 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
@@ -35,10 +35,12 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
 ! Indentation. 28 September 2026. JLM+claude
 ! 5 point interpolation of the tables (table_interp_5). 8 December 2026. JLM+claude
 ! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
-
+! Projector channels 0:2*LMAX+1 (channel l+LMAX+1 is the second projector of l).
+!   Local lmax renamed lmx (LMAX is the parameter). 21 December 2026. JLM+claude
 
   implicit none
   integer, parameter          :: REAL64 = selected_real_kind(12)
+  integer, parameter          :: LMAX = 3                                !  hard coded max ang. mom.
 
 ! input
 
@@ -61,8 +63,8 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
   real(REAL64), intent(in)           ::  adot(3,3)                       !  metric in real space
   integer, intent(in)                ::  nqnl(mxdtyp)                    !  number of points for pseudo interpolation for atom k
   real(REAL64), intent(in)           ::  delqnl(mxdtyp)                  !  step used in the pseudo interpolation for atom k
-  real(REAL64), intent(in)    ::    vkb(-2:mxdlqp,0:3,-1:1,mxdtyp)       !  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. NOT normalized to vcell, hartree
-  integer, intent(in)                ::  nkb(0:3,-1:1,mxdtyp)            !  KB pseudo.  normalization for atom k, ang. mom. l
+  real(REAL64), intent(in)    ::    vkb(-2:mxdlqp,0:2*LMAX+1,-1:1,mxdtyp)  !  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. NOT normalized to vcell, hartree
+  integer, intent(in)                ::  nkb(0:2*LMAX+1,-1:1,mxdtyp)     !  KB pseudo.  normalization for atom k, ang. mom. l
 
 ! output
 
@@ -77,24 +79,24 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
 
   complex(REAL64), allocatable  ::  st(:)
 
-  real(REAL64)    ::  avec(3,3),bvec(3,3)
-  real(REAL64)    ::  vcell, bdot(3,3),fac
+  real(REAL64)    ::  avec(3,3), bvec(3,3)
+  real(REAL64)    ::  vcell, bdot(3,3), fac
   integer         ::  n2mj
-  real(REAL64)    ::  qi,qk(3),qcar(3),fi,xni,xi,vq(-1:1)
+  real(REAL64)    ::  qi,qk(3), qcar(3), fi, xni, xi, vq(-1:1)
   real(REAL64)    ::  f5(-2:2)                                           !  values of the table around the nearest point
   real(REAL64)    ::  dfdum, d2fdum
 
-  real(REAL64)    ::  rylm(0:3,-3:3)                      !  r**l sqrt(4 pi / 2l+1) "Y_lm(l,m)+-Y_lm(l,-m)"
-  real(REAL64)    ::  drylmdqc(3,0:3,-3:3)                !  unused
-  real(REAL64)    ::  d2rylmdqc2(3,3,0:3,-3:3)            !  unused
+  real(REAL64)    ::  rylm(0:LMAX,-LMAX:LMAX)             !  r**l sqrt(4 pi / 2l+1) "Y_lm(l,m)+-Y_lm(l,-m)"
+  real(REAL64)    ::  drylmdqc(3,0:LMAX,-LMAX:LMAX)       !  unused
+  real(REAL64)    ::  d2rylmdqc2(3,3,0:LMAX,-LMAX:LMAX)   !  unused
 
-  complex(REAL64) ::  zylm(0:3,-3:3)                      !  r**l sqrt(4 pi / 2l+1) Y_lm(theta,phi)
-  complex(REAL64) ::  dzylmdqc(3,0:3,-3:3)                !  unused
-  complex(REAL64) ::  d2zylmdqc2(3,3,0:3,-3:3)            !  unused
+  complex(REAL64) ::  zylm(0:LMAX,-LMAX:LMAX)             !  r**l sqrt(4 pi / 2l+1) Y_lm(theta,phi)
+  complex(REAL64) ::  dzylmdqc(3,0:LMAX,-LMAX:LMAX)       !  unused
+  complex(REAL64) ::  d2zylmdqc2(3,3,0:LMAX,-LMAX:LMAX)   !  unused
 
   complex(REAL64) ::  pitol                                 !   i**l
 
-  integer         ::  lmax, ifail
+  integer         ::  lmx, ifail
 
 ! constants
 
@@ -103,7 +105,7 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
 
 ! counters
 
-  integer         ::  ind,i,k,l,m,kk,ni,ind_nl,j5
+  integer         ::  ind, i, k, l, m, kk, ni, ind_nl, j5, ich
 
 
 ! paranoid check, stops complaint about unused ng...
@@ -124,12 +126,13 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
 ! checks dimensions and maximum angular momentum
 
   ind = 0
-  lmax = 0
+  lmx = 0
   do k = 1,ntype
-    do l = 0,3
-      if(nkb(l,0,k) /= 0) then
+    do ich = 0,2*LMAX+1
+      l = mod(ich,LMAX+1)
+      if(nkb(ich,0,k) /= 0) then
         ind = ind + (2*l+1)*natom(k)
-        lmax = max(lmax,l)
+        lmx = max(lmx,l)
       endif
     enddo
   enddo
@@ -143,9 +146,9 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
 
   endif
 
-  if(lmax > 3) then
+  if(lmx > LMAX) then
     write(6,'("  proj_nl_kb:    lmax = ",i8,                        &
-        &            " > 3 (max allowed in code)")')  lmax
+        &            " > ",i3," (max allowed in code)")')  lmx, LMAX
 
     stop 75
 
@@ -153,16 +156,19 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
 
   ind = 0
   do k=1,ntype
-    do l = 1,3
-      if(nkb(l,-1,k) /= 0) then
+    do ich = 0,2*LMAX+1
+      l = mod(ich,LMAX+1)
+      if(l < 1) cycle
+      if(nkb(ich,-1,k) /= 0) then
         ind = ind + (2*l)*natom(k)
-        lmax = max(lmax,l)
+        lmx = max(lmx,l)
       endif
     enddo
-    do l = 0,3
-      if(nkb(l,1,k) /= 0) then
+    do ich = 0,2*LMAX+1
+      l = mod(ich,LMAX+1)
+      if(nkb(ich,1,k) /= 0) then
         ind = ind + (2*l+2)*natom(k)
-        lmax = max(lmax,l)
+        lmx = max(lmx,l)
       endif
     enddo
   enddo
@@ -191,7 +197,7 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
 !   angular functions
 
     call ylm_rc(qcar, rylm, drylmdqc, d2rylmdqc2, .TRUE.,                &
-        zylm, dzylmdqc, d2zylmdqc2, lmax, 0, ifail)
+        zylm, dzylmdqc, d2zylmdqc2, lmx, 0, ifail)
 
 !   starts loop over second index
 
@@ -210,7 +216,9 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
         st(kk) = cmplx(cos(fi),sin(fi),REAL64)
       enddo
 
-      do l=0,3
+      do ich = 0,2*LMAX+1
+        l = mod(ich,LMAX+1)
+        if(all(nkb(ich,:,k) == 0)) cycle
 
         xni = qi/delqnl(k)
         ni  = nint(xni)
@@ -221,7 +229,7 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
           if(ni < nqnl(k)-2) then
             xi  = xni - UM*ni
             do j5 = -2,2
-              f5(j5) = vkb(abs(ni+j5),l,m,k)
+              f5(j5) = vkb(abs(ni+j5),ich,m,k)
             enddo
             call table_interp_5(f5, xi, vq(m), dfdum, d2fdum)
             vq(m) = fac * vq(m)
@@ -230,7 +238,7 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
 
         pitol = cmplx(ZERO,UM,REAL64)**l
 
-        if(nkb(l,0,k) /= 0) then
+        if(nkb(ich,0,k) /= 0) then
           do m=-l,l
             do kk=1,natom(k)
               ind = ind + 1
@@ -242,7 +250,7 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
           enddo
         endif
 
-        if(nkb(l,1,k) /= 0) then
+        if(nkb(ich,1,k) /= 0) then
 !         j = l+1/2  m_j = -l-1/2
           do kk=1,natom(k)
             ind_nl = ind_nl + 1
@@ -269,9 +277,9 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
             anlso(2*i-1,ind_nl) = pitol*st(kk)*zylm(l,l)*vq(1)
             anlso(2*i  ,ind_nl) = ZERO
           enddo
-        endif                          ! nkb(l,1,k) /= 0
+        endif                          ! nkb(ich,1,k) /= 0
 
-        if(nkb(l,-1,k) /= 0) then
+        if(nkb(ich,-1,k) /= 0) then
           if(l > 0) then
             do n2mj = -(2*l-1),2*l-1,2
 !             j = l-1/2   m_j = n2mj /2
@@ -286,9 +294,9 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
               enddo
             enddo
           endif
-        endif                          ! nkb(l,-1,k) /= 0
+        endif                          ! nkb(ich,-1,k) /= 0
 
-      enddo         !  l=0,3
+      enddo         !  ich=0,2*LMAX+1
 
     enddo           !  k=1,ntype
 
@@ -298,13 +306,14 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
 
   ind = 0
   do k=1,ntype
-    do l=0,3
-      if(nkb(l,0,k) /= 0) then
+    do ich = 0,2*LMAX+1
+      l = mod(ich,LMAX+1)
+      if(nkb(ich,0,k) /= 0) then
         do m=-l,l
           do kk=1,natom(k)
             ind = ind + 1
-            xnlkbspin(2*ind-1) = UM*nkb(l,0,k)
-            xnlkbspin(2*ind  ) = UM*nkb(l,0,k)
+            xnlkbspin(2*ind-1) = UM*nkb(ich,0,k)
+            xnlkbspin(2*ind  ) = UM*nkb(ich,0,k)
           enddo
         enddo
       endif
@@ -313,21 +322,22 @@ subroutine proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,        &
 
   ind = 0
   do k=1,ntype
-    do l=0,3
-      if(nkb(l,1,k) /= 0) then
+    do ich = 0,2*LMAX+1
+      l = mod(ich,LMAX+1)
+      if(nkb(ich,1,k) /= 0) then
         do m=-2*l-1,2*l+1,2
           do kk=1,natom(k)
             ind = ind + 1
-            xnlkbso(ind) = UM*nkb(l,1,k)
+            xnlkbso(ind) = UM*nkb(ich,1,k)
           enddo
         enddo
       endif
-      if(nkb(l,-1,k) /= 0) then
+      if(nkb(ich,-1,k) /= 0) then
         if(l > 0) then
           do m=-2*l+1,2*l-1,2
             do kk=1,natom(k)
               ind = ind + 1
-              xnlkbso(ind) = UM*nkb(l,-1,k)
+              xnlkbso(ind) = UM*nkb(ich,-1,k)
             enddo
           enddo
         endif

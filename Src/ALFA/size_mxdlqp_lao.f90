@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         January 30 2008, 15 December 2026.
+!>  \date         January 30 2008, 20 December 2026.
 !>  \copyright    GNU Public License v2
 
   subroutine size_mxdlqp_lao(ntype, nameat,                              &
@@ -31,10 +31,12 @@
 ! More than one atomic basis set. 18 February 2026. JLM
 ! Stops if the unit for the pseudopotential is already in use. 11 November 2026. JLM+claude
 ! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
+! Up to 2*(LMAX+1) projectors, an l listed twice is a second projector. 20 December 2026. claude
 
 
   implicit none
   integer, parameter          :: REAL64 = selected_real_kind(12)
+  integer, parameter          :: LMAX = 3                                !  hard coded max ang. mom.
 
 ! input
 
@@ -58,8 +60,8 @@
   integer                  ::  it                                        !  tape number
   logical                  ::  lopen                                     !  unit it already in use
   integer                  ::  norb(-1:1)
-  integer                  ::  nql,nqwf,lo(4,-1:1),nkbloc(0:3,-1:1)
-  real(REAL64)             ::  eorb(0:3,-1:1)
+  integer                  ::  nql,nqwf,lo(2*LMAX+2,-1:1),nkbloc(0:LMAX,-1:1)
+  real(REAL64)             ::  eorb(0:LMAX,-1:1)                          !  nkbloc, eorb not used (an l listed twice overwrites)
   integer                  ::  norbat
   character(len=2)         ::  namel,icorrt
   character(len=3)         ::  irel
@@ -128,9 +130,9 @@
       read(it,*) norb(0)
     endif
 
-    if(norb(0) > 4) then
+    if(norb(0) > 2*LMAX+2) then
       write(6,'("  stopped in read_pseudo_size  reading data for ",      &
-         &   a2,"  program cannot accept more than 4 orbitals")') nameat(nt)
+         &   a2,"  program cannot accept more than ",i3," projectors")') nameat(nt), 2*LMAX+2
 
       stop 62
 

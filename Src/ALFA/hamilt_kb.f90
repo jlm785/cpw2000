@@ -16,7 +16,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      4.94
-!>  \date         8 February 1990, 26 September 2015, 15 December 2026.
+!>  \date         8 February 1990, 26 September 2015, 20 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine hamilt_kb(mtxd, hdiag, isort, qmod,                           &
@@ -36,11 +36,14 @@ subroutine hamilt_kb(mtxd, hdiag, isort, qmod,                           &
 ! Modified, indentation, 12 March 2024. JLM
 ! 5 point interpolation of the tables (table_interp_5). 8 December 2026. JLM+claude
 ! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
+! Projector channels 0:2*LMAX+1, channel l+LMAX+1 is the second projector of l.
+!   plg(0:LMAX), recursion above l = 3. 20 December 2026. claude
 
 
   implicit none
 
   integer, parameter          :: REAL64 = selected_real_kind(12)
+  integer, parameter          :: LMAX = 3                                !  hard coded max ang. mom.
 
 ! input
 
@@ -70,8 +73,8 @@ subroutine hamilt_kb(mtxd, hdiag, isort, qmod,                           &
 
   integer, intent(in)                ::  nqnl(mxdtyp)                    !<  number of points for the non-local pseudopotential interpolation
   real(REAL64), intent(in)           ::  delqnl(mxdtyp)                  !<  step used in the interpolation
-  real(REAL64), intent(in)           ::  vkb(-2:mxdlqp,0:3,-1:1,mxdtyp)  !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. normalized to vcell, hartree
-  integer, intent(in)                ::  nkb(0:3,-1:1,mxdtyp)            !<  KB pseudo.  normalization for atom k, ang. mom. l
+  real(REAL64), intent(in)           ::  vkb(-2:mxdlqp,0:2*LMAX+1,-1:1,mxdtyp)  !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. normalized to vcell, hartree
+  integer, intent(in)                ::  nkb(0:2*LMAX+1,-1:1,mxdtyp)     !<  KB pseudo.  normalization for atom k, ang. mom. l
 
   integer, intent(in)                ::  ntype                           !<  number of types of atoms
   real(REAL64), intent(in)           ::  adot(3,3)                       !<  metric in real space
@@ -85,9 +88,9 @@ subroutine hamilt_kb(mtxd, hdiag, isort, qmod,                           &
   real(REAL64)      ::  qi,qj
   real(REAL64)      ::  vqnl
   real(REAL64)      ::  gama
-  real(REAL64)      ::  plg(0:3)
-  real(REAL64)      ::  vqi(0:3)
-  real(REAL64)      ::  vqj(0:3)
+  real(REAL64)      ::  plg(0:LMAX)
+  real(REAL64)      ::  vqi(0:2*LMAX+1)
+  real(REAL64)      ::  vqj(0:2*LMAX+1)
   real(REAL64)      ::  xi, xni, xj, xnj
   real(REAL64)    ::  f5(-2:2)                                           !  values of the table around the nearest point
   real(REAL64)    ::  dfdum, d2fdum
@@ -102,7 +105,7 @@ subroutine hamilt_kb(mtxd, hdiag, isort, qmod,                           &
 ! counters
 
   integer   ::  i, j
-  integer   ::  l, nt, j5
+  integer   ::  l, nt, j5, ich
   integer   ::  im, iadd, jadd, kadd
   integer   ::  ni, nj
   integer   ::  imx, jmx, kmx
@@ -174,6 +177,9 @@ subroutine hamilt_kb(mtxd, hdiag, isort, qmod,                           &
             plg(1) = gama
             plg(2) = (3*gama*gama - UM)/ 2
             plg(3) = gama*(5*gama*gama - 3*UM)/ 2
+            do l = 4,LMAX
+              plg(l) = ((2*l-1)*gama*plg(l-1) - (l-1)*plg(l-2)) / l
+            enddo
 
 !           add nonlocal part
 
@@ -181,16 +187,17 @@ subroutine hamilt_kb(mtxd, hdiag, isort, qmod,                           &
               xni = qi/delqnl(nt)
               ni  = nint(xni)
               if(ni < 0) ni = 0
-              do l = 0,3
-                vqi(l) = ZERO
+              do ich = 0,2*LMAX+1
+                l = mod(ich,LMAX+1)
+                vqi(ich) = ZERO
                 if (ni < nqnl(nt)-2) then
                   xi  = xni - UM*ni
-                  if(nkb(l,0,nt) /= 0) then
+                  if(nkb(ich,0,nt) /= 0) then
                     do j5 = -2,2
-                      f5(j5) = vkb(abs(ni+j5),l,0,nt)
+                      f5(j5) = vkb(abs(ni+j5),ich,0,nt)
                     enddo
-                    call table_interp_5(f5, xi, vqi(l), dfdum, d2fdum)
-                    vqi(l) = fac * vqi(l) * qi**l
+                    call table_interp_5(f5, xi, vqi(ich), dfdum, d2fdum)
+                    vqi(ich) = fac * vqi(ich) * qi**l
                   endif
                 endif
               enddo
@@ -198,23 +205,25 @@ subroutine hamilt_kb(mtxd, hdiag, isort, qmod,                           &
               xnj = qj/delqnl(nt)
               nj  = nint(xnj)
               if(nj < 0) nj = 0
-              do l = 0,3
-                vqj(l) = ZERO
+              do ich = 0,2*LMAX+1
+                l = mod(ich,LMAX+1)
+                vqj(ich) = ZERO
                 if (nj < nqnl(nt)-2) then
                   xj  = xnj - UM*nj
-                  if(nkb(l,0,nt) /= 0) then
+                  if(nkb(ich,0,nt) /= 0) then
                     do j5 = -2,2
-                      f5(j5) = vkb(abs(nj+j5),l,0,nt)
+                      f5(j5) = vkb(abs(nj+j5),ich,0,nt)
                     enddo
-                    call table_interp_5(f5, xj, vqj(l), dfdum, d2fdum)
-                    vqj(l) = fac * vqj(l) * qj**l
+                    call table_interp_5(f5, xj, vqj(ich), dfdum, d2fdum)
+                    vqj(ich) = fac * vqj(ich) * qj**l
                   endif
                 endif
               enddo
 
               vqnl = ZERO
-              do l = 0,3
-                vqnl = vqnl + vqi(l)*vqj(l)*nkb(l,0,nt)*plg(l)
+              do ich = 0,2*LMAX+1
+                l = mod(ich,LMAX+1)
+                vqnl = vqnl + vqi(ich)*vqj(ich)*nkb(ich,0,nt)*plg(l)
               enddo
 
               hh = vqnl*sfact(nt,inds(kadd))*conjg(phase(kadd))

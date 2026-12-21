@@ -18,8 +18,8 @@
 !>  Circuit for band structure is defined in BAND_LINES.DAT
 !>
 !>  \author       Jose Luis Martins
-!>  \version      5.13
-!>  \date         8 may 2004, 15 December 2026.
+!>  \version      5.14
+!>  \date         8 may 2004, 20 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine out_band_glk(title, subtitle,                                 &
@@ -61,12 +61,14 @@ subroutine out_band_glk(title, subtitle,                                 &
 ! esmear = 0 in h_kb_dia_all (no kinetic energy smearing in post-processing). 15 October 2026. JLM+claude
 ! Several atomic basis sets, n_bsets, jbset, mxdset. 16 October 2026. JLM+claude WARNING NEW API
 ! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
+! nkb, vkb with 2*(LMAX+1) projector channels (0:2*LMAX+1, second projector of l in l+LMAX+1). 20 December 2026. claude
 
 
 
   implicit none
 
   integer, parameter          :: REAL64 = selected_real_kind(12)
+  integer, parameter          :: LMAX = 3                                !  hard coded max ang. mom.
 
 
 ! input
@@ -121,8 +123,8 @@ subroutine out_band_glk(title, subtitle,                                 &
 
   integer, intent(in)                ::  nqnl(mxdtyp)                    !<  number of points for the non-local pseudopotential interpolation
   real(REAL64), intent(in)           ::  delqnl(mxdtyp)                  !<  step used in the interpolation
-  real(REAL64), intent(in)           ::  vkb(-2:mxdlqp,0:3,-1:1,mxdtyp)  !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. normalized to vcell, hartree
-  integer, intent(in)                ::  nkb(0:3,-1:1,mxdtyp)            !<  KB pseudo.  normalization for atom k, ang. mom. l
+  real(REAL64), intent(in)           ::  vkb(-2:mxdlqp,0:2*LMAX+1,-1:1,mxdtyp)  !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. normalized to vcell, hartree
+  integer, intent(in)                ::  nkb(0:2*LMAX+1,-1:1,mxdtyp)     !<  KB pseudo.  normalization for atom k, ang. mom. l
 
   logical, intent(in)                ::  latorb                          !<  indicates if all atoms have information about atomic orbitals
   integer, intent(in)                ::  n_bsets(mxdtyp)                 !<  number of basis sets for atom k
@@ -192,13 +194,13 @@ subroutine out_band_glk(title, subtitle,                                 &
   real(REAL64), allocatable          ::  hdiag1(:)                       !  hamiltonian diagonal
   integer, allocatable               ::  isort1(:)                       !  g-vector associated with row/column i of hamiltonian
   real(REAL64), allocatable          ::  qmod1(:)                        !  length of k+g-vector of row/column i
-  real(REAL64), allocatable          ::  ekpg1(:)                         !  kinetic energy (hartree) of k+g-vector of row/column i
-  complex(REAL64), allocatable       ::  psi1(:,:)                      !  component j of eigenvector i
-  real(REAL64), allocatable          ::  ekpsi1(:)                      !  kinetic energy of eigenvector i. (hartree)
+  real(REAL64), allocatable          ::  ekpg1(:)                        !  kinetic energy (hartree) of k+g-vector of row/column i
+  complex(REAL64), allocatable       ::  psi1(:,:)                       !  component j of eigenvector i
+  real(REAL64), allocatable          ::  ekpsi1(:)                       !  kinetic energy of eigenvector i. (hartree)
 
-  real(REAL64), allocatable          ::  vscr(:)                        !  screened potential in the fft real space mesh
-  real(REAL64), allocatable          ::  vtaumsh(:)                     !  vtau in the fft real space mesh (only used if lgks)
-  complex(REAL64), allocatable       ::  psi_so(:,:)                    !  component j of eigenvector i (guess on input)
+  real(REAL64), allocatable          ::  vscr(:)                         !  screened potential in the fft real space mesh
+  real(REAL64), allocatable          ::  vtaumsh(:)                      !  vtau in the fft real space mesh (only used if lgks)
+  complex(REAL64), allocatable       ::  psi_so(:,:)                     !  component j of eigenvector i (guess on input)
 
 ! local variables
 
@@ -283,7 +285,7 @@ subroutine out_band_glk(title, subtitle,                                 &
 
   iotape = 13
   call out_band_circuit_size('BAND_LINES.DAT', iotape, ninterp, adot, ztot,    &
-                   neig,nrk2,nlines,nvert)
+                   neig, nrk2, nlines, nvert)
 
   allocate(xk(nrk2))
   allocate(rk(3,nrk2))

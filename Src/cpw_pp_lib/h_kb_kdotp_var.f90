@@ -16,7 +16,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.13
-!>  \date         7 February 2014. 15 December 2026.
+!>  \date         7 February 2014. 20 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine h_kb_kdotp_var(emax, rkpt, neig, mtxd0, isort0, psi0,         &
@@ -35,11 +35,13 @@ subroutine h_kb_kdotp_var(emax, rkpt, neig, mtxd0, isort0, psi0,         &
 ! Modified, psi_convert. 2 November 2025. JLM
 ! Generalized Kohn-Sham meta-GGA, hk_psi_c16 replaced by hk_psi_driver_c16. 7 October 2026. JLM+claude
 ! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
+! nkb, vkb with 2*(LMAX+1) projector channels (0:2*LMAX+1, second projector of l in l+LMAX+1). 20 December 2026. claude
 
 
   implicit none
 
   integer, parameter          :: REAL64 = selected_real_kind(12)
+  integer, parameter          :: LMAX = 3                                !  hard coded max ang. mom.
 
 ! input
 
@@ -64,8 +66,8 @@ subroutine h_kb_kdotp_var(emax, rkpt, neig, mtxd0, isort0, psi0,         &
 
   integer, intent(in)                ::  nqnl(mxdtyp)                    !<  number of points for the non-local pseudopotential interpolation
   real(REAL64), intent(in)           ::  delqnl(mxdtyp)                  !<  step used in the interpolation
-  real(REAL64), intent(in)           ::  vkb(mxdlqp,0:3,-1:1,mxdtyp)     !<  kb nonlocal pseudo. for atom k, ang. mom. l. (not normalized to vcell, Hartree)
-  integer, intent(in)                ::  nkb(0:3,-1:1,mxdtyp)            !<   kb pseudo.  normalization for atom k, ang. mom. l
+  real(REAL64), intent(in)           ::  vkb(mxdlqp,0:2*LMAX+1,-1:1,mxdtyp)  !<  kb nonlocal pseudo. for atom k, ang. mom. l. (not normalized to vcell, Hartree)
+  integer, intent(in)                ::  nkb(0:2*LMAX+1,-1:1,mxdtyp)     !<   kb pseudo.  normalization for atom k, ang. mom. l
 
   integer, intent(in)                ::  ntype                           !<  number of types of atoms
   integer, intent(in)                ::  natom(mxdtyp)                   !<  number of atoms of type i

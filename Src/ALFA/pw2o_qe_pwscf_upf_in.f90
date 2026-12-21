@@ -17,7 +17,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.11
-!>  \date         15 October 2018. 25 February 2025.
+!>  \date         15 October 2018. 25 February 2025, 20 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine pw2o_qe_pwscf_upf_in(nameat,                                  &
@@ -28,11 +28,14 @@ subroutine pw2o_qe_pwscf_upf_in(nameat,                                  &
 ! Written 15 October 2018.
 ! Documentation, 12 february 2021. JLM
 ! Case llocal is not available, 13 November 2023. JLM
+! nkb, vkb with 2*(LMAX+1) projector channels (0:2*LMAX+1, second projector of l in l+LMAX+1).
+!   Local lmax renamed lmx (LMAX is the parameter). 20 December 2026. claude
 !
 
   implicit none
 
   integer, parameter  :: REAL64 = selected_real_kind(12)
+  integer, parameter          :: LMAX = 3                                !  hard coded max ang. mom.
 
 ! input:
 
@@ -41,7 +44,7 @@ subroutine pw2o_qe_pwscf_upf_in(nameat,                                  &
   character(len=10), intent(in)      ::  psdtitle(20)                    !<  further information about pseudopotential
 
   character(len=2), intent(in)       ::  nameat                          !<  chemical symbol for the type i
-  integer, intent(in)                ::  nkb(0:3,-1:1)                   !<   kb pseudo.  normalization for atom k, ang. mom. l
+  integer, intent(in)                ::  nkb(0:2*LMAX+1,-1:1)            !<   kb pseudo.  normalization for atom k, ang. mom. l
 
 ! local:
 
@@ -52,7 +55,7 @@ subroutine pw2o_qe_pwscf_upf_in(nameat,                                  &
 
   integer               ::  iz
 
-  integer               ::  lmax,llocal
+  integer               ::  lmx,llocal
 
   character(len=80)     ::  config
   character(len=3)      ::  str
@@ -135,15 +138,15 @@ subroutine pw2o_qe_pwscf_upf_in(nameat,                                  &
 
 
 
-  lmax = 0
-  do l = 0,3
+  lmx = 0
+  do l = 0,LMAX
   do j = -1,1
     if(nkb(l,j) /= 0) then
-      if(l > lmax) lmax = l
+      if(l > lmx) lmx = l
     endif
   enddo
   enddo
-  if(llocal > lmax) lmax = llocal
+  if(llocal > lmx) lmx = llocal
   write(io,'(9x,"lloc=",i2,",")') llocal
   write(io,'(9x,"tm=.true.,")')
   pseudofile = adjustl(trim(nameat))//'_LDA_ncpp.UPF'
@@ -152,8 +155,8 @@ subroutine pw2o_qe_pwscf_upf_in(nameat,                                  &
   write(io,'(" /")')
 
   if(irel == 'rel') then
-    write(io,'(i3)') 2*lmax+1
-    do l=0,lmax
+    write(io,'(i3)') 2*lmx+1
+    do l=0,lmx
       tmptitle = psdtitle(2*l+1)
       read(tmptitle(1:2),*) nl
       if(nl(2:2) == 's') nl(2:2) = 'S'
@@ -178,8 +181,8 @@ subroutine pw2o_qe_pwscf_upf_in(nameat,                                  &
       endif
     enddo
   else
-    write(io,'(i3)') lmax+1
-    do l=0,lmax
+    write(io,'(i3)') lmx+1
+    do l=0,lmx
       tmptitle = psdtitle(2*l+1)
       read(tmptitle(1:2),*) nl
       if(nl(2:2) == 's') nl(2:2) = 'S'

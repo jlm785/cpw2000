@@ -21,7 +21,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.13
-!>  \date         January 30 2008, 7 October 2026.
+!>  \date         January 30 2008, 20 December 2026.
 !>  \copyright    GNU Public License v2
 
   subroutine read_write_pseudo(iotape, ntype, nameat,                 &
@@ -40,12 +40,14 @@
 ! Modified, ititle -> psdtitle, indentation. 20 February 2025. JLM
 ! Modified, filenames for pseudos. 10 October 2025. JLM
 ! Modified, several basis sets and core tau (2026 format), new output format. 7 October 2026. JLM+claude
+! Two projectors per l: an l listed twice goes to channel l+LMAX+1 of nkb, eorb (dimension 0:2*LMAX+1). 20 December 2026. claude
 
 
 
   implicit none
 
   integer, parameter          :: REAL64 = selected_real_kind(12)
+  integer, parameter          :: LMAX = 3                                !  hard coded max ang. mom.
 
 ! input
 
@@ -79,10 +81,13 @@
   character(len=60)        ::  iray
   character(len=10)        ::  psdtitle(20)
   integer                  ::  izv, nql, nqnl
-  integer                  ::  norb(-1:1), lo(4,-1:1)
+
+  integer                  ::  norb(-1:1), lo(2*LMAX+2,-1:1)
+  integer                  ::  ich(2*LMAX+2,-1:1)                        !  channel of projector j: l (first) or l+LMAX+1 (second)
   real(REAL64)             ::  delql, vql0
-  integer                  ::  nkb(0:3,-1:1)                             !   kb pseudo.  normalization for atom k, ang. mom. l
-  real(REAL64)             ::  eorb(0:3,-1:1)
+  integer                  ::  nkb(0:2*LMAX+1,-1:1)                      !   kb pseudo.  normalization for atom k, ang. mom. l
+  real(REAL64)             ::  eorb(0:2*LMAX+1,-1:1)
+
   real(REAL64)             ::  eorbwv
   integer                  ::  nqwf                                      !  number of points for wavefunction interpolation for atom k
   real(REAL64)             ::  delqwf                                    !  step used in the wavefunction interpolation for atom k
@@ -100,7 +105,7 @@
 
 ! counters
 
-  integer                  ::  nt, n, j, l, nb
+  integer                  ::  nt, n, j, l, nb, m, jj
 
 ! start loop over atomic types
 
@@ -156,28 +161,41 @@
     endif
 
 
+!   channel of each projector: l for the first projector of l, l+LMAX+1 for the second
+!   (read_pseudo has already checked that there are at most two)
+
+    do m = -1,1
+      if(irel /= 'rel' .and. m /= 0) cycle
+      do j = 1,norb(m)
+        ich(j,m) = lo(j,m)
+        do jj = 1,j-1
+          if(lo(jj,m) == lo(j,m)) ich(j,m) = lo(j,m) + LMAX+1
+        enddo
+      enddo
+    enddo
+
     if(irel == 'rel') then
-      read(it,*) (nkb(lo(j,0),0),j=1,norb(0)),                           &
-                 (nkb(lo(j,-1),-1),j=1,norb(-1)),                        &
-                 (nkb(lo(j,1),1),j=1,norb(1))
-      write(iotape) (nkb(lo(j,0),0),j=1,norb(0)),                        &
-                 (nkb(lo(j,-1),-1),j=1,norb(-1)),                        &
-                 (nkb(lo(j,1),1),j=1,norb(1))
+      read(it,*) (nkb(ich(j,0),0),j=1,norb(0)),                          &
+                 (nkb(ich(j,-1),-1),j=1,norb(-1)),                       &
+                 (nkb(ich(j,1),1),j=1,norb(1))
+      write(iotape) (nkb(ich(j,0),0),j=1,norb(0)),                       &
+                 (nkb(ich(j,-1),-1),j=1,norb(-1)),                       &
+                 (nkb(ich(j,1),1),j=1,norb(1))
     else
-      read(it,*) (nkb(lo(j,0),0),j=1,norb(0))
-      write(iotape) (nkb(lo(j,0),0),j=1,norb(0))
+      read(it,*) (nkb(ich(j,0),0),j=1,norb(0))
+      write(iotape) (nkb(ich(j,0),0),j=1,norb(0))
     endif
 
     if(irel == 'rel') then
-      read(it,*) (eorb(lo(j,0),0),j=1,norb(0)),                          &
-                 (eorb(lo(j,-1),-1),j=1,norb(-1)),                       &
-                 (eorb(lo(j,1),1),j=1,norb(1))
-      write(iotape) (eorb(lo(j,0),0),j=1,norb(0)),                       &
-                 (eorb(lo(j,-1),-1),j=1,norb(-1)),                       &
-                 (eorb(lo(j,1),1),j=1,norb(1))
+      read(it,*) (eorb(ich(j,0),0),j=1,norb(0)),                         &
+                 (eorb(ich(j,-1),-1),j=1,norb(-1)),                      &
+                 (eorb(ich(j,1),1),j=1,norb(1))
+      write(iotape) (eorb(ich(j,0),0),j=1,norb(0)),                      &
+                 (eorb(ich(j,-1),-1),j=1,norb(-1)),                      &
+                 (eorb(ich(j,1),1),j=1,norb(1))
     else
-      read(it,*) (eorb(lo(j,0),0),j=1,norb(0))
-      write(iotape) (eorb(lo(j,0),0),j=1,norb(0))
+      read(it,*) (eorb(ich(j,0),0),j=1,norb(0))
+      write(iotape) (eorb(ich(j,0),0),j=1,norb(0))
     endif
 
 !   reads the local potential vloc(-1 or 0,nt) should not be used!

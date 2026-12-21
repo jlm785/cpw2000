@@ -18,7 +18,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.1.3
-!>  \date         19 June 2012, 15 December 2026.
+!>  \date         19 June 2012, 20 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
@@ -39,7 +39,7 @@ subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
 ! parallel and do in separate directives, with "parallel do default(private)" flang-new 18
 !   only makes the loop indices private. 14 December 2026. JLM+claude
 ! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
-
+! Projector channels 0:2*LMAX+1, channel l+LMAX+1 is the second projector of l. 20 December 2026. claude
 
   implicit none
 
@@ -69,8 +69,8 @@ subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
   real(REAL64), intent(in)           ::  adot(3,3)                       !<  metric in real space
   integer, intent(in)                ::  nqnl(mxdtyp)                    !<  number of points for pseudo interpolation for atom k
   real(REAL64), intent(in)           ::  delqnl(mxdtyp)                  !<  step used in the pseudo interpolation for atom k
-  real(REAL64), intent(in)        ::  vkb(-2:mxdlqp,0:LMAX,-1:1,mxdtyp)  !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. NOT normalized to vcell, hartree
-  integer, intent(in)                ::  nkb(0:LMAX,-1:1,mxdtyp)         !<  KB pseudo.  normalization for atom k, ang. mom. l
+  real(REAL64), intent(in)           ::  vkb(-2:mxdlqp,0:2*LMAX+1,-1:1,mxdtyp)  !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. NOT normalized to vcell, hartree
+  integer, intent(in)                ::  nkb(0:2*LMAX+1,-1:1,mxdtyp)     !<  KB pseudo.  normalization for atom k, ang. mom. l
 
 ! output
 
@@ -90,8 +90,8 @@ subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
   integer, allocatable               ::  k_ind(:)
   integer, allocatable               ::  kk_ind(:)
   integer, allocatable               ::  l_ind(:)
+  integer, allocatable               ::  ich_ind(:)
   integer, allocatable               ::  m_ind(:)
-
 
 ! local variables
 
@@ -101,13 +101,13 @@ subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
   real(REAL64)    ::  f5(-2:2)                                           !  values of the table around the nearest point
   real(REAL64)    ::  dfdx5, d2fdx5                                      !  derivatives of the interpolation with respect to xi
 
-  real(REAL64)    ::  rylm(0:LMAX,-LMAX:LMAX)                 !   r**l sqrt(4 pi / 2l+1) "Y_lm(l,m)+-Y_lm(l,-m)"
-  real(REAL64)    ::  drylmdqc(3,0:LMAX,-LMAX:LMAX)           !   d rylm / d r
-  real(REAL64)    ::  d2rylmdqc2(3,3,0:LMAX,-LMAX:LMAX)       !   d^2 rylm / d rc^2
+  real(REAL64)    ::  rylm(0:LMAX,-LMAX:LMAX)                            !   r**l sqrt(4 pi / 2l+1) "Y_lm(l,m)+-Y_lm(l,-m)"
+  real(REAL64)    ::  drylmdqc(3,0:LMAX,-LMAX:LMAX)                      !   d rylm / d r
+  real(REAL64)    ::  d2rylmdqc2(3,3,0:LMAX,-LMAX:LMAX)                  !   d^2 rylm / d rc^2
 
-  complex(REAL64) ::  zylm(0:LMAX,-LMAX:LMAX)                 !   unused
-  complex(REAL64) ::  dzylmdqc(3,0:LMAX,-LMAX:LMAX)           !   unused
-  complex(REAL64) ::  d2zylmdqc2(3,3,0:LMAX,-LMAX:LMAX)       !   unused
+  complex(REAL64) ::  zylm(0:LMAX,-LMAX:LMAX)                            !   unused
+  complex(REAL64) ::  dzylmdqc(3,0:LMAX,-LMAX:LMAX)                      !   unused
+  complex(REAL64) ::  d2zylmdqc2(3,3,0:LMAX,-LMAX:LMAX)                  !   unused
 
   real(REAL64)    ::  dqidrk(3)
   real(REAL64)    ::  d2qidrk2(3,3)
@@ -118,10 +118,13 @@ subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
   integer         ::  lmx, ifail
   logical         ::  lqi
 
+  integer         ::  ich
+
 ! constants
 
   real(REAL64), parameter    :: ZERO = 0.0_REAL64, UM = 1.0_REAL64
   complex(REAL64), parameter :: C_I = cmplx(ZERO,UM,REAL64)
+  complex(REAL64), parameter :: C_ZERO = cmplx(ZERO,ZERO,REAL64)
   real(REAL64), parameter    :: PI = 3.14159265358979323846_REAL64
   real(REAL64), parameter    :: EPS = 1.0E-8_REAL64
 
@@ -149,11 +152,12 @@ subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
 
 
   allocate(st(mxdatm,mxdtyp))
-  allocate(vqil(0:LMAX,mxdtyp))
-  allocate(dvqildq(0:LMAX,mxdtyp))
-  allocate(d2vqildq2(0:LMAX,mxdtyp))
+  allocate(vqil(0:2*LMAX+1,mxdtyp))
+  allocate(dvqildq(0:2*LMAX+1,mxdtyp))
+  allocate(d2vqildq2(0:2*LMAX+1,mxdtyp))
 
   allocate(k_ind(nanl), kk_ind(nanl), l_ind(nanl), m_ind(nanl))
+  allocate(ich_ind(nanl))
 
 ! cell stuff
 
@@ -166,8 +170,9 @@ subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
   ind = 0
   lmx = 0
   do k=1,ntype
-    do l = 0,LMAX
-      if(nkb(l,0,k) /= 0) then
+    do ich = 0,2*LMAX+1
+      l = mod(ich,LMAX+1)
+      if(nkb(ich,0,k) /= 0) then
         ind = ind + (2*l+1)*natom(k)
         lmx = max(lmx,l)
       endif
@@ -195,8 +200,9 @@ subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
 
   ind = 0
   do k = 1,ntype
-    do l = 0,lmx
-      if(nkb(l,0,k) /= 0) then
+    do ich = 0,2*LMAX+1
+      l = mod(ich,LMAX+1)
+      if(nkb(ich,0,k) /= 0) then
 
         do m = -l,l
           do kk = 1,natom(k)
@@ -205,11 +211,12 @@ subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
             kk_ind(ind) = kk
             l_ind(ind) = l
             m_ind(ind) = m
+            ich_ind(ind) = ich
           enddo
         enddo
 
       endif
-    enddo    !  l=0,lmx
+    enddo    !  ich=0,2*LMAX+1
   enddo      !  k=1,ntype
 
 
@@ -217,9 +224,9 @@ subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
 
 !$omp  parallel default(private)                                         &
 !$omp& shared(kgv, bvec, bdot, ntype, natom, mtxd, rkpt, isort, rat)     &
-!$omp& shared(nder, lmx, delqnl, nqnl, vkb, fac)                         &
+!$omp& shared(nder, lmx, delqnl, nqnl, vkb, nkb, fac)                    &
 !$omp& shared(nanl, anlga, danlgadrk, d2anlgadrk2)                       &
-!$omp& shared(k_ind, kk_ind, l_ind, m_ind)
+!$omp& shared(k_ind, kk_ind, l_ind, m_ind, ich_ind)
 !$omp  do
   do i = 1,mtxd
 
@@ -319,7 +326,12 @@ subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
 !   i**l * v(q)
 
     do k = 1,ntype
-      do l = 0,LMAX
+      do ich = 0,2*LMAX+1
+        l = mod(ich,LMAX+1)
+        vqil(ich,k) = C_ZERO
+        dvqildq(ich,k) = C_ZERO
+        d2vqildq2(ich,k) = C_ZERO
+        if(nkb(ich,0,k) == 0) cycle
 
         xni = qi/delqnl(k)
         ni  = nint(xni)
@@ -333,7 +345,7 @@ subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
 
           xi  = xni - UM*ni
           do j5 = -2,2
-            f5(j5) = vkb(abs(ni+j5),l,0,k)
+            f5(j5) = vkb(abs(ni+j5),ich,0,k)
           enddo
           call table_interp_5(f5, xi, vq0, dfdx5, d2fdx5)
           vq0 = fac * vq0
@@ -350,9 +362,9 @@ subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
 
         endif
 
-        vqil(l,k) = vq0*C_I**l
-        dvqildq(l,k) = dvq0dqi*C_I**l
-        d2vqildq2(l,k) = d2vq0dqi2*C_I**l
+        vqil(ich,k) = vq0*C_I**l
+        dvqildq(ich,k) = dvq0dqi*C_I**l
+        d2vqildq2(ich,k) = d2vq0dqi2*C_I**l
 
       enddo
 
@@ -366,14 +378,15 @@ subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
       k = k_ind(ind)
       l = l_ind(ind)
       m = m_ind(ind)
+      ich = ich_ind(ind)
 
-      anlga(i,ind) = st(kk,k)*rylm(l,m)*vqil(l,k)
+      anlga(i,ind) = st(kk,k)*rylm(l,m)*vqil(ich,k)
 
       if(nder > 0) then
         do n = 1,3
           danlgadrk(i,ind,n) = st(kk,k)*                                 &
-             ( drylmdrk(n,l,m)*vqil(l,k)                                 &
-               + rylm(l,m)*dvqildq(l,k)*dqidrk(n) )
+             ( drylmdrk(n,l,m)*vqil(ich,k)                               &
+               + rylm(l,m)*dvqildq(ich,k)*dqidrk(n) )
         enddo
       endif
 
@@ -382,23 +395,23 @@ subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
 !       second derivative of the projector. d2qidrk2 -> 1/q,
 !       for small q, d2qidrk2 -> 1/q, dqidrk undefined, rylm -> q**l
 
-        if(lqi) then                                                    !      if(qi > EPS). avoids float imprecision
+        if(lqi) then                                                     !      if(qi > EPS). avoids float imprecision
           do n=1,3
           do j=1,3
             d2anlgadrk2(i,ind,j,n) = st(kk,k)*                           &
-              (  d2rylmdrk2(j,n,l,m)*vqil(l,k)                           &
-               + drylmdrk(n,l,m)*dvqildq(l,k)*dqidrk(j)                  &
-               + drylmdrk(j,l,m)*dvqildq(l,k)*dqidrk(n)                  &
-               + rylm(l,m)*d2vqildq2(l,k)*dqidrk(n)*dqidrk(j)            &
-               + rylm(l,m)*dvqildq(l,k)*d2qidrk2(j,n)   )
+              (  d2rylmdrk2(j,n,l,m)*vqil(ich,k)                         &
+               + drylmdrk(n,l,m)*dvqildq(ich,k)*dqidrk(j)                &
+               + drylmdrk(j,l,m)*dvqildq(ich,k)*dqidrk(n)                &
+               + rylm(l,m)*d2vqildq2(ich,k)*dqidrk(n)*dqidrk(j)          &
+               + rylm(l,m)*dvqildq(ich,k)*d2qidrk2(j,n)   )
           enddo
           enddo
         else
           do n=1,3
           do j=1,3
             d2anlgadrk2(i,ind,j,n) = st(kk,k)*                           &
-                ( d2rylmdrk2(j,n,l,m)*vqil(l,k) +                        &
-                  rylm(l,m)*d2vqildq2(l,k)*bdot(j,n) )
+                ( d2rylmdrk2(j,n,l,m)*vqil(ich,k) +                      &
+                  rylm(l,m)*d2vqildq2(ich,k)*bdot(j,n) )
           enddo
           enddo
         endif
@@ -413,13 +426,13 @@ subroutine proj_nl_kb_der_c16(rkpt, mtxd, isort, nanl, nder,             &
 ! sign of projector normalization
 
   do ind = 1,nanl
-    xnlkb(ind) = UM*nkb(l_ind(ind),0,k_ind(ind))
+    xnlkb(ind) = UM*nkb(ich_ind(ind),0,k_ind(ind))
   enddo
 
   deallocate(st)
   deallocate(vqil, dvqildq, d2vqildq2)
 
-  deallocate(k_ind, kk_ind, l_ind, m_ind)
+  deallocate(k_ind, kk_ind, l_ind, ich_ind, m_ind)
 
   return
 end subroutine proj_nl_kb_der_c16

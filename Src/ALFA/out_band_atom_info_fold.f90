@@ -14,8 +14,8 @@
 !>  Provides orbital information to post-processing companion program
 !>
 !>  \author       Carlos, Loia Reis, Jose Luis Martins
-!>  \version      5.13
-!>  \date         8 may 2004, 15 December 2026.
+!>  \version      5.14
+!>  \date         8 may 2004, 20 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine out_band_atom_info_fold(diag_type, lworkers,                  &
@@ -30,20 +30,20 @@ subroutine out_band_atom_info_fold(diag_type, lworkers,                  &
       latorb, n_bsets, jbset, norbat, nqwf, delqwf, wvfao, lorb,         &
       mxdtyp, mxdatm, mxdgve, mxdnst, mxdlqp, mxdcub, mxdlao, mxdset)
 
-!  Adapted 2 June 2019. JLM.
-!  Modified for unfolding June 2019. CLR.
-!  Spin-Orbit and Lowdin Symmetric Orthogonalization, October 2019. CLR.
-!  several bug fixes February 2020. CLR.
-!  Modified, documentation, 29 May 2020. JLM
-!  Modified, latorb, 7 June 2020. JLM
-!  Modified, vmax, vmin, 27 November 2020. JLM
-!  Modified for QtBandViewer, July 2021. CLR.
-!  Modified, efermi, 29 November 2021. JLM
-!  Modified annoying warning pkn, iguess. 10 November 2023. JLM
-!  Modified, ztot in out_band_circuit_size. 26 July 2024. JLM
-!  Modified, ao_int_, improved indentation. 8 October 2024. JLM
-!  Modified, rk in out_band_eref, 13 August 2025. JLM
-!  Increase dimension of label. 17 September 2025. JLM
+! Adapted 2 June 2019. JLM.
+! Modified for unfolding June 2019. CLR.
+! Spin-Orbit and Lowdin Symmetric Orthogonalization, October 2019. CLR.
+! several bug fixes February 2020. CLR.
+! Modified, documentation, 29 May 2020. JLM
+! Modified, latorb, 7 June 2020. JLM
+! Modified, vmax, vmin, 27 November 2020. JLM
+! Modified for QtBandViewer, July 2021. CLR.
+! Modified, efermi, 29 November 2021. JLM
+! Modified annoying warning pkn, iguess. 10 November 2023. JLM
+! Modified, ztot in out_band_circuit_size. 26 July 2024. JLM
+! Modified, ao_int_, improved indentation. 8 October 2024. JLM
+! Modified, rk in out_band_eref, 13 August 2025. JLM
+! Increase dimension of label. 17 September 2025. JLM
 ! Modified size_kmscr. 24 September 2026. JLM+claude
 ! Generalized Kohn-Sham meta-GGA, lgks and vtau arguments, vtau in the fft mesh. 7 October 2026. JLM+claude
 ! pot_local with name of the quantity (printing). 12 October 2026. JLM+claude
@@ -53,10 +53,12 @@ subroutine out_band_atom_info_fold(diag_type, lworkers,                  &
 ! Singular superlattice matrix (zero determinant) means no unfolding. 18 October 2026. JLM+claude
 ! atomic_orbital_c16 without icmplx (no inversion symmetric combinations). 23 October 2026. JLM+claude
 ! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
+! nkb, vkb with 2*(LMAX+1) projector channels (0:2*LMAX+1, second projector of l in l+LMAX+1). 20 December 2026. claude
 
   implicit none
 
   integer, parameter          :: REAL64 = selected_real_kind(12)
+  integer, parameter          :: LMAX = 3                                !  hard coded max ang. mom.
 
 ! input
 
@@ -113,8 +115,8 @@ subroutine out_band_atom_info_fold(diag_type, lworkers,                  &
 
   integer, intent(in)                ::  nqnl(mxdtyp)                    !<  number of points for the non-local pseudopotential interpolation
   real(REAL64), intent(in)           ::  delqnl(mxdtyp)                  !<  step used in the interpolation
-  real(REAL64), intent(in)  ::   vkb(-2:mxdlqp,0:3,-1:1,mxdtyp)          !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. (not normalized to vcell, hartree)
-  integer, intent(in)                ::  nkb(0:3,-1:1,mxdtyp)            !<   KB pseudo.  normalization for atom k, ang. mom. l
+  real(REAL64), intent(in)           ::  vkb(-2:mxdlqp,0:2*LMAX+1,-1:1,mxdtyp)   !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. (not normalized to vcell, hartree)
+  integer, intent(in)                ::  nkb(0:2*LMAX+1,-1:1,mxdtyp)     !<   KB pseudo.  normalization for atom k, ang. mom. l
 
   logical, intent(in)                ::  latorb                          !<  indicates if all atoms have information about atomic orbitals
   integer, intent(in)                ::  n_bsets(mxdtyp)                 !<  number of basis sets for atom k
