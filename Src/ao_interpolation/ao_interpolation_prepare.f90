@@ -24,8 +24,8 @@
 !>  or by matching atomic orbital and plane-wave states (ao_match_state).
 !>
 !>  \author       Carlos Loia Reis
-!>  \version      5.13
-!>  \date         2014. 15 December 2026.
+!>  \version      5.14
+!>  \date         2014. 20 December 2026.
 !>  \copyright    GNU Public License v2
 
 
@@ -74,6 +74,8 @@ subroutine ao_interpolation_prepare(noiData, nk1, nk2, nk3,              &
 ! copy norb_k of norb_ao passed to h_kb_dia_all (intent(inout) neig). 24 October 2026. JLM+claude
 ! kmat (identity) in int_pnt. 19 November 2026. JLM+claude
 ! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
+! nkb, vkb with 2*(LMAX+1) projector channels (0:2*LMAX+1, second projector of l in l+LMAX+1).
+!   Local lmax renamed lmx (LMAX is the parameter). 20 December 2026. claude
 
 
   use NonOrthoInterp
@@ -81,6 +83,7 @@ subroutine ao_interpolation_prepare(noiData, nk1, nk2, nk3,              &
   implicit none
 
   integer, parameter            :: REAL64 = selected_real_kind(12)
+  integer, parameter            :: LMAX = 3                              !  hard coded max ang. mom.
 
 ! input
 
@@ -136,8 +139,8 @@ subroutine ao_interpolation_prepare(noiData, nk1, nk2, nk3,              &
 
   integer, intent(in)                ::  nqnl(mxdtyp)                    !<  number of points for the non-local pseudopotential interpolation
   real(REAL64), intent(in)           ::  delqnl(mxdtyp)                  !<  step used in the interpolation
-  real(REAL64), intent(in)           ::  vkb(-2:mxdlqp,0:3,-1:1,mxdtyp)  !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. normalized to vcell, hartree
-  integer, intent(in)                ::  nkb(0:3,-1:1,mxdtyp)            !<   KB pseudo.  normalization for atom k, ang. mom. l
+  real(REAL64), intent(in)           ::  vkb(-2:mxdlqp,0:2*LMAX+1,-1:1,mxdtyp)  !<  (1/q**l) * KB nonlocal pseudo. for atom k, ang. mom. l. normalized to vcell, hartree
+  integer, intent(in)                ::  nkb(0:2*LMAX+1,-1:1,mxdtyp)     !<  KB pseudo.  normalization for atom k, ang. mom. l
 
   integer, intent(in)                ::  n_bsets(mxdtyp)                 !<  number of basis sets for atom k
   integer, intent(in)                ::  jbset(mxdtyp)                   !<  basis set chosen for atom k
@@ -237,7 +240,7 @@ subroutine ao_interpolation_prepare(noiData, nk1, nk2, nk3,              &
   integer           ::  natsite                                          !  number of atomic sites (atoms)
   real(REAL64)      ::  xsymerr                                          !  largest eigenvalue difference in the star
 
-  integer           ::  nkpt, lmax
+  integer           ::  nkpt, lmx
   integer           ::  norb_ao                                          !  number of orbitals for ao diagonalization
   integer           ::  neig                                             !  number of eigenvalues fitted to the plane-wave ones
   integer           ::  neig_pw                                          !  minimum number of plane-wave states used
@@ -387,12 +390,12 @@ subroutine ao_interpolation_prepare(noiData, nk1, nk2, nk3,              &
 ! finds initial value of norb_ao
 
   norb_ao = 0
-  lmax = 0
+  lmx = 0
   do k = 1,ntype
     ib = max(1,min(jbset(k),n_bsets(k)))
     do j = 1,norbat(ib,k)
       norb_ao = norb_ao + (2*lorb(j,ib,k)+1)*natom(k)
-      lmax = max(lorb(j,ib,k),lmax)
+      lmx = max(lorb(j,ib,k),lmx)
     enddo
   enddo
 

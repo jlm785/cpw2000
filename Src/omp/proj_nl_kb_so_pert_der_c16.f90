@@ -18,7 +18,7 @@
 !>  for use with the spin perturbation
 !>
 !>  \author       Jose Luis Martins
-!>  \version      5.1.3
+!>  \version      5.14
 !>  \date         28 January 2020, 21 December 2026.
 !>  \copyright    GNU Public License v2
 
@@ -762,8 +762,8 @@ subroutine proj_nl_kb_so_pert_der_c16(rkpt, mtxd, isort,                 &
     j = j_ind_so(ind)
     ms = j - 2*l
     k = k_ind_so(ind)
-    xnlkbso(ind) = UM*nkb(ich,ms,k)
     ich = ich_ind_so(ind)
+    xnlkbso(ind) = UM*nkb(ich,ms,k)
   enddo
 
   deallocate(st)
