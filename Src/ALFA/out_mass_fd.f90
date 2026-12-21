@@ -223,7 +223,7 @@ subroutine out_mass_fd(ioreplay,                                         &
   lsoinfo = .FALSE.
   do n = 1,ntype
     do l = 0,LMAX
-      if(nkb(n,-1,n) /=0 .or. nkb(n, 1,n) /=0) then
+      if(nkb(l,-1,n) /=0 .or. nkb(l, 1,n) /=0) then
        lsoinfo = .TRUE.
        exit
       endif
