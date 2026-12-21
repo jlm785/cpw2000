@@ -15,8 +15,8 @@
 !>  for a given k-vector and direction with k.p model
 !>
 !>  \author       Jose Luis Martins
-!>  \version      5.08
-!>  \date         8 November 2023, 15 December 2026.
+!>  \version      5.14
+!>  \date         8 November 2023, 21 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine out_mass_kdotp_xk(rkpt, xk, nmodel, npt, delta,               &
@@ -25,6 +25,7 @@ subroutine out_mass_kdotp_xk(rkpt, xk, nmodel, npt, delta,               &
        mxdbnd)
 
 ! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
+! k = rkpt + n*delta*yk, consistent with the abscissa n*delta (dE/dk had the wrong sign). 21 December 2026. claude
 
 
 ! Extracted from out_effective_mass when it was converted to out_mass_kdotp
@@ -113,7 +114,7 @@ subroutine out_mass_kdotp_xk(rkpt, xk, nmodel, npt, delta,               &
   do n = -npt,npt
 
     do k = 1,3
-      rk_l(k,n) = rkpt(k) - n*delta*yk(k)
+      rk_l(k,n) = rkpt(k) + n*delta*yk(k)
     enddo
 
     call kdotp_diag_nopsi(rk_l(:,n), nmodel, ei_l(:,n),                  &

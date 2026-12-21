@@ -16,7 +16,7 @@
 !>
 !>  \author       Carlos Loia Reis, Jose Luis Martins
 !>  \version      5.14
-!>  \date         7 November 2023. 20 December 2026.
+!>  \date         7 November 2023. 21 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine out_mass_fd_xk(rkpt, xk, neig, npt, delta, lso, imethod,      &
@@ -46,6 +46,7 @@ subroutine out_mass_fd_xk(rkpt, xk, neig, npt, delta, lso, imethod,      &
 ! Several atomic basis sets, n_bsets, jbset, mxdset. 16 October 2026. JLM+claude WARNING NEW API
 ! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 ! nkb, vkb with 2*(LMAX+1) projector channels (0:2*LMAX+1, second projector of l in l+LMAX+1). 20 December 2026. claude
+! k = rkpt + n*delta*yk, consistent with the abscissa n*delta (dE/dk had the wrong sign). 21 December 2026. claude
 
   implicit none
 
@@ -323,7 +324,7 @@ subroutine out_mass_fd_xk(rkpt, xk, neig, npt, delta, lso, imethod,      &
   do n = -npt,npt
 
     do k = 1,3
-      rk_l(k,n) = rkpt(k) - n*delta*yk(k)
+      rk_l(k,n) = rkpt(k) + n*delta*yk(k)
     enddo
 
     neigk = neig
