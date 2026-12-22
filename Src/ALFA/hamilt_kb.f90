@@ -15,7 +15,7 @@
 !>  for a Kleinman-Bylander type pseudopotential
 !>
 !>  \author       Jose Luis Martins
-!>  \version      4.94
+!>  \version      5.14
 !>  \date         8 February 1990, 26 September 2015, 20 December 2026.
 !>  \copyright    GNU Public License v2
 

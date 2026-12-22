@@ -15,7 +15,7 @@
 !>  for a group of eigen-vectors
 !>
 !>  \author       José Luís Martins
-!>  \version      5.09
+!>  \version      5.14
 !>  \date         4 February 2014. 20 December 2026.
 !>  \copyright    GNU Public License v2
 

@@ -16,7 +16,7 @@
 !>
 !>
 !>  \author       Carlos Loia reis, Jose Luis Martins
-!>  \version      5.13
+!>  \version      5.14
 !>  \date         7 June 2020. 20 December 2026.
 !>  \copyright    GNU Public License v2
 

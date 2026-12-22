@@ -14,7 +14,7 @@
 !>  Reads the fourier pseudo potentials and determines mxdlqp, mxdlao
 !>
 !>  \author       Jose Luis Martins
-!>  \version      5.13
+!>  \version      5.14
 !>  \date         January 30 2008, 20 December 2026.
 !>  \copyright    GNU Public License v2
 

@@ -15,7 +15,7 @@
 !>  and diagonalizes it
 !>
 !>  \author       José Luís Martins
-!>  \version      5.13
+!>  \version      5.14
 !>  \date         18 october 1993. 20 December 2026.
 !>  \copyright    GNU Public License v2
 

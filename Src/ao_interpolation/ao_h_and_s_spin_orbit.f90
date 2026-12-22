@@ -15,7 +15,7 @@
 !>  with non-orthogonal atomic orbitals. Spin-Orbit version.
 !>
 !>  \author       Carlos Loia Reis
-!>  \version      5.13
+!>  \version      5.14
 !>  \date         before 2015. 20 December 2026.
 !>  \copyright    GNU Public License v2
 

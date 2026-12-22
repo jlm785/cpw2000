@@ -15,7 +15,7 @@
 !>  variational k.p energies and eigenvectors.
 !>
 !>  \author       José Luís Martins
-!>  \version      5.13
+!>  \version      5.14
 !>  \date         7 February 2014. 20 December 2026.
 !>  \copyright    GNU Public License v2
 

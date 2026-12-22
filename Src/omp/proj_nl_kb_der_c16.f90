@@ -17,7 +17,7 @@
 !>  and its first and second derivatives with respect to k-point coordinates.
 !>
 !>  \author       Jose Luis Martins
-!>  \version      5.1.3
+!>  \version      5.14
 !>  \date         19 June 2012, 20 December 2026.
 !>  \copyright    GNU Public License v2
 

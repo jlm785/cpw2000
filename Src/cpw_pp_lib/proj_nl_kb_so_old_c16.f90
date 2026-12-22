@@ -17,7 +17,7 @@
 !>  Spin-orbit version.  WARNING: kept for compatibility.
 !>
 !>  \author       José Luís Martins
-!>  \version      5.13
+!>  \version      5.14
 !>  \date         19 June 2012, 16 July 2014, 21 December 2026.
 !>  \copyright    GNU Public License v2
 
