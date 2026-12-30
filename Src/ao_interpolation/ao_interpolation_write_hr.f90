@@ -14,8 +14,8 @@
 !>  Writes the data files for WannierTools (mtb_hr.dat, mtb_tb.dat)
 !>
 !>  \author       Carlos Loia Reis
-!>  \version      5.13
-!>  \date         2020, 23 October 2026.
+!>  \version      5.14
+!>  \date         2020, 30 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine ao_interpolation_write_hr(mtb, adot, ioreplay)
@@ -25,6 +25,13 @@ subroutine ao_interpolation_write_hr(mtb, adot, ioreplay)
 ! Constants updated to CODATA 2022 (HARTREE, EV replaced by HARTREE, BOHR). 3 October 2026. JLM+claude
 ! Wigner-Seitz search size question removed, nearest images of the hoppings in a single list (ndegen = 1). 23 October 2026. JLM+claude
 ! The MTB data is an argument (was read again from hsr.dat). 23 October 2026. JLM+claude WARNING NEW API
+! Basis functions atom by atom in mtb_hr.dat and mtb_tb.dat, as the PROJECTORS of wt.in. 30 December 2026. JLM+claude
+!
+! The basis functions of the MTB data are in the order of atomic_orbital_c16 (type of atom,
+! orbital, m, atom of that type), with spin up (2*i-1) and spin down (2*i) of orbital i in
+! succession.  mtb_hr.dat and mtb_tb.dat list them atom by atom (sites of mtb%fiData%isite:
+! type of atom, then atom), keeping that order inside each atom.  WannierTools reads this spin
+! order with Package = 'QE' (see ao_interpolation_write_wt_in).
 
   use NonOrthoInterp
 
@@ -47,6 +54,7 @@ subroutine ao_interpolation_write_hr(mtb, adot, ioreplay)
   complex(REAL64), allocatable ::  H(:,:),S(:,:), Hw(:,:)
   integer, allocatable         ::  irexp(:,:)                            !  lattice vectors of the nearest images
   complex(REAL64), allocatable ::  Hexp(:,:,:)                           !  orthogonalized hamiltonian for those vectors
+  integer, allocatable         ::  iord(:)                               !  basis function written in position n (atom by atom)
 
 ! local variables
 
@@ -61,6 +69,7 @@ subroutine ao_interpolation_write_hr(mtb, adot, ioreplay)
 ! counters
 
   integer         ::  i, j, k, n1,n2,n3
+  integer         ::  n, is
 
 ! constants
 
@@ -133,6 +142,30 @@ subroutine ao_interpolation_write_hr(mtb, adot, ioreplay)
 
   call fi_hamiltonian_expand(ortho,nband,ortho%Ham_r,nexp,irexp,Hexp)
 
+! basis functions atom by atom, same order inside each atom
+
+  allocate(iord(nband))
+
+  n = 0
+  do is = 1,mtb%fiData%natsite
+    do j = 1,nband
+      if(mtb%fiData%isite(j) == is) then
+        n = n + 1
+        iord(n) = j
+      endif
+    enddo
+  enddo
+
+  if(n /= nband) then
+    write(6,*)
+    write(6,*) '   WARNING in ao_interpolation_write_hr:  inconsistent atomic sites'
+    write(6,*) '   the basis functions are written in the original order'
+    write(6,*)
+    do j = 1,nband
+      iord(j) = j
+    enddo
+  endif
+
 !  write mtb_hr.dat file comptible with Wannier90
 
   write(6,*)
@@ -169,8 +202,8 @@ subroutine ao_interpolation_write_hr(mtb, adot, ioreplay)
         write(257,'(3i5)') irexp(:,i)
     do j=1, nband
       do k=1, nband
-        write(256,'(3i5, 2i5, 2e22.12)') irexp(:,i), j, k, HARTREE*Hexp(j,k,i)
-        write(257,'(2i5, 2e22.12)')                   j, k, HARTREE*Hexp(j,k,i)
+        write(256,'(3i5, 2i5, 2e22.12)') irexp(:,i), j, k, HARTREE*Hexp(iord(j),iord(k),i)
+        write(257,'(2i5, 2e22.12)')                   j, k, HARTREE*Hexp(iord(j),iord(k),i)
       enddo
     enddo
     write(257,*)
@@ -185,6 +218,7 @@ subroutine ao_interpolation_write_hr(mtb, adot, ioreplay)
 
   deallocate(H,S,Hw)
   deallocate(irexp,Hexp)
+  deallocate(iord)
 
   write(6,*)
   write(6,*) "  done "
