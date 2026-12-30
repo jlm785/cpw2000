@@ -194,7 +194,7 @@ subroutine out_qgeom(ioreplay,                                           &
   integer           ::  nsp, mxdnsp
   integer           ::  njac, nritz
 
-  integer           ::  imethod, imethod2
+  integer           ::  imethod
   integer           ::  info
 
 ! constants

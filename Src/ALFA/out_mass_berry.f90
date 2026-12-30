@@ -207,7 +207,7 @@ subroutine out_mass_berry(ioreplay,                                      &
 
   character(len=16) ::  filename
 
-  integer           ::  imethod, imethod2
+  integer           ::  imethod
   integer           ::  info
 
 ! constants
