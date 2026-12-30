@@ -21,7 +21,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      5.14
-!>  \date         8 may 2004, 20 December 2026.
+!>  \date         8 may 2004, 30 December 2026.
 !>  \copyright    GNU Public License v2
 
   subroutine out_band(diag_type, title, subtitle,                        &
@@ -61,6 +61,7 @@
 ! Several atomic basis sets, n_bsets, jbset, mxdset. 16 October 2026. JLM+claude WARNING NEW API
 ! diag_type, diagonalization in atomic orbitals. 20 October 2026. JLM+claude WARNING NEW API
 ! nkb, vkb with 2*(LMAX+1) projector channels (0:2*LMAX+1, second projector of l in l+LMAX+1). 20 December 2026. claude
+! Spin-orbit perturbation, then Jacobi-Ritz iterations in the full basis to an estimated error epspsi. 30 December 2026. JLM+claude
 
   implicit none
 
@@ -159,6 +160,11 @@
   real(REAL64), allocatable          ::  vtaumsh(:)                      !  vtau in the fft real space mesh (only used if lgks)
   complex(REAL64), allocatable       ::  psi_so(:,:)                     !  component j of eigenvector i (guess on input)
   real(REAL64), allocatable          ::  ekpsi_so(:)                     !  kinetic energy of eigenvector i. (hartree)
+  complex(REAL64), allocatable       ::  hpsi_so(:,:)                    !  H | psi_so>
+  real(REAL64), allocatable          ::  vscr_sp(:,:)                    !  vscr with spin components (only the first)
+  real(REAL64), allocatable          ::  vtau_sp(:,:)                    !  vtaumsh with spin components (only the first)
+  complex(REAL64), allocatable       ::  anlsp(:,:)                      !  KB projectors in spin representation
+  real(REAL64), allocatable          ::  xnlkbsp(:)                      !  KB normalization
 
 ! local variables
 
@@ -196,16 +202,29 @@
   integer           ::  norbtot        !  number of atomic orbitals in the unit cell
   character(len=9)  ::  froot          !  root of the file names
 
+  integer           ::  nanl, nanlso, nanlsp                             !  number of KB projectors
+  integer           ::  mxdasp         !  array dimension of the number of projectors with spin-orbit
+  logical           ::  lnewanl        !  anlsp has been recalculated (not used in default implementation)
+  logical           ::  lhpsiso        !  hpsi_so is H |psi_so> (after the first Ritz iteration)
+  integer           ::  nout           !  number of eigenvectors from diag_jacobi_ritz_spin_c16, negative if error
+  integer           ::  nritz          !  number of Ritz iterations for spin-orbit
+  integer           ::  nchk           !  number of spin-orbit states converged to epspsi
+  real(REAL64)      ::  xmax           !  largest estimated error of the lowest nchk spin-orbit eigenvalues
+
 ! constants
 
   real(REAL64), parameter     :: ZERO = 0.0_REAL64
+
+  integer, parameter       :: NRITZMAX = 100                          !  maximum number of Ritz iterations for spin-orbit
+  integer, parameter       :: NJAC = 3                                !  Jacobi iterations in each Ritz iteration
+  integer, parameter       :: NBUF = 3                                !  top bands not in the convergence test (buffer)
 
   real(REAL64), parameter  :: XSC = 1.000_REAL64                     !  criteria for reduced vector size
 !  real(REAL64), parameter  :: XSC = 0.99_REAL64                     !  Use this value or even smaller if you have problems with memory
 
 ! counters
 
-  integer    ::  j
+  integer    ::  j, jr
 
 
   if(diag_type /= 'pw  ' .and. .not. latorb) then
@@ -319,6 +338,12 @@
   allocate(psi_so(2*mxddim,2*mxdbnd))
   allocate(ekpsi_so(2*mxdbnd))
 
+  allocate(hpsi_so(2*mxddim,2*mxdbnd))
+  allocate(vscr_sp(mxdscr,1))
+  allocate(vtau_sp(mxdscr,1))
+  vscr_sp(:,1) = vscr(:)
+  vtau_sp(:,1) = vtaumsh(:)
+
 
 
   iguess = 0
@@ -371,6 +396,75 @@
         nqnl, delqnl, vkb, nkb,                                          &
         ntype, natom, rat, adot,                                         &
         mxdtyp, mxdatm, mxdlqp, mxddim, mxdbnd, mxdgve)
+
+!   Jacobi-Ritz iterations of the 2*neig spin-orbit states in the full basis (perturbation
+!   in the neig scalar relativistic bands is not converged for heavy atoms), until the
+!   estimated error of the eigenvalues of the lowest 2*(neig-NBUF) states is below epspsi
+!   (diag_jacobi_error_spin_c16).  The top NBUF bands are a buffer, not tested: they
+!   converge slowly where band neig is close to band neig+1.
+
+    call size_proj_nl_kb(ntype, natom, nkb, nanl, nanlso, nanlsp,        &
+        mxdtyp)
+
+    mxdasp = nanlsp
+    allocate(anlsp(2*mxddim,mxdasp))
+    allocate(xnlkbsp(mxdasp))
+
+    call proj_nl_kb_so_c16(rkpt, mtxd, isort,                            &
+        nanlsp,                                                          &
+        ng, kgv,                                                         &
+        nqnl, delqnl, vkb, nkb,                                          &
+        ntype, natom, rat, adot,                                         &
+        anlsp, xnlkbsp,                                                  &
+        mxdtyp, mxdatm, mxdlqp, mxddim, mxdasp, mxdgve)
+
+    nchk = 2*(neig - NBUF)
+    if(nchk < 2) nchk = 2*neig
+
+    lnewanl = .TRUE.
+    lhpsiso = .FALSE.
+    nritz = 0
+    xmax = ZERO
+
+    do jr = 1,NRITZMAX
+
+      call diag_jacobi_ritz_spin_c16(mtxd, 2*neig, ei_so,                &
+          psi_so, hpsi_so, lhpsiso, nout,                                &
+          NJAC, 1, epspsi,                                               &
+          ng, kgv,                                                       &
+          ekpg, isort, vscr_sp, kmscr, 1,                                &
+          lgks, vtau_sp, rkpt, adot,                                     &
+          anlsp, xnlkbsp, nanlsp, lnewanl,                               &
+          mxddim, 2*mxdbnd, mxdasp, mxdgve, mxdscr, 1)
+
+      if(nout < 0) then
+        write(6,*)
+        write(6,*) '  WARNING: diagonalization failed in the spin-orbit iterations'
+
+        exit
+
+      endif
+
+      lhpsiso = .TRUE.
+      nritz = jr
+
+      call diag_jacobi_error_spin_c16(xmax, nchk, mtxd, psi_so, hpsi_so, &
+          ekpg, mxddim, 2*mxdbnd)
+
+      if(xmax < epspsi) exit
+
+    enddo
+
+    deallocate(anlsp)
+    deallocate(xnlkbsp)
+
+    write(6,*)
+    write(6,'("  spin-orbit: ",i4," Ritz iterations, estimated error ",  &
+        &     e10.2," (epspsi = ",e10.2,", lowest ",i4,                  &
+        &     " states)")') nritz, xmax, epspsi, nchk
+    if(xmax >= epspsi) then
+      write(6,*) '  WARNING: spin-orbit eigenvalues not converged'
+    endif
 
     ipr = 1
     nrka = -1
@@ -446,6 +540,10 @@
 
   deallocate(psi_so)
   deallocate(ekpsi_so)
+
+  deallocate(hpsi_so)
+  deallocate(vscr_sp)
+  deallocate(vtau_sp)
 
   return
 
