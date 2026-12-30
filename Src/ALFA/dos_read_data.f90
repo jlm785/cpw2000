@@ -11,12 +11,12 @@
 ! https://github.com/jlm785/cpw2000                          !
 !------------------------------------------------------------!
 
-!>  Writes the file with the band information for later calculation of 
+!>  Reads the file with the band information for later calculation of
 !>  the density of states or optical response
 !>
 !>  \author       José Luís Martins
-!>  \version      5.13
-!>  \date         13 December 2020, 15 December 2026.
+!>  \version      5.14
+!>  \date         13 December 2020, 30 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine dos_read_data(filename, io, title, subtitle,                  &
@@ -29,6 +29,7 @@ subroutine dos_read_data(filename, io, title, subtitle,                  &
 ! Reverse of out_dos_write, 13 December 2020. JLM
 ! Documentation, one argument per declaration. 28 September 2026. JLM+claude
 ! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
+! Only reads ntrans matrices. 30 December 2026. JLM
 
 
   implicit none
@@ -136,7 +137,7 @@ subroutine dos_read_data(filename, io, title, subtitle,                  &
   read(io) adot
 
   read(io) ntrans
-  read(io) mtrx
+  read(io) mtrx(:,:,1:ntrans)
 
   read(io) rk(:,1:nrk)
   read(io) wgk(1:nrk)

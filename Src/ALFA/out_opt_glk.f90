@@ -17,7 +17,7 @@
 !>
 !>  \author       Carlos Loia Reis, Jose Luis Martins
 !>  \version      5.14
-!>  \date         8 may 2004, 20 December 2026.
+!>  \date         8 may 2004, 30 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine out_opt_glk(diag_type, lworkers, xsvd, csvd,                  &
@@ -46,6 +46,8 @@ subroutine out_opt_glk(diag_type, lworkers, xsvd, csvd,                  &
 ! kmat (identity) in int_pnt. 19 November 2026. JLM+claude
 ! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 ! nkb, vkb with 2*(LMAX+1) projector channels (0:2*LMAX+1, second projector of l in l+LMAX+1). 20 December 2026. claude
+! Spin-orbit energies and dH/dk in out_opt_so_pert, dH/dk of opt_dhdrk_so.dat now between the
+! spin-orbit states (was between psi x spin, with the spin-orbit energies). 30 December 2026. JLM+claude
 
 
   implicit none
@@ -139,25 +141,18 @@ subroutine out_opt_glk(diag_type, lworkers, xsvd, csvd,                  &
   real(REAL64), allocatable          ::  ekpg(:)                         !  kinetic energy (hartree) of k+g-vector of row/column i
   complex(REAL64), allocatable       ::  psi(:,:)                        !  component j of eigenvector i (guess on input)
   complex(REAL64), allocatable       ::  hpsi(:,:)                       !  H | psi>
-  real(REAL64), allocatable          ::  ekpsi(:)                        !  kinetic energy of eigenvector i. (hartree)
-  real(REAL64), allocatable          ::  ekpsi_so(:)                     !  kinetic energy of eigenvector i. (hartree)
   real(REAL64), allocatable          ::  vscr(:)                         !  screened potential in the fft real space mesh
   real(REAL64), allocatable          ::  vtaumsh(:)                      !  vtau in the fft real space mesh (only used if lgks)
 
   real(REAL64), allocatable          ::  ei_so(:)                        !  spin-orbit eigenvalue (hartree)
-  complex(REAL64), allocatable       ::  psi_so(:,:)                     !  component j of eigenvector i (guess on input)
 
   real(REAL64), allocatable          ::  rk_ref(:,:)
 
 ! oscillator strength stuff
 
-  complex(REAL64), allocatable       ::  h0(:,:)                         !  <Psi|H|Psi> without spin-orbit
   complex(REAL64), allocatable       ::  dh0drk(:,:,:)                   !  d <Psi|H|Psi> d k
-  complex(REAL64), allocatable       ::  d2h0drk2(:,:,:,:)               !  d^2 <Psi|H|Psi> d k^2 (not allocated/computed)
 
-  complex(REAL64), allocatable       ::  hso0(:,:)                       !  <Psi|H|Psi> with spin-orbit
   complex(REAL64), allocatable       ::  dhso0drk(:,:,:)                 !  d <Psi|H|Psi> d k
-  complex(REAL64), allocatable       ::  d2hso0drk2(:,:,:,:)             !  d^2 <Psi|H|Psi> d k^2 (not allocated/computed)
 
   real(REAL64), allocatable          ::  e_of_k(:,:)                     !  band energies of k-point
   real(REAL64), allocatable          ::  e_of_k_so(:,:)                  !  spin-orbit band energies of k-point
@@ -186,8 +181,7 @@ subroutine out_opt_glk(diag_type, lworkers, xsvd, csvd,                  &
   real(REAL64)                       ::  vmax, vmin                      !  maximum and minimum values of vscr
   real(REAL64)                       ::  vtmax, vtmin                    !  maximum and minimum values of vtau
 
-  integer                            ::  irk,nrka
-  character(len=5)                   ::  labelk
+  integer                            ::  irk
   integer                            ::  ipr,nrk,nd
   logical                            ::  lfile
   integer                            ::  nbandi,nx,ny,nz
@@ -219,10 +213,6 @@ subroutine out_opt_glk(diag_type, lworkers, xsvd, csvd,                  &
   integer                            ::  ir_size
   integer                            ::  iworker, nworker, cworker
   integer                            ::  pp_flag
-
-  integer                            ::  nder
-
-  logical                            ::  lpsiso                          !   If true calculates the spin-orbit perturbed wave-functions
 
   integer                            ::  ic1,ic2,ic3
   integer                            ::  nc(3)
@@ -429,21 +419,15 @@ subroutine out_opt_glk(diag_type, lworkers, xsvd, csvd,                  &
   allocate(ekpg(mxddim))
   allocate(psi(mxddim,mxdbnd))
   allocate(hpsi(mxddim,mxdbnd))
-  allocate(ekpsi(mxdbnd))
-  allocate(ekpsi_so(2*mxdbnd))
 
   allocate(ei_so(2*mxdbnd))
-  allocate(psi_so(2*mxddim,2*mxdbnd))
 
   nrk3 = (nc(1)+1)*(nc(2)+1)*(nc(3)+1)
 
   allocate(irk_from_ic(0:nc(1),0:nc(2),0:nc(3)))
   allocate(ic_from_irk(3,nrk3))
 
-  allocate(h0(mxdbnd,mxdbnd))
   allocate(dh0drk(mxdbnd,mxdbnd,3))
-
-  allocate(hso0(2*mxdbnd,2*mxdbnd))
   allocate(dhso0drk(2*mxdbnd,2*mxdbnd,3))
 
   allocate(isort_all(mxddim,4))
@@ -645,63 +629,14 @@ subroutine out_opt_glk(diag_type, lworkers, xsvd, csvd,                  &
           mxdtyp, mxdatm, mxddim, mxdlqp, mxdbnd, mxdgve, mxdscr)
 
       ipr = 1
-      nrka = -1
-      call print_eig(ipr, irk, labelk, nrka, rkpt,                       &
-          mtxd, icmplx, neig, psi,                                       &
-          adot, ei, ekpsi, isort, kgv,                                   &
-          mxddim, mxdbnd, mxdgve)
-
-
-      allocate(d2h0drk2(1,1,1,1))
-      nder = 1
-
-      call kdotp_matrix(mtxd, neig, psi, ei,                             &
-          rkpt, isort, nder,                                             &
-          h0, dh0drk, d2h0drk2,                                          &
+      call out_opt_so_pert(ipr, irk, rkpt, mtxd, icmplx, neig, psi, ei,  &
+          isort, ekpg,                                                   &
+          dh0drk, ei_so, dhso0drk,                                       &
           ng, kgv,                                                       &
           ntype, natom, rat, adot,                                       &
           nqnl, delqnl, vkb, nkb,                                        &
           lgks, vtaumsh, kmscr,                                          &
           mxdtyp, mxdatm, mxdlqp, mxddim, mxdbnd, mxdgve, mxdscr)
-
-      deallocate(d2h0drk2)
-
-
-      call spin_orbit_perturb(rkpt, mtxd, isort,                         &
-          neig, psi, ei, ei_so, psi_so, lpsiso,                          &
-          ng, kgv,                                                       &
-          nqnl, delqnl, vkb, nkb,                                        &
-          ntype, natom, rat, adot,                                       &
-          mxdtyp, mxdatm, mxdlqp, mxddim, mxdbnd, mxdgve)
-
-      if(ipr == 2) then
-        call kinetic_energy_so(neig, mtxd, ekpg, psi_so, ekpsi_so,       &
-            mxddim, mxdbnd)
-      endif
-
-      call print_eig_so(ipr, irk, labelk, nrka, rkpt,                    &
-          mtxd, neig, psi_so,                                            &
-          adot, ei_so, ekpsi_so, isort, kgv,                             &
-          mxddim, mxdbnd, mxdgve)
-
-
-      nder = 1
-      allocate(d2hso0drk2(1,1,1,1))
-
-      call kdotp_matrix_so_pert(mtxd, neig, psi, ei,                     &
-          rkpt, isort, nder,                                             &
-          hso0, dhso0drk, d2hso0drk2,                                    &
-          ng, kgv,                                                       &
-          ntype, natom, rat, adot,                                       &
-          nqnl, delqnl, vkb, nkb,                                        &
-          lgks, vtaumsh, kmscr,                                          &
-          mxdtyp, mxdatm, mxdlqp, mxddim, mxdbnd, mxdgve, mxdscr)
-
-      call kdotp_matrix_so_convert(neig, hso0, dhso0drk, d2hso0drk2,     &
-          nder,                                                          &
-          mxdbnd)
-
-      deallocate(d2hso0drk2)
 
       write(6,'( "iworker #",i5, "   writing in irk # "                  &
               & ,i5, "   of ", i5)') iworker, irk,nrk
@@ -760,16 +695,7 @@ subroutine out_opt_glk(diag_type, lworkers, xsvd, csvd,                  &
   deallocate(psi)
   deallocate(hpsi)
 
-  deallocate(ekpsi)
-  deallocate(ekpsi_so)
-
-  deallocate(psi_so)
-
-
-  deallocate(h0)
   deallocate(dh0drk)
-
-  deallocate(hso0)
   deallocate(dhso0drk)
 
   deallocate(irk_from_ic)

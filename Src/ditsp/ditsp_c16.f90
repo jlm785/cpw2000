@@ -18,8 +18,8 @@
 !>  The non-local pseudopotential is separable.
 !>
 !>  \author       José Luís Martins
-!>  \version      5.13
-!>  \date         February 1990, 15 December 2026.
+!>  \version      5.14
+!>  \date         February 1990, 30 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
@@ -49,6 +49,7 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
 ! ndeg from ditsp_c16_ritz. 4 December 2026. JLM+claude
 ! the degeneracy is always counted from the requested number of eigenvectors. 5 December 2026. JLM+claude
 ! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
+! Corrected print statements before stop. JLM+claude
 
 
   implicit none
@@ -178,7 +179,7 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
 
   if(neig > mtxds) then
     write(6,'("  Stopped in ditsp_c16. neig = ",i8," is greater",   &
-        &        " than mtxds = ",i8)')
+        &        " than mtxds = ",i8)') neig, mtxds
 
     stop 92
 
@@ -186,15 +187,15 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
 
   if(neig > mxdbnd) then
     write(6,'("  Stopped in ditsp_c16. neig = ",i8," is greater",   &
-        &        " than mxdbnd = ",i8)')
+        &        " than mxdbnd = ",i8)') neig, mxdbnd
 
     stop 93
 
   endif
 
-  if(3*neig > mxdsml) then
+  if(3*neig > mxdsml .and. mtxds < mtxd) then
     write(6,'("  Stopped in ditsp_c16. 3*neig = ",i8," is greater", &
-        &        " than mxdsml = ",i8)')
+        &        " than mxdsml = ",i8)') 3*neig, mxdsml
 
     stop 94
 
@@ -202,7 +203,7 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
 
   if(mtxds > mxdsml) then
     write(6,'("  Stopped in ditsp_c16. mtxds = ",i8," is greater",  &
-        &        " than mxdsml = ",i8)')
+        &        " than mxdsml = ",i8)') mtxds, mxdsml
 
     stop 95
 
@@ -210,7 +211,7 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
 
   if(mtxd > mxddim) then
     write(6,'("  Stopped in ditsp_c16. mtxd = ",i8," is greater",   &
-        &        " than mxddim = ",i8)')
+        &        " than mxddim = ",i8)') mtxd, mxddim
 
     stop 96
 
@@ -218,7 +219,7 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
 
   if(nanl > mxdanl) then
     write(6,'("  Stopped in ditsp_c16. nanl = ",i8," is greater",   &
-        &        " than mxdanl = ",i8)')
+        &        " than mxdanl = ",i8)') nanl, mxdanl
 
     stop 97
 
@@ -226,7 +227,7 @@ subroutine ditsp_c16(ipr, ifail, icmax, iguess, epspsi, lnewanl,         &
 
   if(ng > mxdgve) then
     write(6,'("  Stopped in ditsp_c16. ng = ",i8," is greater",     &
-        &        " than mxdgve = ",i8)')
+        &        " than mxdgve = ",i8)') ng, mxdgve
 
     stop 98
 

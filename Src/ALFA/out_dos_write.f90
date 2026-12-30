@@ -15,8 +15,8 @@
 !>  the density of states or optical response
 !>
 !>  \author       Carlos Loia Reis, José Luís Martins
-!>  \version      5.13
-!>  \date         13 December 2020.
+!>  \version      5.14
+!>  \date         13 December 2020. 30 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine out_dos_write(filename, io, title, subtitle,                  &
@@ -28,6 +28,7 @@ subroutine out_dos_write(filename, io, title, subtitle,                  &
 
 ! Merge of out_dos_write with out_opt_write, 13 December 2020. JLM
 ! Documentation, one argument per declaration. 28 September 2026. JLM+claude
+! Only writes ntrans matrices. 30 December 2026. JLM
 
 
   implicit none
@@ -86,7 +87,7 @@ subroutine out_dos_write(filename, io, title, subtitle,                  &
   write(io) adot
 
   write(io) ntrans
-  write(io) mtrx
+  write(io) mtrx(:,:,1:ntrans)
 
   write(io) rk(:,1:nrk)
   write(io) wgk(1:nrk)

@@ -19,7 +19,7 @@
 !>  \date         16 November 2013, 15 December 2026.
 !>  \copyright    GNU Public License v2
 
-  subroutine dos_read_size(filename, io, nrk, mxdbnd, nx)
+subroutine dos_read_size(filename, io, nrk, mxdbnd, nx)
 
 ! Written November 16, 2013. jlm
 ! Modified 12 June 2014
@@ -78,4 +78,5 @@
   deallocate(nband)
 
   return
-  end subroutine dos_read_size
+
+end subroutine dos_read_size
