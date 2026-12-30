@@ -18,7 +18,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.14
-!>  \date         18 December 2023, 20 December 2026.
+!>  \date         18 December 2023, 30 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine diag_improve_psi_spin(rkpt, mtxd, neig, njac, nritz, tol,     &
@@ -36,6 +36,7 @@ subroutine diag_improve_psi_spin(rkpt, mtxd, neig, njac, nritz, tol,     &
 ! Generalized Kohn-Sham meta-GGA, lgks, vtaumsh. 8 October 2026. JLM+claude
 ! vtau_sp with spin components (as vscr_sp) instead of vtaumsh. 12 October 2026. JLM+claude
 ! nkb, vkb with 2*(LMAX+1) projector channels (0:2*LMAX+1, second projector of l in l+LMAX+1). 20 December 2026. claude
+! lhpsi_in = .FALSE. in diag_jacobi_ritz_spin_c16 (H |psi_sp> reused there). 30 December 2026. JLM+claude
 
 
   implicit none
@@ -138,7 +139,7 @@ subroutine diag_improve_psi_spin(rkpt, mtxd, neig, njac, nritz, tol,     &
       mxdtyp, mxdatm, mxdlqp, mxddim, mxdasp, mxdgve)
 
   call diag_jacobi_ritz_spin_c16(mtxd, 2*neig, ei_sp,                  &
-      psi_sp, hpsi_sp, nout,                                           &
+      psi_sp, hpsi_sp, .FALSE., nout,                                  &
       njac, nritz, tol,                                                &
       ng, kgv,                                                         &
       ekpg, isort, vscr_sp, kmscr, nsp,                                &

@@ -16,12 +16,12 @@
 !>  spin version.
 !>
 !>  \author       Jose Luis Martins
-!>  \version      5.13
-!>  \date         April 2019. 12 October 2026.
+!>  \version      5.14
+!>  \date         April 2019. 30 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine diag_jacobi_ritz_spin_c16(mtxd, neig, eg,                     &
-     psi_sp, hpsi_sp, nout,                                              &
+     psi_sp, hpsi_sp, lhpsi_in, nout,                                    &
      njac, nritz, epsdeg,                                                &
      ng, kgv,                                                            &
      ekpg, isort, vscr_sp, kmscr, nsp,                                   &
@@ -32,6 +32,7 @@ subroutine diag_jacobi_ritz_spin_c16(mtxd, neig, eg,                     &
 ! Adapted from non-spin version, 13 December 2023.
 ! Generalized Kohn-Sham meta-GGA, lgks, vtaumsh, rkpt, adot. 8 October 2026. JLM+claude
 ! vtau_sp with spin components (as vscr_sp) instead of vtaumsh. 12 October 2026. JLM+claude
+! lhpsi_in, H |psi_sp> on input reused, the Ritz step gives H |psi_sp> for the next. 30 December 2026. JLM+claude WARNING NEW API
 
 
   implicit none
@@ -71,15 +72,17 @@ subroutine diag_jacobi_ritz_spin_c16(mtxd, neig, eg,                     &
   complex(REAL64), intent(in)        ::  anlsp(2*mxddim,mxdasp)          !< Kleinman-Bylander projectors
   real(REAL64), intent(in)           ::  xnlkbsp(mxdasp)                 !< Kleinman-Bylander normalization
 
+  logical, intent(in)                ::  lhpsi_in                        !< hpsi_sp is H |psi_sp> on input (or calculated)
+
 ! output
 
-  complex(REAL64), intent(out)       ::  hpsi_sp(2*mxddim,mxdbnd)        !< H |psi_sp>
   real(REAL64), intent(out)          ::  eg(2*mxdbnd)                    !< <psi_sp| H |psi_sp>
   integer, intent(out)               ::  nout                            !< number of eigenvectors on output  neig <= nout <= mxdbnd, if negative error in the diagonalization.
 
 ! input and output
 
   complex(REAL64), intent(inout)     ::  psi_sp(2*mxddim,mxdbnd)         !< |psi_sp> on input, improved |psi_sp> on output
+  complex(REAL64), intent(inout)     ::  hpsi_sp(2*mxddim,mxdbnd)        !< H |psi_sp>, input if lhpsi_in, improved on output
   logical, intent(inout)             ::  lnewanl                         !< indicates that anlsp has been recalculated (not used in default implementation)
 
 ! local variables
@@ -104,9 +107,23 @@ subroutine diag_jacobi_ritz_spin_c16(mtxd, neig, eg,                     &
   allocate(bas(2*mxddim,2*mxdbnd))
   allocate(hbas(2*mxddim,2*mxdbnd))
 
+! H |psi_sp> if not given, then reused (diag_psi_h_psi_c16 gives it for the new psi_sp)
+
+  if(.not. lhpsi_in) then
+
+    call hk_psi_spin_driver_c16(lgks, mtxd, neig, psi_sp, hpsi_sp,       &
+        lnewanl,                                                         &
+        ng, kgv, rkpt, adot,                                             &
+        ekpg, isort, vscr_sp, vtau_sp, kmscr, nsp,                       &
+        anlsp, xnlkbsp, nanlsp,                                          &
+        mxddim, mxdbnd, mxdasp, mxdgve, mxdscr, mxdnsp)
+
+  endif
+
   do j = 1,nritz
 
     call zlacpy(' ', 2*mtxd, neig, psi_sp, 2*mxddim, bas, 2*mxddim)
+    call zlacpy(' ', 2*mtxd, neig, hpsi_sp, 2*mxddim, hbas, 2*mxddim)
 
 !   Jacobi relaxation
 

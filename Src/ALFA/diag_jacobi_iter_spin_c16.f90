@@ -13,10 +13,11 @@
 
 !>  Performs a succession of Jacobi relaxations
 !>  For the spinor representation.
+!>  H |psi_sp> is given on input.
 !>
 !>  \author       Jose Luis Martins
-!>  \version      5.13
-!>  \date         13 December 2023, 12 October 2026.
+!>  \version      5.14
+!>  \date         13 December 2023, 30 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine diag_jacobi_iter_spin_c16(mtxd, neig, psi_sp, hpsi_sp, njac,  &
@@ -30,6 +31,7 @@ subroutine diag_jacobi_iter_spin_c16(mtxd, neig, psi_sp, hpsi_sp, njac,  &
 ! Adapted from the non spin version. 13 December 2023. JLM
 ! Generalized Kohn-Sham meta-GGA, hk_psi_spin_c16 replaced by hk_psi_spin_driver_c16. 8 October 2026. JLM+claude
 ! vtau_sp with spin components (as vscr_sp) instead of vtaumsh. 12 October 2026. JLM+claude
+! hpsi_sp is input (H |psi_sp> no longer recomputed). 30 December 2026. JLM+claude WARNING NEW API
 
 
   implicit none
@@ -63,17 +65,17 @@ subroutine diag_jacobi_iter_spin_c16(mtxd, neig, psi_sp, hpsi_sp, njac,  &
   integer, intent(in)                ::  ng                              !<  total number of g-vectors with length less than gmax
   integer, intent(in)                ::  kgv(3,mxdgve)                   !<  i-th component (reciprocal lattice coordinates) of the n-th g-vector ordered by stars of increasing length
 
-  integer, intent(in)                ::  nanlsp                            !<  number of projectors
-  complex(REAL64), intent(in)        ::  anlsp(2*mxddim,mxdasp)            !<  Kleinman-Bylander projectors
-  real(REAL64), intent(in)           ::  xnlkbsp(mxdasp)                   !<  Kleinman-Bylander normalization
+  integer, intent(in)                ::  nanlsp                          !<  number of projectors
+  complex(REAL64), intent(in)        ::  anlsp(2*mxddim,mxdasp)          !<  Kleinman-Bylander projectors
+  real(REAL64), intent(in)           ::  xnlkbsp(mxdasp)                 !<  Kleinman-Bylander normalization
 
-  complex(REAL64), intent(in)        ::  psi_sp(2*mxddim,mxdbnd)              !<  |psi> to be improved
+  complex(REAL64), intent(in)        ::  psi_sp(2*mxddim,mxdbnd)         !<  |psi> to be improved
+  complex(REAL64), intent(in)        ::  hpsi_sp(2*mxddim,mxdbnd)        !<  H |psi_sp>
 
 ! output
 
-  complex(REAL64), intent(out)       ::  hpsi_sp(2*mxddim,mxdbnd)             !<  H |psi_sp>
-  complex(REAL64), intent(out)       ::  dpsi_sp(2*mxddim,mxdbnd)             !<  correction to |psi_sp>.  Used has work vector in subroutine
-  complex(REAL64), intent(out)       ::  hdpsi_sp(2*mxddim,mxdbnd)            !<  H |dpsi_sp>
+  complex(REAL64), intent(out)       ::  dpsi_sp(2*mxddim,mxdbnd)        !<  correction to |psi_sp>.  Used has work vector in subroutine
+  complex(REAL64), intent(out)       ::  hdpsi_sp(2*mxddim,mxdbnd)       !<  H |dpsi_sp>
 
 ! input and output
 
@@ -82,7 +84,6 @@ subroutine diag_jacobi_iter_spin_c16(mtxd, neig, psi_sp, hpsi_sp, njac,  &
 ! local variables
 
   real(REAL64)            ::  xn
-!  complex(REAL64)         ::  cn
 
 ! local allocatable arrays
 
@@ -92,7 +93,7 @@ subroutine diag_jacobi_iter_spin_c16(mtxd, neig, psi_sp, hpsi_sp, njac,  &
 
 ! constants
 
-  real(REAL64), parameter  :: ZERO = 0.0_REAL64, UM = 1.0_REAL64
+  real(REAL64), parameter     :: ZERO = 0.0_REAL64, UM = 1.0_REAL64
   complex(REAL64), parameter  ::  C_UM = cmplx(UM,ZERO,REAL64)
   complex(REAL64), parameter  ::  C_ZERO = cmplx(ZERO,ZERO,REAL64)
 
@@ -108,15 +109,6 @@ subroutine diag_jacobi_iter_spin_c16(mtxd, neig, psi_sp, hpsi_sp, njac,  &
   allocate(eg(mxdbnd))
   allocate(xerror(2*mxddim,mxdbnd))
   allocate(hxerror(2*mxddim,mxdbnd))
-
-! apply H to initial eigenvectors
-
-  call hk_psi_spin_driver_c16(lgks, mtxd, neig, psi_sp, hpsi_sp,         &
-      lnewanl,                                                           &
-      ng, kgv, rkpt, adot,                                               &
-      ekpg, isort, vscr_sp, vtau_sp, kmscr, nsp,                         &
-      anlsp, xnlkbsp, nanlsp,                                            &
-      mxddim, mxdbnd, mxdasp, mxdgve, mxdscr, mxdnsp)
 
   do n = 1,neig
     call zcopy(2*mtxd, psi_sp(1,n), 1, dpsi_sp(1,n), 1)
