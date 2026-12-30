@@ -15,7 +15,7 @@
 !>
 !>  \author       Carlos, Loia Reis, Jose Luis Martins
 !>  \version      5.14
-!>  \date         8 may 2004, 20 December 2026.
+!>  \date         8 may 2004, 30 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine out_band_atom_info_fold(diag_type, lworkers,                  &
@@ -54,6 +54,7 @@ subroutine out_band_atom_info_fold(diag_type, lworkers,                  &
 ! atomic_orbital_c16 without icmplx (no inversion symmetric combinations). 23 October 2026. JLM+claude
 ! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 ! nkb, vkb with 2*(LMAX+1) projector channels (0:2*LMAX+1, second projector of l in l+LMAX+1). 20 December 2026. claude
+! Spinor order of the atomic orbitals as in the bands (column 2*i-1 spin up, 2*i spin down). 30 December 2026. JLM+claude
 
   implicit none
 
@@ -598,12 +599,13 @@ subroutine out_band_atom_info_fold(diag_type, lworkers,                  &
        infolcao_so(:,2*i-1) = infolcao(:,i)
       enddo
 
+!     orbital i with spin up in column 2*i-1 and spin down in column 2*i, as in the bands
       do i=1,nbaslcao
       do j=1,mtxd
-        psi_in(2*j-1,2*i  ) = baslcao(j,i)
-        psi_in(2*j  ,2*i  ) = C_ZERO
-        psi_in(2*j-1,2*i-1) = C_ZERO
-        psi_in(2*j  ,2*i-1) = baslcao(j,i)
+        psi_in(2*j-1,2*i-1) = baslcao(j,i)
+        psi_in(2*j  ,2*i-1) = C_ZERO
+        psi_in(2*j-1,2*i  ) = C_ZERO
+        psi_in(2*j  ,2*i  ) = baslcao(j,i)
       enddo
       enddo
 

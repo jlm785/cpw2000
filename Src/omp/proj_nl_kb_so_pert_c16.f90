@@ -21,7 +21,7 @@
 !>  The projectors do not include spin in their indexes!
 !>
 !>  \author       Jose Luis Martins
-!>  \version      5.1.3
+!>  \version      5.14
 !>  \date         January 2020, 21 December 2026.
 !>  \copyright    GNU Public License v2
 
@@ -43,7 +43,6 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
 ! parallel and do in separate directives, with "parallel do default(private)" flang-new 18
 !   only makes the loop indices private. 14 December 2026. JLM+claude
 ! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
-
 ! Projector channels 0:2*LMAX+1 (channel l+LMAX+1 is the second projector of l), paranoid check
 !   that s projectors have no j = l-1/2 part. 21 December 2026. JLM+claude
 ! Comments on the spinor convention. 29 December 2026. JLM+claude

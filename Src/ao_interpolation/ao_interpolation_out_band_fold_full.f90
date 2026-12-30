@@ -15,8 +15,8 @@
 !>  using atomic orbital interpolation
 !>
 !>  \author       Carlos Loia Reis
-!>  \version      5.11
-!>  \date         May 2020. 23 October 2026.
+!>  \version      5.14
+!>  \date         May 2020. 30 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine ao_interpolation_out_band_fold_full(ioreplay,                 &
@@ -39,6 +39,7 @@ subroutine ao_interpolation_out_band_fold_full(ioreplay,                 &
 ! Fallback to the old PW.DAT for the superlattice information removed. 18 October 2026. JLM+claude
 ! Singular superlattice matrix (zero determinant) means no unfolding. 18 October 2026. JLM+claude
 ! icmplx removed (atomic_orbital_c16 without inversion symmetric combinations). 23 October 2026. JLM+claude WARNING NEW API
+! Spinor order of the atomic orbitals as in the bands (column 2*i-1 spin up, 2*i spin down). 30 December 2026. JLM+claude
 
 
 
@@ -410,12 +411,13 @@ subroutine ao_interpolation_out_band_fold_full(ioreplay,                 &
           mxdset)
 
       if(noiData%lso==1) then
+!       orbital i with spin up in column 2*i-1 and spin down in column 2*i, as in the bands
         do i=1,mxdorb
         do j=1,mtxd
-          ao_basis_so(2*j-1,2*i  ) = ao_basis(j,i)
-          ao_basis_so(2*j  ,2*i  ) = C_ZERO
-          ao_basis_so(2*j-1,2*i-1) = C_ZERO
-          ao_basis_so(2*j  ,2*i-1) = ao_basis(j,i)
+          ao_basis_so(2*j-1,2*i-1) = ao_basis(j,i)
+          ao_basis_so(2*j  ,2*i-1) = C_ZERO
+          ao_basis_so(2*j-1,2*i  ) = C_ZERO
+          ao_basis_so(2*j  ,2*i  ) = ao_basis(j,i)
         enddo
         enddo
 

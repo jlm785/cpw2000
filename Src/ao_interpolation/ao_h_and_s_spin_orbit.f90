@@ -15,8 +15,8 @@
 !>  with non-orthogonal atomic orbitals. Spin-Orbit version.
 !>
 !>  \author       Carlos Loia Reis
-!>  \version      5.13
-!>  \date         before 2015. 29 December 2026.
+!>  \version      5.14
+!>  \date         before 2015. 30 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine ao_h_and_s_spin_orbit(emax, rkpt, nbaslcao, flgpsd,           &
@@ -52,11 +52,15 @@ subroutine ao_h_and_s_spin_orbit(emax, rkpt, nbaslcao, flgpsd,           &
 ! nkb, vkb with 2*(LMAX+1) projector channels (0:2*LMAX+1, second projector of l in l+LMAX+1). 20 December 2026. claude
 ! dh0drk in the spinor order of Hao and S (it was in the order of kdotp_matrix_so_convert,
 !   spin up in 2*i-1, wrong spin-orbit part of dh0drk). 29 December 2026. JLM+claude
+! Spinor order of the bands (2*i-1 spin up) for psi_in, hpsi_in, S and Hao, dh0drk no longer
+!   reordered.  proj_nl_kb_so_c16 instead of proj_nl_kb_so_old_c16.  kdotp_matrix_so_pert
+!   with nbaslcao states (was mxdorb).  30 December 2026. JLM+claude
 !
-! Spinor order of the atomic orbital basis (psi_in, hpsi_in, S, Hao, dh0drk, and bas_so in
-! ao_interpolation_prepare): column 2*i-1 is orbital i with spin down and column 2*i orbital i
-! with spin up, the opposite of the bands (2*n-1 spin up, kdotp_matrix_so_convert).
-! The plane-wave components keep the order of psi_sp (row 2*j-1 spin up, row 2*j spin down).
+! Spinor order of the atomic orbital basis (psi_in, hpsi_in, S, Hao, dh0drk, and the spinor
+! bases of ao_interpolation_prepare, ao_interpolation_out_band_fold_full, ao_interpolation_w90,
+! out_dos and out_band_atom_info_fold): column 2*i-1 is orbital i with spin up and column 2*i
+! orbital i with spin down, as the bands (kdotp_matrix_so_convert) and wannier90 (spinors).
+! The plane-wave components are in the order of psi_sp (row 2*j-1 spin up, row 2*j spin down).
 
   implicit none
 
@@ -127,10 +131,8 @@ subroutine ao_h_and_s_spin_orbit(emax, rkpt, nbaslcao, flgpsd,           &
   real(REAL64), allocatable          ::  xnlkb(:)
   complex(REAL64), allocatable       ::  anlga(:,:)
 
-  complex(REAL64), allocatable       ::  anlspin(:,:)                    !   KB projectors without spin-orbit
-  complex(REAL64), allocatable       ::  anlso(:,:)                      !   KB projectors with spin-orbit
-  real(REAL64), allocatable          ::  xnlkbspin(:)                    !   KB normalization without spin-orbit
-  real(REAL64), allocatable          ::  xnlkbso(:)                      !   KB normalization with spin-orbit
+  complex(REAL64), allocatable       ::  anlsp(:,:)                      !   KB projectors in spin representation (with or without spin-orbit)
+  real(REAL64), allocatable          ::  xnlkbsp(:)                      !   KB normalization in spin representation
 
   complex(REAL64), allocatable       ::  psi_in(:,:)                     !  component j of eigenvector i (guess on input)
   complex(REAL64), allocatable       ::  hpsi_in(:,:)                    !  component j of eigenvector i (guess on input)
@@ -147,10 +149,9 @@ subroutine ao_h_and_s_spin_orbit(emax, rkpt, nbaslcao, flgpsd,           &
   logical       ::  lkplusg                                              !  If true use the previous G-vectors (same mtxd and isort)
 
   logical       ::  lnewanl                                              !  indicates that anlga has been recalculated (not used in default implementation)
-  integer       ::  mxdanl, mxdaso
-  integer       ::  nanl, nanlso, nanlspin
+  integer       ::  mxdanl, mxdasp
+  integer       ::  nanl, nanlso, nanlsp
   real(REAL64)  ::  veffr1
-  complex(REAL64)  ::  ctmp
 
 ! constants
 
@@ -160,7 +161,7 @@ subroutine ao_h_and_s_spin_orbit(emax, rkpt, nbaslcao, flgpsd,           &
 
 ! counters
 
-  integer :: i, j, n
+  integer :: i, j
 
 
   allocate(h0(2*mxdorb,2*mxdorb))
@@ -178,19 +179,17 @@ subroutine ao_h_and_s_spin_orbit(emax, rkpt, nbaslcao, flgpsd,           &
 
   veffr1 = real(veff(1),REAL64)
 
-  call size_proj_nl_kb(ntype, natom, nkb, nanl, nanlso, nanlspin,        &
+  call size_proj_nl_kb(ntype, natom, nkb, nanl, nanlso, nanlsp,          &
       mxdtyp)
 
   mxdanl = nanl
   allocate(xnlkb(mxdanl))
   allocate(anlga(mxddim,mxdanl))
 
-  mxdaso = nanlso
+  mxdasp = nanlsp
 
-  allocate(anlspin(2*mxddim,2*mxdanl))
-  allocate(anlso(2*mxddim,mxdaso))
-  allocate(xnlkbspin(2*mxdanl))
-  allocate(xnlkbso(mxdaso))
+  allocate(anlsp(2*mxddim,mxdasp))
+  allocate(xnlkbsp(mxdasp))
 
   allocate(hdiag(mxddim))
   allocate(isort(mxddim))
@@ -207,14 +206,15 @@ subroutine ao_h_and_s_spin_orbit(emax, rkpt, nbaslcao, flgpsd,           &
       anlga, xnlkb,                                                      &
       mxdtyp, mxdatm, mxdlqp, mxddim, mxdanl, mxdgve)
 
-! SHOULD MODERNIZE THIS CALL ONLY USED AS PERTURBATION
+! projectors in the spin representation, with spin-orbit for the atom types that have it
 
-  call proj_nl_kb_so_old_c16(rkpt, mtxd, isort, nanl, nanlso,            &
+  call proj_nl_kb_so_c16(rkpt, mtxd, isort,                              &
+      nanlsp,                                                            &
       ng, kgv,                                                           &
       nqnl, delqnl, vkb, nkb,                                            &
       ntype, natom, rat, adot,                                           &
-      anlspin, anlso, xnlkbspin, xnlkbso,                                &
-      mxdtyp, mxdatm, mxdlqp, mxddim, mxdanl, mxdaso, mxdgve)
+      anlsp, xnlkbsp,                                                    &
+      mxdtyp, mxdatm, mxdlqp, mxddim, mxdasp, mxdgve)
 
   lnewanl = .TRUE.
 
@@ -232,13 +232,15 @@ subroutine ao_h_and_s_spin_orbit(emax, rkpt, nbaslcao, flgpsd,           &
   allocate(psi_in(2*mxddim,2*nbaslcao))
   allocate(hpsi_in(2*mxddim,2*nbaslcao))
 
+! orbital i with spin up in column 2*i-1 and spin down in column 2*i, as in the bands
+
   do i=1,nbaslcao
   do j=1,mtxd
 
-    psi_in(2*j-1, 2*i   ) = psi(j,i)
-    psi_in(2*j  , 2*i   ) = C_ZERO
-    psi_in(2*j-1, 2*i-1 ) = C_ZERO
-    psi_in(2*j  , 2*i-1 ) = psi(j,i)
+    psi_in(2*j-1, 2*i-1 ) = psi(j,i)
+    psi_in(2*j  , 2*i-1 ) = C_ZERO
+    psi_in(2*j-1, 2*i   ) = C_ZERO
+    psi_in(2*j  , 2*i   ) = psi(j,i)
 
   enddo
   enddo
@@ -254,26 +256,28 @@ subroutine ao_h_and_s_spin_orbit(emax, rkpt, nbaslcao, flgpsd,           &
       anlga, xnlkb, 0,                                                   &
       mxddim, mxdorb, mxdanl, mxdgve, mxdscr)
 
+! orbital i with spin up in column 2*i-1 and spin down in column 2*i, as in the bands
+
   do i=1,nbaslcao
   do j=1,mtxd
 
-    hpsi_in(2*j-1, 2*i   ) = hpsi(j,i)
-    hpsi_in(2*j  , 2*i   ) = C_ZERO
-    hpsi_in(2*j-1, 2*i-1 ) = C_ZERO
-    hpsi_in(2*j  , 2*i-1 ) = hpsi(j,i)
+    hpsi_in(2*j-1, 2*i-1 ) = hpsi(j,i)
+    hpsi_in(2*j  , 2*i-1 ) = C_ZERO
+    hpsi_in(2*j-1, 2*i   ) = C_ZERO
+    hpsi_in(2*j  , 2*i   ) = hpsi(j,i)
 
   enddo
   enddo
 
   call hk_psi_nl_c16(2*mtxd, 2*nbaslcao, psi_in, hpsi_in,                &
-      anlso, xnlkbso, nanlso, .TRUE.,                                    &
-      2*mxddim, 2*mxdorb, mxdaso)
+      anlsp, xnlkbsp, nanlsp, .TRUE.,                                    &
+      2*mxddim, 2*mxdorb, mxdasp)
 
 
   nder = 1
   allocate(d2h0drk2(1,1,1,1))
 
-  call kdotp_matrix_so_pert(mtxd, mxdorb, psi, ev_fake, rkpt, isort, nder,     &
+  call kdotp_matrix_so_pert(mtxd, nbaslcao, psi, ev_fake, rkpt, isort, nder,   &
       h0, dh0drk, d2h0drk2,                                              &
       ng, kgv,                                                           &
       ntype, natom, rat, adot,                                           &
@@ -281,23 +285,10 @@ subroutine ao_h_and_s_spin_orbit(emax, rkpt, nbaslcao, flgpsd,           &
       lgks, vtaumsh, kmscr,                                              &
       mxdtyp, mxdatm, mxdlqp, mxddim, mxdorb, mxdgve, mxdscr)
 
-  call kdotp_matrix_so_convert(mxdorb, h0, dh0drk, d2h0drk2, nder,       &
+! kdotp_matrix_so_convert puts state i with spin up in 2*i-1, as Hao and S
+
+  call kdotp_matrix_so_convert(nbaslcao, h0, dh0drk, d2h0drk2, nder,     &
       mxdorb)
-
-! kdotp_matrix_so_convert has spin up in 2*i-1, Hao and S have spin up in 2*i
-
-  do n = 1,3
-    do j = 1,nbaslcao
-    do i = 1,nbaslcao
-      ctmp = dh0drk(2*i-1,2*j-1,n)
-      dh0drk(2*i-1,2*j-1,n) = dh0drk(2*i  ,2*j  ,n)
-      dh0drk(2*i  ,2*j  ,n) = ctmp
-      ctmp = dh0drk(2*i-1,2*j  ,n)
-      dh0drk(2*i-1,2*j  ,n) = dh0drk(2*i  ,2*j-1,n)
-      dh0drk(2*i  ,2*j-1,n) = ctmp
-    enddo
-    enddo
-  enddo
 
   deallocate(d2h0drk2)
 
@@ -308,10 +299,8 @@ subroutine ao_h_and_s_spin_orbit(emax, rkpt, nbaslcao, flgpsd,           &
   deallocate(xnlkb)
   deallocate(anlga)
 
-  deallocate(anlspin)
-  deallocate(anlso)
-  deallocate(xnlkbspin)
-  deallocate(xnlkbso)
+  deallocate(anlsp)
+  deallocate(xnlkbsp)
 
   deallocate(hdiag)
   deallocate(isort)

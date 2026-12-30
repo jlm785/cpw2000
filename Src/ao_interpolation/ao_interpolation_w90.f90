@@ -14,8 +14,8 @@
 !>  Writes the files for wannier90 (wan.win, wan.amn, wan.mmn, wan.eig)
 !>
 !>  \author       Carlos Loia Reis
-!>  \version      5.13
-!>  \date         May 2020, 9 November 2026.
+!>  \version      5.14
+!>  \date         May 2020, 30 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine ao_interpolation_w90(mtb,                                     &
@@ -35,6 +35,7 @@ subroutine ao_interpolation_w90(mtb,                                     &
 ! Several atomic basis sets, n_bsets, jbset, mxdset. 16 October 2026. JLM+claude WARNING NEW API
 ! icmplx removed (atomic_orbital_c16 without inversion symmetric combinations). 23 October 2026. JLM+claude WARNING NEW API
 ! Returns with a warning if wannier90.x -pp fails (was a run time error in ifx). 9 November 2026. JLM+claude
+! Spinor order of the atomic orbitals as in the bands (column 2*i-1 spin up, 2*i spin down). 30 December 2026. JLM+claude
 
 
   use NonOrthoInterp
@@ -513,12 +514,13 @@ subroutine ao_interpolation_w90(mtb,                                     &
 
     if(mtb%lso==1) then
 
+!     orbital i with spin up in column 2*i-1 and spin down in column 2*i, as in the bands
       do i=1,mxdorb
       do j=1,mtxd
-        ao_basis_so(2*j-1,2*i  ) = ao_basis(j,i)
-        ao_basis_so(2*j  ,2*i  ) = C_ZERO
-        ao_basis_so(2*j-1,2*i-1) = C_ZERO
-        ao_basis_so(2*j  ,2*i-1) = ao_basis(j,i)
+        ao_basis_so(2*j-1,2*i-1) = ao_basis(j,i)
+        ao_basis_so(2*j  ,2*i-1) = C_ZERO
+        ao_basis_so(2*j-1,2*i  ) = C_ZERO
+        ao_basis_so(2*j  ,2*i  ) = ao_basis(j,i)
       enddo
       enddo
 
@@ -635,12 +637,13 @@ subroutine ao_interpolation_w90(mtb,                                     &
 
       if(mtb%lso==1) then
 
+!       orbital iorb with spin up in column 2*iorb-1 and spin down in column 2*iorb, as in the bands
         do iorb=1,mxdorb
         do j=1,mtxd
-          ao_basis_so(2*j-1,2*iorb  ) = ao_basis(j,iorb)
-          ao_basis_so(2*j  ,2*iorb  ) = C_ZERO
-          ao_basis_so(2*j-1,2*iorb-1) = C_ZERO
-          ao_basis_so(2*j  ,2*iorb-1) = ao_basis(j,iorb)
+          ao_basis_so(2*j-1,2*iorb-1) = ao_basis(j,iorb)
+          ao_basis_so(2*j  ,2*iorb-1) = C_ZERO
+          ao_basis_so(2*j-1,2*iorb  ) = C_ZERO
+          ao_basis_so(2*j  ,2*iorb  ) = ao_basis(j,iorb)
         enddo
         enddo
 

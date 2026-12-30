@@ -25,7 +25,7 @@
 !>
 !>  \author       Carlos Loia Reis
 !>  \version      5.14
-!>  \date         2014. 20 December 2026.
+!>  \date         2014. 30 December 2026.
 !>  \copyright    GNU Public License v2
 
 
@@ -76,6 +76,7 @@ subroutine ao_interpolation_prepare(noiData, nk1, nk2, nk3,              &
 ! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 ! nkb, vkb with 2*(LMAX+1) projector channels (0:2*LMAX+1, second projector of l in l+LMAX+1).
 !   Local lmax renamed lmx (LMAX is the parameter). 20 December 2026. claude
+! Spinor order of the atomic orbitals as in the bands (column 2*i-1 spin up, 2*i spin down). 30 December 2026. JLM+claude
 
 
   use NonOrthoInterp
@@ -676,6 +677,7 @@ subroutine ao_interpolation_prepare(noiData, nk1, nk2, nk3,              &
         if(lso) then
 
 !         spin-orbit at the grid point, spinors as in ao_h_and_s_spin_orbit
+!         (orbital i with spin up in column 2*i-1 and spin down in column 2*i, as in the bands)
 
           call spin_orbit_perturb(rk_grid(:,ikg), mtxd, isort_t,         &
               neig_k, psi_t, ei, ei_so, psi_so, .TRUE.,                  &
@@ -686,10 +688,10 @@ subroutine ao_interpolation_prepare(noiData, nk1, nk2, nk3,              &
 
           do i = 1,norb_ao
           do j = 1,mtxd
-            bas_so(2*j-1,2*i  ) = bas(j,i)
-            bas_so(2*j  ,2*i  ) = C_ZERO
-            bas_so(2*j-1,2*i-1) = C_ZERO
-            bas_so(2*j  ,2*i-1) = bas(j,i)
+            bas_so(2*j-1,2*i-1) = bas(j,i)
+            bas_so(2*j  ,2*i-1) = C_ZERO
+            bas_so(2*j-1,2*i  ) = C_ZERO
+            bas_so(2*j  ,2*i  ) = bas(j,i)
           enddo
           enddo
 
