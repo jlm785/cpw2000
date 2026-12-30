@@ -14,9 +14,9 @@ SystemLabel                  Copper   fcc
 LatticeConstant                6.8310000     bohr
 
 %block LatticeVectors
-        -0.50000000         0.50000000         0.50000000
-         0.50000000        -0.50000000         0.50000000
-         0.50000000         0.50000000        -0.50000000
+         0.00000000         0.50000000         0.50000000
+         0.50000000         0.00000000         0.50000000
+         0.50000000         0.50000000         0.00000000
 %endblock LatticeVectors
 
 NumberOfSpecies                1
@@ -41,7 +41,7 @@ StructureSource               Wyckoff
 
 PWEnergyCutoff                   70.0000      hartree
 
-NumberOfEigenStates                 12
+NumberOfEigenStates                 15
 
 %block kgrid_Monkhorst_Pack
               12       0       0       0.500000

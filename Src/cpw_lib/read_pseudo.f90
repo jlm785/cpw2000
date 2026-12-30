@@ -20,7 +20,7 @@
 !>  and the suggested cutoffs in the title of the file.
 !>
 !>  \author       Jose Luis Martins
-!>  \version      5.14
+!>  \version      5.13
 !>  \date         1980s, 20 December 2026.
 !>  \copyright    GNU Public License v2
 
@@ -56,6 +56,18 @@ subroutine read_pseudo(ipr, author,                                      &
 ! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 ! Two projectors per angular momentum: an l listed twice in the file goes to channel l+LMAX+1
 !   of vkbraw and nkb (dimension 0:2*LMAX+1). 20 December 2026. claude
+! Comments on the relativistic format. 29 December 2026. JLM+claude
+!
+! The third index of nkb and vkbraw is -1 for j = l-1/2, +1 for j = l+1/2 and 0 for the
+! scalar-relativistic projector, from the three lists of the file header (nkb is the sign
+! of the projector, 0 if there is none).  For l > 0 a relativistic file (irel = 'rel') has
+! two columns, written by atom_kb_psd_out_four of the pseudopotential generator,
+!     c1 = (l chi_- + (l+1) chi_+) / (2l+1),      c2 = 2 (chi_+ - chi_-) / (2l+1),
+! chi_- and chi_+ the j = l-1/2 and j = l+1/2 projectors (each with its own sign), so
+!     chi_- = c1 - (l+1) c2 / 2,      chi_+ = c1 + l c2 / 2.
+! c1 is used as the scalar-relativistic projector.  For l = 0 there is only j = 1/2 (one
+! column, the same in the three slots).  A non-relativistic file gives the same projector
+! and sign in the three slots (j = l-1/2 only for l > 0).
 
 
   implicit none

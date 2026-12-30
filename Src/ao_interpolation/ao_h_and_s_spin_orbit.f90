@@ -15,8 +15,8 @@
 !>  with non-orthogonal atomic orbitals. Spin-Orbit version.
 !>
 !>  \author       Carlos Loia Reis
-!>  \version      5.14
-!>  \date         before 2015. 20 December 2026.
+!>  \version      5.13
+!>  \date         before 2015. 29 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine ao_h_and_s_spin_orbit(emax, rkpt, nbaslcao, flgpsd,           &
@@ -50,6 +50,13 @@ subroutine ao_h_and_s_spin_orbit(emax, rkpt, nbaslcao, flgpsd,           &
 ! ev_fake set to zero (was undefined, only dh0drk is used). 9 November 2026. JLM+claude
 ! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 ! nkb, vkb with 2*(LMAX+1) projector channels (0:2*LMAX+1, second projector of l in l+LMAX+1). 20 December 2026. claude
+! dh0drk in the spinor order of Hao and S (it was in the order of kdotp_matrix_so_convert,
+!   spin up in 2*i-1, wrong spin-orbit part of dh0drk). 29 December 2026. JLM+claude
+!
+! Spinor order of the atomic orbital basis (psi_in, hpsi_in, S, Hao, dh0drk, and bas_so in
+! ao_interpolation_prepare): column 2*i-1 is orbital i with spin down and column 2*i orbital i
+! with spin up, the opposite of the bands (2*n-1 spin up, kdotp_matrix_so_convert).
+! The plane-wave components keep the order of psi_sp (row 2*j-1 spin up, row 2*j spin down).
 
   implicit none
 
@@ -143,6 +150,7 @@ subroutine ao_h_and_s_spin_orbit(emax, rkpt, nbaslcao, flgpsd,           &
   integer       ::  mxdanl, mxdaso
   integer       ::  nanl, nanlso, nanlspin
   real(REAL64)  ::  veffr1
+  complex(REAL64)  ::  ctmp
 
 ! constants
 
@@ -152,7 +160,7 @@ subroutine ao_h_and_s_spin_orbit(emax, rkpt, nbaslcao, flgpsd,           &
 
 ! counters
 
-  integer :: i, j
+  integer :: i, j, n
 
 
   allocate(h0(2*mxdorb,2*mxdorb))
@@ -275,6 +283,21 @@ subroutine ao_h_and_s_spin_orbit(emax, rkpt, nbaslcao, flgpsd,           &
 
   call kdotp_matrix_so_convert(mxdorb, h0, dh0drk, d2h0drk2, nder,       &
       mxdorb)
+
+! kdotp_matrix_so_convert has spin up in 2*i-1, Hao and S have spin up in 2*i
+
+  do n = 1,3
+    do j = 1,nbaslcao
+    do i = 1,nbaslcao
+      ctmp = dh0drk(2*i-1,2*j-1,n)
+      dh0drk(2*i-1,2*j-1,n) = dh0drk(2*i  ,2*j  ,n)
+      dh0drk(2*i  ,2*j  ,n) = ctmp
+      ctmp = dh0drk(2*i-1,2*j  ,n)
+      dh0drk(2*i-1,2*j  ,n) = dh0drk(2*i  ,2*j-1,n)
+      dh0drk(2*i  ,2*j-1,n) = ctmp
+    enddo
+    enddo
+  enddo
 
   deallocate(d2h0drk2)
 

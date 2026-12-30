@@ -22,7 +22,7 @@
 !>
 !>
 !>  \author       Jose Luis Martins
-!>  \version      5.14
+!>  \version      5.1.3
 !>  \date         3 December 2023, 21 December 2026.
 !>  \copyright    GNU Public License v2
 
@@ -43,6 +43,24 @@ subroutine proj_nl_kb_so_c16(rkpt, mtxd, isort,                          &
 ! Exit code in stop, message before stop. 15 December 2026. claude+JLM+Lukas Bauer
 ! Projector channels 0:2*LMAX+1 (channel l+LMAX+1 is the second projector of l), paranoid check
 !   that s projectors have no j = l-1/2 part. 21 December 2026. JLM+claude
+! Comments on the spinor convention. 29 December 2026. JLM+claude
+!
+! Spinor convention (also in proj_nl_kb_so_der_c16, and in the spin up / spin down pairs
+! anlsop / anlsom of proj_nl_kb_so_pert_c16 and proj_nl_kb_so_pert_der_c16):
+! row 2*i-1 of anlsp is the spin +1/2 (up) component and row 2*i the spin -1/2 (down)
+! component for plane wave i, as in psi_sp.
+! The projector l, j, m_j of a relativistic pseudopotential is a spinor spherical harmonic,
+! Y_lm with the Condon-Shortley phase (zylm of ylm_rc), cg(l,J) = sqrt((2l+1+J)/(4l+2)):
+!   j = l+1/2 (ms = +1):   up  cg(l, 2m_j) Y_l,m_j-1/2     down  cg(l,-2m_j) Y_l,m_j+1/2
+!   j = l-1/2 (ms = -1):   up  cg(l,-2m_j) Y_l,m_j-1/2     down -cg(l, 2m_j) Y_l,m_j+1/2
+! (for j = l-1/2 the overall sign is opposite to the usual tables, irrelevant in |beta><beta|).
+! j_ind = 2j and mj_ind = 2m_j;  ms = j_ind - 2l selects the radial table vkb(:,ich,ms,k)
+! and the sign nkb(ich,ms,k), see read_pseudo.
+! anlsp(2*i-1:2*i,ind) is <k+G_i|beta> times (-1)**l (i**l instead of (-i)**l), the sign
+! cancels in |beta><beta|.  conjg(Y_lm) instead of Y_lm would give the same eigenvalues,
+! but the spin of the eigenstates would be rotated by pi around y.
+! If nkb(:,-1,k) and nkb(:,1,k) are all zero (lso false) the projectors are the 2l+1 scalar
+! ones (nkb(:,0,k)) for each spin.
 
   implicit none
 

@@ -21,7 +21,7 @@
 !>  The projectors do not include spin in their indexes!
 !>
 !>  \author       Jose Luis Martins
-!>  \version      5.14
+!>  \version      5.1.3
 !>  \date         January 2020, 21 December 2026.
 !>  \copyright    GNU Public License v2
 
@@ -46,6 +46,11 @@ subroutine proj_nl_kb_so_pert_c16(rkpt, mtxd, isort,                     &
 
 ! Projector channels 0:2*LMAX+1 (channel l+LMAX+1 is the second projector of l), paranoid check
 !   that s projectors have no j = l-1/2 part. 21 December 2026. JLM+claude
+! Comments on the spinor convention. 29 December 2026. JLM+claude
+!
+! anlsop(i,ind) and anlsom(i,ind) are the spin up and spin down components of the spinor
+! projector ind (rows 2*i-1 and 2*i of anlsp in proj_nl_kb_so_c16, where the convention is
+! explained).  anlnoso are the scalar projectors (nkb(:,0,:)), the same for both spins.
 
   implicit none
 

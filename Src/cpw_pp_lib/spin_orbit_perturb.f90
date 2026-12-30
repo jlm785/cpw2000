@@ -15,7 +15,7 @@
 !>  for a group of eigen-vectors
 !>
 !>  \author       José Luís Martins
-!>  \version      5.14
+!>  \version      5.09
 !>  \date         4 February 2014. 20 December 2026.
 !>  \copyright    GNU Public License v2
 
@@ -33,6 +33,14 @@ subroutine spin_orbit_perturb(rkpt, mtxd, isort,                         &
 ! indentation, anlspin -> anlnoso, 4 December 2023. JLM
 ! Exit code in stop. 15 December 2026. claude+JLM+Lukas Bauer
 ! nkb, vkb with 2*(LMAX+1) projector channels (0:2*LMAX+1, second projector of l in l+LMAX+1). 20 December 2026. claude
+! Comments on the basis. 29 December 2026. JLM+claude
+!
+! h_so is written in the basis psi(:,n) with spin up (n = 1,neig) and psi(:,n) with spin down
+! (n = neig+1,2*neig):  h_so = diag(ei) + <V_NL(j)> - <V_NL(scalar)>, V_NL(j) with the
+! j = l+-1/2 projectors (nkb(:,+-1,:)) and V_NL(scalar) with the projectors of the
+! scalar-relativistic hamiltonian (nkb(:,0,:)).  If psi are eigenvectors of that hamiltonian,
+! h_so is the hamiltonian with spin-orbit in the subspace of the 2*neig vectors.
+! psi_so is in the spinor form of psi_sp, row 2*i-1 spin up and row 2*i spin down.
 
 
   implicit none

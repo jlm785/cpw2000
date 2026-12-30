@@ -24,6 +24,11 @@ subroutine kdotp_matrix_so_convert(neig, hso, dhsodrk, d2hsodrk2, nder,  &
 
 ! written 29 February 2020. JLM
 ! Modified, indentation, 2 November 2025. JLM
+! Comments on the spin order. 29 December 2026. JLM+claude
+!
+! On input (kdotp_matrix_so_pert) rows and columns 1,neig are the states n with spin up and
+! neig+1,2*neig the states n with spin down.  On output 2*n-1 is state n with spin up and
+! 2*n state n with spin down (as the components 2*i-1 and 2*i of psi_sp).
 
 
 
