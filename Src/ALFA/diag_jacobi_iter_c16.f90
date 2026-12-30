@@ -12,13 +12,14 @@
 !------------------------------------------------------------!
 
 !> Performs a succession of Jacobi relaxations
+!>  H |psi> is given on input.
 !>
 !>  NOT USED at present (only called by diag_jacobi_ritz_c16, kept for
 !>  later use).
 !>
 !>  \author       Jose Luis Martins
-!>  \version      5.13
-!>  \date         May 3 2019. 9 December 2026.
+!>  \version      5.14
+!>  \date         May 3 2019. 30 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine diag_jacobi_iter_c16(mtxd, neig, psi, hpsi, njac,             &
@@ -35,6 +36,7 @@ subroutine diag_jacobi_iter_c16(mtxd, neig, psi, hpsi, njac,             &
 ! Removed debug statementsthat crept in. 3 October 2026. JLM
 ! Generalized Kohn-Sham meta-GGA, hk_psi_c16 replaced by hk_psi_driver_c16. 9 December 2026. JLM+claude
 ! rq_jac_c16 renamed diag_rq_jac_c16 (prefix of 17 March 2024). 9 December 2026. JLM+claude
+! hpsi is input (H |psi> no longer recomputed). 30 December 2026. JLM+claude WARNING NEW API
 
 
   implicit none
@@ -72,10 +74,10 @@ subroutine diag_jacobi_iter_c16(mtxd, neig, psi, hpsi, njac,             &
   real(REAL64), intent(in)           ::  xnlkb(mxdanl)                   !<  Kleinman-Bylander normalization
 
   complex(REAL64), intent(in)        ::  psi(mxddim,mxdbnd)              !<  |psi> to be improved
+  complex(REAL64), intent(in)        ::  hpsi(mxddim,mxdbnd)             !<  H |psi>
 
 ! output
 
-  complex(REAL64), intent(out)       ::  hpsi(mxddim,mxdbnd)             !<  H |psi>
   complex(REAL64), intent(out)       ::  dpsi(mxddim,mxdbnd)             !<  correction to |psi>.  Used has work vector in subroutine
   complex(REAL64), intent(out)       ::  hdpsi(mxddim,mxdbnd)            !<  H |dpsi>
 
@@ -97,7 +99,6 @@ subroutine diag_jacobi_iter_c16(mtxd, neig, psi, hpsi, njac,             &
 
   real(REAL64), parameter  :: ZERO = 0.0_REAL64, UM = 1.0_REAL64
   complex(REAL64), parameter  ::  C_UM = cmplx(UM,ZERO,REAL64)
-  complex(REAL64), parameter  ::  C_ZERO = cmplx(ZERO,ZERO,REAL64)
 
 ! external functions
 
@@ -111,14 +112,6 @@ subroutine diag_jacobi_iter_c16(mtxd, neig, psi, hpsi, njac,             &
   allocate(xerror(mxddim,mxdbnd))
   allocate(hxerror(mxddim,mxdbnd))
 
-
-! apply H to initial eigenvectors
-
-  call hk_psi_driver_c16(lgks, mtxd, neig, psi, hpsi, lnewanl,           &
-      ng, kgv, rkpt, adot,                                               &
-      ekpg, isort, vscr, vtau, kmscr,                                    &
-      anlga, xnlkb, nanl,                                                &
-      mxddim, mxdbnd, mxdanl, mxdgve, mxdscr)
 
   do n = 1,neig
     call zcopy(mtxd, psi(1,n), 1, dpsi(1,n), 1)

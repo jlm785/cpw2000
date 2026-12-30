@@ -93,9 +93,8 @@ subroutine diag_jacobi_iter_spin_c16(mtxd, neig, psi_sp, hpsi_sp, njac,  &
 
 ! constants
 
-  real(REAL64), parameter     :: ZERO = 0.0_REAL64, UM = 1.0_REAL64
+  real(REAL64), parameter     ::  ZERO = 0.0_REAL64, UM = 1.0_REAL64
   complex(REAL64), parameter  ::  C_UM = cmplx(UM,ZERO,REAL64)
-  complex(REAL64), parameter  ::  C_ZERO = cmplx(ZERO,ZERO,REAL64)
 
 ! external functions
 

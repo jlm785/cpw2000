@@ -350,7 +350,7 @@ subroutine out_mass_berry(ioreplay,                                      &
 
       read(5,*) imethod
 
-      write(ioreplay,*) imethod2,'   spin-orbit method again'
+      write(ioreplay,*) imethod,'   spin-orbit method again'
 
       if(imethod < 1 .or. imethod > 3) then
         if(mtxd < 1000) then

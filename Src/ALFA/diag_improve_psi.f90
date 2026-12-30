@@ -18,7 +18,7 @@
 !>
 !>  \author       José Luís Martins
 !>  \version      5.14
-!>  \date         18 December 2023. 20 December 2026.
+!>  \date         18 December 2023. 30 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine diag_improve_psi(rkpt, mtxd, neig, njac, nritz, tol,          &
@@ -34,6 +34,7 @@ subroutine diag_improve_psi(rkpt, mtxd, neig, njac, nritz, tol,          &
 ! Written 18 December 2023 from early out_mass_berry code.  JLM
 ! Generalized Kohn-Sham meta-GGA, lgks, vtau. 9 December 2026. JLM+claude
 ! nkb, vkb with 2*(LMAX+1) projector channels (0:2*LMAX+1, second projector of l in l+LMAX+1). 20 December 2026. claude
+! lhpsi_in = .FALSE. in diag_jacobi_ritz_c16 (H |psi> reused there). 30 December 2026. JLM+claude
 
 
   implicit none
@@ -124,7 +125,7 @@ subroutine diag_improve_psi(rkpt, mtxd, neig, njac, nritz, tol,          &
       mxdtyp, mxdatm, mxdlqp, mxddim, mxdanl, mxdgve)
 
   call diag_jacobi_ritz_c16(mtxd, neig, ei,                            &
-      psi, hpsi, nout,                                                 &
+      psi, hpsi, .FALSE., nout,                                        &
       njac, nritz, tol,                                                &
       ng, kgv,                                                         &
       ekpg, isort, hdiag, vscr, kmscr,                                 &

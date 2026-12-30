@@ -18,12 +18,12 @@
 !>  use).
 !>
 !>  \author       Jose Luis Martins
-!>  \version      5.13
-!>  \date         April 2019. 9 December 2026.
+!>  \version      5.14
+!>  \date         April 2019. 30 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine diag_jacobi_ritz_c16(mtxd, neig, eg,                          &
-     psi, hpsi, nout,                                                    &
+     psi, hpsi, lhpsi_in, nout,                                          &
      njac, nritz, epsdeg,                                                &
      ng, kgv,                                                            &
      ekpg, isort, hdiag, vscr, kmscr,                                    &
@@ -34,6 +34,7 @@ subroutine diag_jacobi_ritz_c16(mtxd, neig, eg,                          &
 ! Adapted April-May 2019. JLM
 ! Adapted fo 5.0X, 10 December 2023.
 ! Generalized Kohn-Sham meta-GGA, lgks, vtau, rkpt, adot. 9 December 2026. JLM+claude
+! lhpsi_in, H |psi> on input reused, the Ritz step gives H |psi> for the next. 30 December 2026. JLM+claude WARNING NEW API
 
 
   implicit none
@@ -72,9 +73,11 @@ subroutine diag_jacobi_ritz_c16(mtxd, neig, eg,                          &
   complex(REAL64), intent(in)        ::  anlga(mxddim,mxdanl)            !< Kleinman-Bylander projectors
   real(REAL64), intent(in)           ::  xnlkb(mxdanl)                   !< Kleinman-Bylander normalization
 
+  logical, intent(in)                ::  lhpsi_in                        !< hpsi is H |psi> on input (or calculated)
+
 ! output
 
-  complex(REAL64), intent(out)       ::  hpsi(mxddim,mxdbnd)             !< H |psi>
+  complex(REAL64), intent(inout)     ::  hpsi(mxddim,mxdbnd)             !< H |psi>, input if lhpsi_in, improved on output
   real(REAL64), intent(out)          ::  eg(mxdbnd)                      !< <psi| H |psi>
   integer, intent(out)               ::  nout                            !< number of eigenvectors on output  neig <= nout <= mxdbnd, if negative error in the diagonalization.
 
@@ -105,9 +108,22 @@ subroutine diag_jacobi_ritz_c16(mtxd, neig, eg,                          &
   allocate(bas(mxddim,2*mxdbnd))
   allocate(hbas(mxddim,2*mxdbnd))
 
+! H |psi> if not given, then reused (diag_psi_h_psi_c16 gives it for the new psi)
+
+  if(.not. lhpsi_in) then
+
+    call hk_psi_driver_c16(lgks, mtxd, neig, psi, hpsi, lnewanl,         &
+        ng, kgv, rkpt, adot,                                             &
+        ekpg, isort, vscr, vtau, kmscr,                                  &
+        anlga, xnlkb, nanl,                                              &
+        mxddim, mxdbnd, mxdanl, mxdgve, mxdscr)
+
+  endif
+
   do j = 1,nritz
 
     call zlacpy(' ', mtxd, neig, psi, mxddim, bas, mxddim)
+    call zlacpy(' ', mtxd, neig, hpsi, mxddim, hbas, mxddim)
 
 ! Jacobi relaxation
 
